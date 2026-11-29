@@ -1143,6 +1143,8 @@ async def main() -> int:
             await maintenance_task
         if runner is not None:
             await runner.stop()
+        # A pending health flush would otherwise run after the pool closed.
+        await registry.stop()
         await registry.persist_state()
         with contextlib.suppress(TimeoutError):
             await asyncio.wait_for(publisher.queue.join(), timeout=2)

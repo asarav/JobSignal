@@ -19,6 +19,7 @@ timeout: they would deadlock, so they raise instead.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import time
 from typing import Any
 
@@ -114,17 +115,35 @@ class SqliteConnections:
         _LIVE_POOLS.add(self)
         assert self._slots is not None
         await self._slots.acquire()
+        reused: aiosqlite.Connection | None = None
+        opened: aiosqlite.Connection | None = None
+        try:
+            while self._idle:
+                reused = self._idle.pop()
+                if reused.in_transaction:
+                    await reused.rollback()
+                self.stats["leases"] += 1
+                return reused
+            opened = await aiosqlite.connect(self._db_path)
+            opened.row_factory = aiosqlite.Row
+            await apply_pragmas(opened)
+        except BaseException:
+            # A lease cancelled while it is still being set up must hand its
+            # slot back: a few of those starve the pool for the rest of the
+            # process.  And a half-opened connection is not in ``_all``, so
+            # nothing would ever close it — its aiosqlite worker thread is not
+            # a daemon, which keeps the worker alive after ``main()`` returns.
+            self._slots.release()
+            if reused is not None:
+                self._idle.append(reused)
+            if opened is not None:
+                with contextlib.suppress(Exception):
+                    await opened.close()
+            raise
+        assert opened is not None
+        self._all.append(opened)
         self.stats["leases"] += 1
-        while self._idle:
-            conn = self._idle.pop()
-            if conn.in_transaction:
-                await conn.rollback()
-            return conn
-        conn = await aiosqlite.connect(self._db_path)
-        conn.row_factory = aiosqlite.Row
-        await apply_pragmas(conn)
-        self._all.append(conn)
-        return conn
+        return opened
 
     async def release(self, conn: aiosqlite.Connection) -> None:
         """Return a connection; always drop the write lock this session held."""

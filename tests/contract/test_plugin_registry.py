@@ -54,6 +54,29 @@ def test_registry_capabilities_and_state():
 
 
 @pytest.mark.asyncio
+async def test_stop_flushes_pending_health_and_leaves_no_task():
+    """Shutdown must not leave a flush that writes after the pool closed."""
+
+    class Repo:
+        def __init__(self) -> None:
+            self.written: list[dict[str, dict]] = []
+
+        async def set_health_many(self, health: dict[str, dict]) -> None:
+            self.written.append(dict(health))
+
+    repo = Repo()
+    registry = PluginRegistry(repo)  # type: ignore[arg-type]
+    registry.add(_manifest("ats.one"), object())
+    registry._schedule_health_persist("ats.one", {"state": "closed"})
+    assert registry._health_task is not None
+
+    await registry.stop()
+
+    assert repo.written == [{"ats.one": {"state": "closed"}}]
+    assert registry._health_task is None
+
+
+@pytest.mark.asyncio
 async def test_health_is_persisted_through_the_on_change_hook():
     saved: dict[str, dict] = {}
 

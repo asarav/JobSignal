@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -117,7 +118,14 @@ class SqliteUnitOfWork:
             self._conn = SqliteSession(connection, self._connections)
         else:
             connection = await aiosqlite.connect(self._db_path)
-            await apply_pragmas(connection)
+            try:
+                await apply_pragmas(connection)
+            except BaseException:
+                # Cancelled mid-setup: close it here or its thread outlives
+                # the loop (aiosqlite threads are not daemons).
+                with contextlib.suppress(Exception):
+                    await connection.close()
+                raise
             self._conn = connection
         self._conn.row_factory = aiosqlite.Row
         self.settings = SqliteSettingsRepository(self._conn, self._clock_now)
@@ -147,14 +155,22 @@ class SqliteUnitOfWork:
 
     async def __aexit__(self, *exc: object) -> None:
         elapsed_ms = (time.perf_counter() - self._started_at) * 1000.0
-        if self._conn is not None:
-            if any(exc):
-                await self._conn.rollback()
-            if self._connections is not None:
-                await self._connections.release(self._conn.raw)
-            else:
-                await self._conn.close()
-            self._conn = None
+        session, self._conn = self._conn, None
+        if session is not None:
+            try:
+                if any(exc):
+                    with contextlib.suppress(Exception):
+                        await session.rollback()
+            finally:
+                # The lease goes back even when this exit is cancelled.  A
+                # stranded lease keeps the writer lock (and a pool slot) for
+                # the rest of the process, so the next write — including the
+                # worker's own shutdown — waits forever instead of failing.
+                if self._connections is not None:
+                    await self._connections.release(session.raw)
+                else:
+                    with contextlib.suppress(Exception):
+                        await session.close()
         # Spec §17.5: slow work is logged with its name, never with parameters.
         connections = self._connections
         if connections is not None and connections._logger is not None and elapsed_ms > 200.0:

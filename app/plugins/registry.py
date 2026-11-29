@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, cast
@@ -194,6 +195,22 @@ class PluginRegistry:
                 enabled=self._enabled.get(pid, True),
                 health=self.breaker(pid).to_health(),
             )
+
+    async def stop(self) -> None:
+        """Cancel a scheduled health flush so nothing writes after shutdown.
+
+        Left pending, ``asyncio.run`` cancels it once ``main()`` returned, and
+        its cancel handler flushes — reopening a pooled connection that nothing
+        closes again.  aiosqlite worker threads are not daemons, so that one
+        late write would keep the worker alive forever.
+        """
+        task, self._health_task = self._health_task, None
+        if task is not None and not task.done():
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
+        # A task cancelled before its first step never reached its own flush.
+        await self.flush_health()
 
     async def load_state(self) -> None:
         if self._state_repo is None:
