@@ -31,6 +31,8 @@ from app.infrastructure.persistence.sqlite.repositories import (
     SOURCE_COUNTS_SQL,
     SOURCE_PAGE_COUNT_SQL,
     SOURCE_PAGE_SQL,
+    SOURCE_SCHEDULING_SQL,
+    SqliteSourceRepository,
 )
 from app.infrastructure.persistence.sqlite.uow import SqliteUnitOfWorkFactory
 from tests.support.containers import build_test_container
@@ -214,6 +216,52 @@ async def test_status_list_and_is_due_stay_indexed_at_59k(scale_db: Path) -> Non
         assert status["phase"] != "first_run"
     finally:
         await wire.close()
+
+
+@pytest.mark.asyncio
+async def test_the_scheduler_reads_ids_and_schedules_only(scale_db: Path) -> None:
+    """A source edit resyncs from a bounded index page, not full rows."""
+    plan = await _query_plan(scale_db, SOURCE_SCHEDULING_SQL, (10,))
+    assert "idx_sources_scheduling" in plan, plan
+    assert "TEMP B-TREE" not in plan.upper(), plan
+
+    factory = SqliteUnitOfWorkFactory(db_path=scale_db, clock_now=lambda: NOW)
+    wire = _Wire(factory)
+    try:
+        entries = await wire.registry.scheduling(10)
+        assert len(entries) == 10
+        assert all(isinstance(schedule, dict) for _, schedule in entries)
+        # Only the working set is scheduled; the catalogue is reference data.
+        ids = [source_id for source_id, _ in entries]
+        async with factory() as uow:
+            for source_id in ids:
+                source = await uow.sources.get(source_id)
+                assert source is not None and not source.catalog
+    finally:
+        await wire.close()
+
+
+@pytest.mark.asyncio
+async def test_read_paths_never_materialise_the_whole_registry(
+    scale_db: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Status and the Sources page must not fall back to a catalogue read."""
+    factory = SqliteUnitOfWorkFactory(db_path=scale_db, clock_now=lambda: NOW)
+    wire = _Wire(factory)
+
+    async def forbidden(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError("the read path materialised the whole registry")
+
+    monkeypatch.setattr(SqliteSourceRepository, "list", forbidden)
+    monkeypatch.setattr(SqliteSourceRepository, "identities", forbidden)
+    try:
+        status = await wire.discovery.status()
+        listing = await wire.sources.list()
+    finally:
+        await wire.close()
+
+    assert status["sources"] == TOTAL_SOURCES
+    assert listing.total == TOTAL_SOURCES
 
 
 @pytest.mark.asyncio

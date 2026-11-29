@@ -1078,6 +1078,17 @@ SOURCE_PAGE_SQL = """
 #: One row, served by the covering ``idx_sources_archived`` index.
 SOURCE_PAGE_COUNT_SQL = "SELECT COUNT(*) FROM sources WHERE archived_at IS NULL"
 
+#: The per-source scheduler only needs the id and the schedule mapping.  The
+#: partial ``idx_sources_scheduling`` index (migration 0021) holds exactly the
+#: enabled working set in this order, so every source edit resyncs from a
+#: bounded index page instead of materialising the working set's full rows.
+SOURCE_SCHEDULING_SQL = """
+    SELECT id, schedule_json
+    FROM sources INDEXED BY idx_sources_scheduling
+    WHERE archived_at IS NULL AND enabled = 1 AND catalog = 0
+    ORDER BY discovered ASC, created_at ASC, id ASC LIMIT ?
+"""
+
 #: Registry totals for a status poll.  Each number is an index range rather
 #: than a scan of the catalogue: the working set and the catalogue are seeks on
 #: ``idx_sources_catalog(catalog, enabled, archived_at)``, and the whole-table
@@ -1204,6 +1215,22 @@ class SqliteSourceRepository:
         await total.close()
         await cur.close()
         return rows, int(count_row[0]) if count_row else 0
+
+    async def scheduling(self, limit: int) -> list[tuple[str, dict[str, object]]]:
+        """Ids and schedules of the enabled working set, manual boards first.
+
+        The scheduler never reads the row's limits, extraction order or tenant
+        key, so a resync after a source edit must not decode them for every
+        board in the working set.
+        """
+        self._conn.row_factory = aiosqlite.Row
+        cur = await self._conn.execute(SOURCE_SCHEDULING_SQL, (int(limit),))
+        rows = await cur.fetchall()
+        await cur.close()
+        return [
+            (str(row["id"]), dict(json.loads(row["schedule_json"] or "{}")))
+            for row in rows
+        ]
 
     async def counts(self) -> dict[str, int]:
         """Registry totals as index ranges (status polls use this)."""

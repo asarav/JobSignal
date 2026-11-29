@@ -10,7 +10,7 @@ of scope; see ADR 0007.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from typing import Any
 
 from app.domain.models.source import SourceConfig
@@ -66,6 +66,33 @@ class CrawlScheduler:
 
             self.schedule(
                 source.id, interval, run, run_immediately=run_immediately
+            )
+
+    def schedule_intervals(
+        self,
+        entries: Sequence[tuple[str, float]],
+        runner_for: Callable[[str], Awaitable[Any]],
+        *,
+        run_immediately: bool = True,
+    ) -> None:
+        """(Re)schedule from ``(source id, interval)`` pairs.
+
+        The worker reads the working set as ids and schedules, not as full
+        ``SourceConfig`` rows; the runner loads the board when its turn comes.
+        """
+        wanted = {source_id: float(interval) for source_id, interval in entries}
+        for source_id in list(self._tasks):
+            if source_id not in wanted:
+                self.cancel(source_id)
+        for source_id, interval in wanted.items():
+            if interval <= 0:
+                continue
+
+            async def run(source_id: str = source_id) -> Any:
+                return await runner_for(source_id)
+
+            self.schedule(
+                source_id, interval, run, run_immediately=run_immediately
             )
 
     async def _loop(

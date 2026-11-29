@@ -68,6 +68,39 @@ async def test_schedule_sources_replaces_the_previous_plan():
 
 
 @pytest.mark.asyncio
+async def test_schedule_intervals_runs_each_source_by_id():
+    scheduler = CrawlScheduler()
+    calls: list[str] = []
+
+    async def runner(source_id: str) -> None:
+        calls.append(source_id)
+
+    scheduler.schedule_intervals([("s1", 0.01), ("s2", 0.01)], runner)
+    await asyncio.sleep(0.05)
+    scheduler.cancel_all()
+
+    assert {"s1", "s2"} <= set(calls)
+
+
+@pytest.mark.asyncio
+async def test_schedule_intervals_replaces_the_previous_plan():
+    scheduler = CrawlScheduler()
+
+    async def runner(source_id: str) -> None:
+        return None
+
+    scheduler.schedule_intervals([("s1", 60), ("s2", 60)], runner)
+    assert scheduler.is_scheduled("s1")
+    assert scheduler.is_scheduled("s2")
+
+    # s2 is no longer enabled, so it must be dropped from the plan.
+    scheduler.schedule_intervals([("s1", 60)], runner)
+    assert scheduler.is_scheduled("s1")
+    assert not scheduler.is_scheduled("s2")
+    scheduler.cancel_all()
+
+
+@pytest.mark.asyncio
 async def test_a_failing_source_does_not_kill_the_loop():
     scheduler = CrawlScheduler()
     calls: list[str] = []

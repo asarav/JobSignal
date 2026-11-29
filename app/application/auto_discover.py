@@ -1657,8 +1657,20 @@ def effective_crawl_interval_s(source: SourceConfig, settings: object) -> float:
     plain due-based interval.  Shared by the auto-discovery pass and the
     per-source scheduler so both honour the same rule.
     """
+    return effective_crawl_interval_s_for_schedule(source.schedule, settings)
+
+
+def effective_crawl_interval_s_for_schedule(
+    schedule: Mapping[str, object], settings: object
+) -> float:
+    """The same cadence rule for a board read as an id and schedule.
+
+    The per-source scheduler reads only ids and schedules from storage, so the
+    tier-adjusted interval must be computable without materialising a
+    ``SourceConfig`` for every board in the working set.
+    """
     if funnel_enabled(settings):
-        tier = source.schedule.get("tier")
+        tier = schedule.get("tier")
         if isinstance(tier, str) and tier in TIERS:
             raw = _settings_mapping(settings).get("tier_intervals_s")
             intervals = DEFAULT_TIER_INTERVALS_S
@@ -1674,7 +1686,7 @@ def effective_crawl_interval_s(source: SourceConfig, settings: object) -> float:
                         float(cast_values[2]),
                     )
             return interval_for_tier(tier, intervals)
-    return _source_interval_s(source)
+    return _schedule_interval_s(schedule)
 
 
 def _settings_mapping(settings: object) -> Mapping[str, Any]:
@@ -1841,9 +1853,9 @@ def _source_key(url: str) -> str:
     return f"{host}{path}"
 
 
-def _source_interval_s(source: SourceConfig) -> float:
-    """The crawl interval a source declares, in seconds."""
-    raw = source.schedule.get("interval_s")
+def _schedule_interval_s(schedule: Mapping[str, object]) -> float:
+    """The crawl interval a source's schedule declares, in seconds."""
+    raw = schedule.get("interval_s")
     if isinstance(raw, bool) or not isinstance(raw, (int, float)):
         return DEFAULT_CRAWL_INTERVAL_S
     return max(0.0, float(raw))

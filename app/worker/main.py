@@ -13,6 +13,7 @@ import atexit
 import contextlib
 import sys
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
@@ -23,7 +24,7 @@ from app.application.auto_discover import (
     AUTO_DISCOVER_INTERVAL_S,
     AUTO_DISCOVER_POLL_S,
     AutoDiscoverUseCase,
-    effective_crawl_interval_s,
+    effective_crawl_interval_s_for_schedule,
 )
 from app.application.commands.companies import CompaniesUseCase
 from app.application.commands.diagnostics import FetchUrlUseCase
@@ -644,26 +645,25 @@ class DiscoveryWiring:
         registry (tens of thousands of rows) one task per source would cost
         more memory than it returns, so scheduling is capped, manual sources
         first.  Sources beyond the cap are still crawled by the passes.
+
+        Only ids and schedules are read: resyncing after a source edit must not
+        materialise every working-set row (each carries limits, extraction
+        order and tenant keys the scheduler never reads).
         """
-        enabled = list(
-            await self.registry.list_sources(enabled_only=True, catalog_only=True)
-        )
-        manual = [source for source in enabled if "probe_status" not in source.schedule]
-        discovered = [
-            source for source in enabled if "probe_status" in source.schedule
-        ]
-        selected = (manual + discovered)[:MAX_SCHEDULED_SOURCES]
-        self.scheduler.schedule_sources(
-            selected,
-            lambda source: self.run_source(source),
+        entries = await self.registry.scheduling(MAX_SCHEDULED_SOURCES)
+        self.scheduler.schedule_intervals(
+            [
+                (source_id, self.interval_for_schedule(schedule))
+                for source_id, schedule in entries
+            ],
+            self.run_source,
             run_immediately=run_immediately,
-            interval_for=self.interval_for,
         )
 
-    def interval_for(self, source: SourceConfig) -> float:
-        """The source's scheduled interval, narrowed by its relevance tier."""
-        return effective_crawl_interval_s(
-            source, getattr(self.config, "discovery", None)
+    def interval_for_schedule(self, schedule: Mapping[str, object]) -> float:
+        """A scheduled interval, narrowed by the board's relevance tier."""
+        return effective_crawl_interval_s_for_schedule(
+            schedule, getattr(self.config, "discovery", None)
         )
 
     def refresh_config(self, config: Any) -> None:

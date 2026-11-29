@@ -83,6 +83,12 @@ class SourceRepository(Protocol):
         """One bounded page for the UI plus the true total."""
         ...
 
+    async def scheduling(
+        self, limit: int
+    ) -> Sequence[tuple[str, Mapping[str, object]]]:
+        """(id, schedule) of the enabled working set, manual boards first."""
+        ...
+
     async def counts(self) -> dict[str, int]:
         """Registry totals (total/enabled/active/catalogue) in one query."""
         ...

@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from datetime import datetime
 from typing import Any, cast
@@ -151,6 +151,13 @@ class SourceRegistry:
         """One page for the Sources screen, plus the true registry size."""
         async with self._uow_factory() as uow:
             return await uow.sources.page(limit=limit)
+
+    async def scheduling(
+        self, limit: int
+    ) -> Sequence[tuple[str, Mapping[str, object]]]:
+        """(id, schedule) of the enabled working set, manual boards first."""
+        async with self._uow_factory() as uow:
+            return await uow.sources.scheduling(limit)
 
     async def identities(self) -> Sequence[tuple[str, str | None, str | None]]:
         """Every registered board's (url, connector, tenant), archived included.

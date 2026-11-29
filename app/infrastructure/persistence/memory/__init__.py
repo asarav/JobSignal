@@ -181,6 +181,15 @@ class InMemorySourceRepository:
         items.sort(key=lambda s: (s.discovered, s.id))
         return items[:limit], len(items)
 
+    async def scheduling(self, limit: int):
+        items = [
+            s
+            for s in self._store.values()
+            if not s.archived and s.enabled and not s.catalog
+        ]
+        items.sort(key=lambda s: (s.discovered, s.id))
+        return [(s.id, dict(s.schedule)) for s in items[:limit]]
+
     async def counts(self) -> dict[str, int]:
         live = [s for s in self._store.values() if not s.archived]
         enabled = [s for s in live if s.enabled]
