@@ -115,6 +115,58 @@ async def test_a_cancelled_lease_returns_its_slot_and_closes_its_connection(
 
 
 @pytest.mark.asyncio
+async def test_a_write_abandoned_mid_flight_is_cleaned_before_reuse(
+    tmp_path: Path,
+) -> None:
+    """A cancelled writer can leave ``BEGIN IMMEDIATE`` queued on its thread.
+
+    Until that call runs, ``in_transaction`` reports the state before it, so
+    the next writer's ``BEGIN`` fails with "cannot start a transaction within a
+    transaction".  That error used to escape the worker's shutdown cleanup,
+    which skipped closing the pool and left the process alive forever.
+    """
+    db = tmp_path / "pool.sqlite"
+    await migrate(db)
+    factory = SqliteUnitOfWorkFactory(db_path=db, clock_now=FakeClock().now)
+    pool = factory.connections
+
+    occupied = threading.Event()
+    unblock = threading.Event()
+
+    def hold() -> None:
+        occupied.set()
+        unblock.wait(5)
+
+    uow = await factory().__aenter__()
+    session = uow._conn
+    raw = session.raw
+    # Occupy the connection's thread, so the writer's BEGIN is still queued
+    # when its task is cancelled.
+    raw._tx.put_nowait((None, hold))
+    await asyncio.to_thread(occupied.wait, 5)
+
+    async def write() -> None:
+        await uow.settings.put("probe", {"ok": True})
+
+    writer = asyncio.create_task(write())
+    await asyncio.sleep(0.05)
+    writer.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await writer
+    unblock.set()
+
+    await uow.__aexit__()
+
+    # The queued BEGIN ran and was rolled back: the lease is clean again.
+    assert raw.in_transaction is False
+    async with factory() as next_uow:
+        await next_uow.settings.put("probe", {"ok": True})
+        await next_uow.commit()
+        assert await next_uow.settings.get("probe") == {"ok": True}
+    await pool.aclose()
+
+
+@pytest.mark.asyncio
 async def test_a_cancelled_unit_of_work_still_returns_its_lease(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

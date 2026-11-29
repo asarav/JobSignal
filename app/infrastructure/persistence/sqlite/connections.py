@@ -145,9 +145,27 @@ class SqliteConnections:
         self.stats["leases"] += 1
         return opened
 
-    async def release(self, conn: aiosqlite.Connection) -> None:
+    async def _drain(self, conn: aiosqlite.Connection) -> None:
+        """Wait for statements still queued on this connection's thread.
+
+        ``aiosqlite`` puts a call in the thread's queue and then awaits its
+        future, so a task cancelled at that await abandons a statement that is
+        still going to run.  Until it runs, ``in_transaction`` reports the
+        state *before* it: an abandoned ``BEGIN IMMEDIATE`` would make the next
+        ``BEGIN`` fail with "cannot start a transaction within a transaction".
+        A queued no-op is the barrier that makes the state readable again.
+        """
+        cur = await conn.execute("SELECT 1")
+        await cur.fetchall()
+        await cur.close()
+
+    async def release(
+        self, conn: aiosqlite.Connection, *, drain: bool = False
+    ) -> None:
         """Return a connection; always drop the write lock this session held."""
         try:
+            if drain:
+                await self._drain(conn)
             if conn.in_transaction:
                 await conn.rollback()
         except Exception:  # noqa: BLE001 - a broken connection must not keep the slot
@@ -158,9 +176,13 @@ class SqliteConnections:
         else:
             self._idle.append(conn)
         finally:
+            # The lease is going back to the pool, so the write lock has to
+            # follow: a sibling task that was cancelled mid-write is finished
+            # and would otherwise strand it, blocking every later writer.
+            owner = self._write_owner
             if (
-                self._write_owner is not None
-                and self._write_owner is asyncio.current_task()
+                owner is not None
+                and (owner is asyncio.current_task() or owner.done())
                 and self._write_lock is not None
                 and self._write_lock.locked()
             ):
@@ -230,10 +252,19 @@ class SqliteSession:
         object.__setattr__(self, "_conn", conn)
         object.__setattr__(self, "_connections", connections)
         object.__setattr__(self, "_statements", 0)
+        #: Set while a write is in flight.  It stays set if the task is
+        #: cancelled, because then a statement may still be queued on the
+        #: connection's thread and the lease must be drained before reuse.
+        object.__setattr__(self, "_write_in_flight", False)
 
     @property
     def statements(self) -> int:
         return int(object.__getattribute__(self, "_statements"))
+
+    @property
+    def write_in_flight(self) -> bool:
+        """Whether a write was abandoned mid-flight (a cancelled session)."""
+        return bool(object.__getattribute__(self, "_write_in_flight"))
 
     @property
     def raw(self) -> aiosqlite.Connection:
@@ -242,25 +273,40 @@ class SqliteSession:
 
     async def execute(self, sql: Any, parameters: Any = ()) -> Any:
         conn = object.__getattribute__(self, "_conn")
-        if statement_is_write(sql):
+        write = statement_is_write(sql)
+        if write:
+            object.__setattr__(self, "_write_in_flight", True)
             await object.__getattribute__(self, "_connections").begin_write(conn)
         object.__setattr__(self, "_statements", self.statements + 1)
-        if parameters == ():
-            return await conn.execute(sql)
-        return await conn.execute(sql, parameters)
+        result = (
+            await conn.execute(sql)
+            if parameters == ()
+            else await conn.execute(sql, parameters)
+        )
+        if write:
+            object.__setattr__(self, "_write_in_flight", False)
+        return result
 
     async def executemany(self, sql: Any, parameters: Any) -> Any:
         conn = object.__getattribute__(self, "_conn")
-        if statement_is_write(sql):
+        write = statement_is_write(sql)
+        if write:
+            object.__setattr__(self, "_write_in_flight", True)
             await object.__getattribute__(self, "_connections").begin_write(conn)
         rows = list(parameters)
         object.__setattr__(self, "_statements", self.statements + len(rows))
-        return await conn.executemany(sql, rows)
+        result = await conn.executemany(sql, rows)
+        if write:
+            object.__setattr__(self, "_write_in_flight", False)
+        return result
 
     async def executescript(self, sql: str) -> Any:
         conn = object.__getattribute__(self, "_conn")
+        object.__setattr__(self, "_write_in_flight", True)
         await object.__getattribute__(self, "_connections").begin_write(conn)
-        return await conn.executescript(sql)
+        result = await conn.executescript(sql)
+        object.__setattr__(self, "_write_in_flight", False)
+        return result
 
     async def commit(self) -> None:
         """Commit the session's transaction; re-arm it for further writes."""

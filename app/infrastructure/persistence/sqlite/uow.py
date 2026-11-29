@@ -167,7 +167,9 @@ class SqliteUnitOfWork:
                 # the rest of the process, so the next write — including the
                 # worker's own shutdown — waits forever instead of failing.
                 if self._connections is not None:
-                    await self._connections.release(session.raw)
+                    await self._connections.release(
+                        session.raw, drain=session.write_in_flight
+                    )
                 else:
                     with contextlib.suppress(Exception):
                         await session.close()

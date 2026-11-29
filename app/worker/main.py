@@ -1130,33 +1130,41 @@ async def main() -> int:
             task.add_done_callback(inflight.discard)
             await asyncio.sleep(0)
     finally:
-        for task in list(inflight):
-            task.cancel()
-        if inflight:
-            await asyncio.gather(*inflight, return_exceptions=True)
-        wiring.scheduler.cancel_all()
-        discovery_task.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await discovery_task
-        maintenance_task.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await maintenance_task
-        if runner is not None:
-            await runner.stop()
-        # A pending health flush would otherwise run after the pool closed.
-        await registry.stop()
-        await registry.persist_state()
-        with contextlib.suppress(TimeoutError):
-            await asyncio.wait_for(publisher.queue.join(), timeout=2)
-        writer_task.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await writer_task
-        browser_provider = container.extra.get("browser_provider")
-        if browser_provider is not None:
-            await browser_provider.close_all()
-        await loop_lag.stop()
-        with contextlib.suppress(Exception):
-            await uow_factory.aclose()
+        # No step here may keep the pool from closing.  aiosqlite worker
+        # threads are not daemons, so one connection left open keeps the
+        # process alive after ``main()`` returned and the supervisor never
+        # sees its worker exit.
+        try:
+            for task in list(inflight):
+                task.cancel()
+            if inflight:
+                await asyncio.gather(*inflight, return_exceptions=True)
+            wiring.scheduler.cancel_all()
+            discovery_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await discovery_task
+            maintenance_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await maintenance_task
+            if runner is not None:
+                await runner.stop()
+            # A pending health flush would otherwise run after the pool closed.
+            await registry.stop()
+            await registry.persist_state()
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(publisher.queue.join(), timeout=2)
+            writer_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await writer_task
+            browser_provider = container.extra.get("browser_provider")
+            if browser_provider is not None:
+                await browser_provider.close_all()
+            await loop_lag.stop()
+        except Exception as exc:  # noqa: BLE001 - shutdown still has to finish
+            logger.warning("worker.shutdown_failed", error=str(exc))
+        finally:
+            with contextlib.suppress(Exception):
+                await uow_factory.aclose()
         logger.info("worker.shutdown")
     return 0
 
