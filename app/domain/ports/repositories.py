@@ -76,11 +76,42 @@ class SourceRepository(Protocol):
         enabled_only: bool = False,
         include_archived: bool = False,
         archived_only: bool = False,
+        catalog_only: bool = False,
     ) -> Sequence[SourceConfig]: ...
+
+    async def page(self, *, limit: int = 500) -> tuple[Sequence[SourceConfig], int]:
+        """One bounded page for the UI plus the true total."""
+        ...
+
+    async def counts(self) -> dict[str, int]:
+        """Registry totals (total/enabled/active/catalogue) in one query."""
+        ...
+
+    async def active_started(self) -> int:
+        """Working-set boards that have had at least one crawl attempt."""
+        ...
+
+    async def due_page(
+        self, limit: int, *, never_started_only: bool = False
+    ) -> Sequence[tuple[SourceConfig, str | None]]:
+        """Active boards ordered stalest-first, with their last attempt."""
+        ...
+
+    async def activate_catalog(self, limit: int) -> int:
+        """Promote catalogue boards into the crawl working set."""
+        ...
+
+    async def identities(self) -> Sequence[tuple[str, str | None, str | None]]:
+        """(url, connector_id, tenant) for every board, archived included."""
+        ...
 
     async def set_enabled(self, source_id: str, enabled: bool) -> None: ...
 
     async def save(self, source: SourceConfig) -> None: ...
+
+    async def save_many(self, sources: Sequence[SourceConfig]) -> None:
+        """Persist a batch of updated boards in one statement."""
+        ...
 
     async def delete(self, source_id: str) -> None: ...
 
@@ -329,6 +360,18 @@ class CrawlRunRepository(Protocol):
         """Most recent ``started_at`` (ISO 8601) per source id."""
         ...
 
+    async def latest_start(self, source_id: str) -> str | None:
+        """One board's most recent attempt, indexed by source."""
+        ...
+
+    async def count_running(self) -> int:
+        """Crawl runs currently in flight."""
+        ...
+
+    async def latest_error(self) -> str | None:
+        """The most recent failure recorded on any run."""
+        ...
+
     async def mark_interrupted(self) -> int:
         """Close crawl runs that were still running when the worker stopped."""
         ...
@@ -572,6 +615,12 @@ class PluginStateRepository(Protocol):
     async def get_health(self, plugin_id: str) -> Mapping[str, object]: ...
 
     async def set_health(self, plugin_id: str, health: Mapping[str, object]) -> None: ...
+
+    async def set_health_many(
+        self, health_by_plugin: Mapping[str, Mapping[str, object]]
+    ) -> None:
+        """Persist several health snapshots in one statement."""
+        ...
 
     async def get_config(self, plugin_id: str) -> Mapping[str, object] | None: ...
 

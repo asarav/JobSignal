@@ -932,6 +932,33 @@ Board-first discovery (§6.2) answers *"which companies are hiring?"* but not *"
 
 **Freshness honesty.** A web index reflects what its crawler saw days ago; the hot tier exists because the index alone cannot guarantee "the moment it comes out" for the most relevant boards. The funnel is therefore a coverage amplifier (long-tail companies at near-zero crawl cost), not a replacement for the hot tier's direct polling. This is a deliberate trade-off documented in ADR-0006.
 
+### 6.9 Catalogue vs. crawl working set
+
+Registering the bundled seed made every board look like a to-do item: 58,870
+boards, all "waiting for a first crawl". A crawl gate of a handful of requests
+takes years to reach the end of that list, so the worker never went idle, the
+UI polled forever, and a board the user actually cared about queued behind
+thousands of unrelated ones.
+
+The registry therefore separates two roles, recorded per source:
+
+- **catalogue** (`sources.catalog = 1`) — reference data. The board stays
+  registered and searchable, its postings remain harvestable through the index
+  funnel (§6.8), and it is never scheduled on a cadence. The seed only ever
+  registers catalogue boards.
+- **working set** (`sources.catalog = 0`) — the boards the drain crawls.
+  Manual boards enter it immediately, and activation promotes the best
+  catalogue boards (largest observed hiring, then oldest registration) up to
+  `discovery.active_working_set` (default 2,000). Activation is bounded and
+  idempotent: a later pass with more evidence promotes more, and live
+  discovery only adds a board to the working set while there is room, so the
+  queue can never grow without bound again.
+
+Progress is reported for the working set only (`active_total`, `active_done`,
+`initial_pending`), with `catalogue_total` alongside it, so "N of M active
+boards" replaces a percentage of the whole catalogue and `phase` settles at
+`steady`/`idle` instead of reporting `first_run` forever.
+
 ---
 
 ## 7. Normalization, deduplication, and repost detection
@@ -1502,6 +1529,27 @@ connection: re-issuing the switch needs a database-wide lock and reports
 `database is locked` immediately, without waiting out `busy_timeout`.
 
 - **Single writer** connection (serialized via an async queue) + a small pool of read connections (default 4).
+
+The pool is `SqliteConnections` (`infrastructure/persistence/sqlite/connections.py`):
+
+- Five pooled connections total. A unit of work leases one; the first
+  statement whose SQL is not a read (`SELECT`/`PRAGMA`/`EXPLAIN`/`VALUES`)
+  takes the writer lock and issues `BEGIN IMMEDIATE`, so a read-only unit of
+  work never waits behind a write and the writer is serialized by a fair
+  `asyncio.Lock` instead of by `busy_timeout` guesses. Classification is biased
+  towards "write" on anything unfamiliar: taking the writer slot needlessly
+  costs a queue turn, missing it costs a `database is locked`.
+- The writer lock is held until the unit of work exits, so a multi-statement
+  transaction cannot interleave with another writer; readers on the other
+  leases keep flowing.
+- `busy_timeout` stays at 5 s as a backstop for external processes, not as the
+  concurrency plan. Every session slower than 200 ms logs `db.slow_session`
+  with its statement count and elapsed time (§17.5).
+- A passive `PRAGMA wal_checkpoint(PASSIVE)` runs from the maintenance loop
+  every 15 minutes and logs `db.wal_checkpoint`; long-lived write transactions
+  previously let the WAL grow to 32 MB.
+- One worker per data directory is enforced with an OS advisory lock
+  (§3.2.4): a second worker exits with code 3 before touching the database.
 - Migrations: forward-only numbered SQL files `NNNN_description.sql` in `infrastructure/persistence/sqlite/migrations/`, tracked in `schema_migrations(version, name, applied_at, checksum)`. Each runs in a transaction. Before migrating an existing DB, create a timestamped backup (`.bak` via SQLite online backup API). Migration tests apply all migrations to an empty DB and to fixtures of prior versions.
 - Never `DROP`/`DELETE` historical tables in a migration; deprecate with new columns/tables.
 - Use `STRICT` tables where supported (SQLite ≥ 3.37) and `CHECK` constraints for enums.
@@ -2202,6 +2250,18 @@ All methods below MUST exist by their milestone (§21). "LR" = long-running (ret
 - Structured JSON logging (§15.6) with component/plugin/task correlation IDs.
 - `system.health` aggregates: DB status, plugin health/circuit state, last crawl per source, queue depth, memory.
 - In-app diagnostics page: recent errors, slow queries (> 200 ms logged with query name, not parameters), task history.
+
+The worker emits the slow-path and pressure signals directly, so a stall can be
+diagnosed from `worker.log` alone:
+
+- `ipc.slow` — an IPC method that took more than 200 ms, with its method name
+  and duration (never its parameters).
+- `db.slow_session` — a unit of work over 200 ms, with statement count and
+  elapsed time; `db.wal_checkpoint` records each checkpoint's busy flag and
+  pending pages.
+- `worker.loop_lag` — event-loop drift above 250 ms, sampled every 500 ms.
+- `system.health` reports `loop_lag_ms`, `writer_wait_ms` and `rss_bytes`
+  alongside the existing database, plugin and queue fields.
 - No remote telemetry or crash reporting. Optional "export diagnostics bundle" is user-initiated and redacted (§18).
 
 ---

@@ -29,10 +29,12 @@ function emit(): void {
 
 function bumpSoon(): void {
   if (debounce !== null) clearTimeout(debounce);
+  //: Coalesce hard: a busy crawl emits events in bursts, and each one used to
+  //: trigger a round of requests on every mounted screen.
   debounce = setTimeout(() => {
     debounce = null;
     emit();
-  }, 500);
+  }, 3000);
 }
 
 function handleEvent(event: Envelope): void {

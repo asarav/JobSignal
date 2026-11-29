@@ -657,6 +657,8 @@ Architecture decisions from the later milestones:
 - [ADR-0017](docs/adr/0017-delete-all-local-data.md) — typed delete-all-data
 - [ADR-0018](docs/adr/0018-adopt-previous-install-data.md) — carrying data
   across installs
+- [ADR-0019](docs/adr/0019-source-catalogue-and-writer-pool.md) — catalogue
+  vs. crawl working set, and one writer behind a connection pool
 
 ### Dependency rule
 

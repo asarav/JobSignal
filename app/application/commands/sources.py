@@ -27,16 +27,14 @@ class SourcesUseCase:
         self._registry = registry
 
     async def list(self) -> SourceListResult:
-        sources = await self._registry.list_sources()
-        # Boards the user added stay visible; discovered seed boards fill the
-        # rest of the page.  Both sets remain enabled and keep being crawled.
-        manual = [s for s in sources if "probe_status" not in s.schedule]
-        discovered = [s for s in sources if "probe_status" in s.schedule]
-        selected = (manual + discovered)[:SOURCE_LIST_LIMIT]
+        # Paged and ordered in SQL: the catalogue can hold tens of thousands
+        # of boards, and rebuilding all of them to show 500 was a per-render
+        # stall (the UI loads this screen on every visit).
+        sources, total = await self._registry.page(limit=SOURCE_LIST_LIMIT)
         return SourceListResult(
-            sources=[_to_info(s) for s in selected],
-            total=len(sources),
-            truncated=len(selected) < len(sources),
+            sources=[_to_info(s) for s in sources],
+            total=total,
+            truncated=len(sources) < total,
         )
 
     async def add(self, params: SourceAddParams) -> SourceInfo:

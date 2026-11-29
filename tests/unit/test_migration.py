@@ -60,6 +60,7 @@ def test_0009_backfills_workplace_from_locations():
     )
     con.executescript(sql)
     got = dict(con.execute("SELECT id, workplace_type FROM jobs"))
+    con.close()
     assert got == {
         "remote": "remote",
         "hybrid": "hybrid",
@@ -89,6 +90,7 @@ def test_0010_cleans_numeric_only_titles():
     )
     con.executescript(sql)
     got = con.execute("SELECT title, normalized_title, title_family FROM jobs").fetchall()
+    con.close()
     assert got == [
         ("Untitled", "untitled", "untitled"),
         ("Backend Engineer 2", "backend engineer 2", "backend engineer"),

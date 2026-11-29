@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -32,6 +33,10 @@ from app.infrastructure.persistence.sqlite.backups import (
 from app.infrastructure.persistence.sqlite.company_identity import (
     SqliteCompanyMergeRepository,
     SqliteJobKeywordRepository,
+)
+from app.infrastructure.persistence.sqlite.connections import (
+    SqliteConnections,
+    SqliteSession,
 )
 from app.infrastructure.persistence.sqlite.intelligence import (
     SqliteIntelligenceRepositories,
@@ -67,10 +72,20 @@ class _Unimplemented:
 
 
 class SqliteUnitOfWork:
-    def __init__(self, db_path: Path, clock_now: Callable[[], Any]) -> None:
+    def __init__(
+        self,
+        db_path: Path,
+        clock_now: Callable[[], Any],
+        *,
+        connections: SqliteConnections | None = None,
+    ) -> None:
         self._db_path = db_path
         self._clock_now = clock_now
-        self._conn: aiosqlite.Connection | None = None
+        #: Shared pool (worker) or ``None`` (tests, one-off tools): the latter
+        #: keeps a private connection per session.
+        self._connections = connections
+        self._started_at = 0.0
+        self._conn: Any = None
         self.search_profiles: SearchProfileRepository = _Unimplemented()  # type: ignore[assignment]
         self.snapshots: SnapshotRepository = _Unimplemented()  # type: ignore[assignment]
         self.aliases: AliasRepository = _Unimplemented()  # type: ignore[assignment]
@@ -96,8 +111,14 @@ class SqliteUnitOfWork:
         self.plugins = None  # type: ignore[assignment]
 
     async def __aenter__(self) -> SqliteUnitOfWork:
-        self._conn = await aiosqlite.connect(self._db_path)
-        await apply_pragmas(self._conn)
+        self._started_at = time.perf_counter()
+        if self._connections is not None:
+            connection = await self._connections.acquire()
+            self._conn = SqliteSession(connection, self._connections)
+        else:
+            connection = await aiosqlite.connect(self._db_path)
+            await apply_pragmas(connection)
+            self._conn = connection
         self._conn.row_factory = aiosqlite.Row
         self.settings = SqliteSettingsRepository(self._conn, self._clock_now)
         self.tasks = SqliteTaskRepository(self._conn)
@@ -125,11 +146,20 @@ class SqliteUnitOfWork:
         return self
 
     async def __aexit__(self, *exc: object) -> None:
+        elapsed_ms = (time.perf_counter() - self._started_at) * 1000.0
         if self._conn is not None:
             if any(exc):
                 await self._conn.rollback()
-            await self._conn.close()
+            if self._connections is not None:
+                await self._connections.release(self._conn.raw)
+            else:
+                await self._conn.close()
             self._conn = None
+        # Spec §17.5: slow work is logged with its name, never with parameters.
+        connections = self._connections
+        if connections is not None and connections._logger is not None and elapsed_ms > 200.0:
+            connections._logger.warning("db.slow_session", duration_ms=round(elapsed_ms))
+
 
     async def commit(self) -> None:
         if self._conn is None:
@@ -142,17 +172,39 @@ class SqliteUnitOfWork:
 
 
 class SqliteUnitOfWorkFactory:
-    def __init__(self, db_path: Path, clock_now: Callable[[], Any]) -> None:
+    """Opens units of work over one shared pool (spec §14.1)."""
+
+    def __init__(
+        self,
+        db_path: Path,
+        clock_now: Callable[[], Any],
+        *,
+        connections: SqliteConnections | None = None,
+    ) -> None:
         self._db_path = db_path
         self._clock_now = clock_now
+        self._connections = connections or SqliteConnections(db_path)
 
     @property
     def db_path(self) -> Path:
         return self._db_path
 
+    @property
+    def connections(self) -> SqliteConnections:
+        """The shared pool, for diagnostics and shutdown."""
+        return self._connections
+
+    def set_logger(self, logger: Any) -> None:
+        self._connections.set_logger(logger)
+
     async def initialize(self) -> int:
         """Apply pending migrations and return the resulting schema version."""
         return await migrate(self._db_path)
 
+    async def aclose(self) -> None:
+        await self._connections.aclose()
+
     def __call__(self) -> SqliteUnitOfWork:
-        return SqliteUnitOfWork(self._db_path, self._clock_now)
+        return SqliteUnitOfWork(
+            self._db_path, self._clock_now, connections=self._connections
+        )

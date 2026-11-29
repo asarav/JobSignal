@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import aiosqlite
 import pytest
+from app.infrastructure.persistence.sqlite.adoption import shipped_schema_version
 from app.infrastructure.persistence.sqlite.migrator import (
     _checksum,
     _iso_now,
@@ -68,12 +69,12 @@ async def test_upgrade_applies_only_the_new_migrations(tmp_path) -> None:
     version = await migrate(db)
     again = await migrate(db)
 
-    assert version == 19
-    assert again == 19
+    assert version == shipped_schema_version()
+    assert again == shipped_schema_version()
 
     async with aiosqlite.connect(db) as conn:
         cur = await conn.execute("SELECT MAX(version) FROM schema_migrations")
-        assert (await cur.fetchone())[0] == 19
+        assert (await cur.fetchone())[0] == shipped_schema_version()
         cur = await conn.execute(
             "SELECT name FROM sqlite_master WHERE type = 'table'"
         )

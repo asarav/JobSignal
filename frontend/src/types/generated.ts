@@ -608,6 +608,9 @@ export interface DiscoveryGetStatusResponse {
   };
   sources?: number;
   enabled_sources?: number;
+  catalogue_total?: number;
+  active_total?: number;
+  active_done?: number;
   last_crawl_at?: string | null;
   phase?: "seeding" | "first_run" | "steady" | "idle";
   initial_total?: number;
@@ -1826,6 +1829,9 @@ export interface SystemHealthResponse {
     [k: string]: unknown;
   }[];
   queue_depth?: number;
+  loop_lag_ms?: number;
+  writer_wait_ms?: number;
+  rss_bytes?: number | null;
 }
 
 // schemas/ipc/system/system_hello_request.json

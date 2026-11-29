@@ -93,3 +93,36 @@ def test_the_noise_floor_cannot_hide_a_real_regression() -> None:
     assert 25.0 > baseline_limit_ms(6.2)
     # The relative rule dominates once the read is large enough.
     assert baseline_limit_ms(40.0) == pytest.approx(50.0)
+
+
+@pytest.mark.asyncio
+async def test_the_catalogue_scenarios_measure_the_59k_registry_reads(
+    tmp_path: Path,
+) -> None:
+    """The status poll and Sources page are benchmarked at production scale."""
+    from app.application.benchmarks import (
+        CATALOGUE_BUDGETS_MS,
+        CATALOGUE_SCENARIOS,
+        run_catalogue_scenarios,
+    )
+
+    container = build_test_container(sqlite_db=tmp_path / "bench.sqlite")
+    await container.uow_factory.initialize()
+    results = await run_catalogue_scenarios(container, rows=2_500, repeats=2)
+    await container.uow_factory.aclose()
+
+    measured = {item.scenario: item for item in results}
+    assert tuple(measured) == CATALOGUE_SCENARIOS
+    for name, item in measured.items():
+        assert item.budget_ms == CATALOGUE_BUDGETS_MS[name]
+        assert item.within_budget, f"{name} took {item.median_ms} ms"
+
+
+def test_the_baseline_records_the_catalogue_dataset() -> None:
+    baseline = json.loads(
+        (Path(__file__).resolve().parents[2] / "benchmarks" / "hot_paths_baseline.json")
+        .read_text(encoding="utf-8")
+    )
+    catalogue = baseline["catalogue"]
+    assert catalogue["dataset"]["sources"] >= 50_000
+    assert set(catalogue["scenarios"]) == {"discovery.status_59k", "sources.list_59k"}

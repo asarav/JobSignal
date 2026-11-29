@@ -36,6 +36,9 @@ let started = false;
 let stopEvents: (() => void) | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let refreshing: Promise<void> | null = null;
+//: Consecutive failed polls.  A worker that is busy (or briefly unavailable)
+//: must not be hammered every two seconds.
+let failures = 0;
 
 function emit(next: Partial<DiscoverySnapshot>): void {
   snapshot = { ...snapshot, ...next };
@@ -53,11 +56,17 @@ function active(status: DiscoveryGetStatusResponse | null): boolean {
 
 function schedule(): void {
   if (timer !== null) clearTimeout(timer);
-  const delay = workerClient.isPreview && active(snapshot.status)
-    ? 5000
-    : active(snapshot.status)
-      ? 2000
-      : 12_000;
+  if (failures > 0) {
+    // 10s, 20s, then a steady 30s until a poll succeeds again.
+    const delay = Math.min(30_000, 10_000 * failures);
+    timer = setTimeout(() => {
+      timer = null;
+      void refreshDiscoveryStatus().finally(schedule);
+    }, delay);
+    return;
+  }
+  const running = active(snapshot.status);
+  const delay = running ? (workerClient.isPreview ? 5000 : 2000) : 30_000;
   timer = setTimeout(() => {
     timer = null;
     void refreshDiscoveryStatus().finally(schedule);
@@ -69,9 +78,11 @@ export function refreshDiscoveryStatus(): Promise<void> {
   refreshing = workerClient
     .getDiscoveryStatus()
     .then((status) => {
+      failures = 0;
       emit({ status, error: null });
     })
     .catch((exc: unknown) => {
+      failures += 1;
       emit({ error: exc instanceof Error ? exc.message : String(exc) });
     })
     .finally(() => {
@@ -185,6 +196,7 @@ export function resetDiscoveryStatusForTests(): void {
   stopEvents = null;
   started = false;
   listeners = new Set();
+  failures = 0;
   snapshot = EMPTY;
 }
 

@@ -15,6 +15,10 @@ class _Registry:
     async def list_sources(self, *, enabled_only: bool = False):  # noqa: ARG002
         return list(self._sources)
 
+    async def page(self, *, limit: int = 500):
+        items = sorted(self._sources, key=lambda s: (s.discovered, s.id))
+        return items[:limit], len(items)
+
 
 def _source(index: int, *, manual: bool) -> SourceConfig:
     schedule = {"interval_s": 3600.0}
@@ -26,6 +30,7 @@ def _source(index: int, *, manual: bool) -> SourceConfig:
         kind="ats",
         connector_id="ats.greenhouse",
         schedule=schedule,
+        discovered=not manual,
     )
 
 

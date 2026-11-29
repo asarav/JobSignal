@@ -58,6 +58,9 @@ class PluginRegistry:
     ) -> None:
         self._state_repo = state_repo
         self._logger = logger
+        #: Health snapshots waiting for the next batched write.
+        self._health_pending: dict[str, dict[str, Any]] = {}
+        self._health_task: asyncio.Task[None] | None = None
         self._default_timeout_s = default_timeout_s
         self._entries: dict[tuple[str, str], PluginEntry] = {}
         self._breakers: dict[str, CircuitBreaker] = {}
@@ -205,13 +208,47 @@ class PluginRegistry:
                 self._breakers[pid] = CircuitBreaker.from_health(cast(dict[str, Any], health))
 
     def _schedule_health_persist(self, plugin_id: str, health: dict[str, Any]) -> None:
+        """Record health at most once per window, batched across plugins.
+
+        A crawl calls each connector many times; writing one row per call made
+        every crawl a stream of tiny writers (453 of them failed on the lock in
+        one real log).  Health is diagnostic state: a two-second debounce and a
+        single statement are enough.
+        """
         if self._state_repo is None:
+            return
+        self._health_pending[plugin_id] = dict(health)
+        if self._health_task is not None and not self._health_task.done():
             return
         try:
             loop = asyncio.get_running_loop()
         except RuntimeError:
             return
-        loop.create_task(self._persist_health(plugin_id, health))
+        self._health_task = loop.create_task(self._flush_health_later())
+
+    async def _flush_health_later(self) -> None:
+        try:
+            await asyncio.sleep(2.0)
+        except asyncio.CancelledError:
+            await self.flush_health()
+            raise
+        await self.flush_health()
+
+    async def flush_health(self) -> None:
+        """Persist every pending health snapshot in one unit of work."""
+        if not self._health_pending or self._state_repo is None:
+            return
+        pending, self._health_pending = self._health_pending, {}
+        set_many = getattr(self._state_repo, "set_health_many", None)
+        try:
+            if callable(set_many):
+                await set_many(pending)
+            else:  # pragma: no cover - every shipped repository has the batch
+                for plugin_id, health in pending.items():
+                    await self._state_repo.set_health(plugin_id, health)
+        except Exception:  # noqa: BLE001 - health persistence must not break plugin calls
+            if self._logger is not None:
+                self._logger.warning("plugin.health_persist_failed")
 
     async def _persist_health(self, plugin_id: str, health: dict[str, Any]) -> None:
         if self._state_repo is None:

@@ -94,6 +94,8 @@ class SourceRegistry:
         interval_s: float = DEFAULT_CRAWL_INTERVAL_S,
         tenant_key: str | None = None,
         record_interest: bool = True,
+        catalog: bool = False,
+        discovered: bool = False,
     ) -> SourceConfig:
         if connector_id is None:
             # Unknown ATS: fall back to the generic career-site connector.
@@ -106,6 +108,8 @@ class SourceRegistry:
             connector_id=connector_id,
             ats_tenant_key=tenant_key,
             schedule={"interval_s": interval_s},
+            catalog=catalog,
+            discovered=discovered,
         )
         async with self._uow_factory() as uow:
             await uow.sources.add(source)
@@ -132,9 +136,31 @@ class SourceRegistry:
         except Exception:  # noqa: BLE001 - a signal must never fail a source add
             return
 
-    async def list_sources(self, *, enabled_only: bool = False) -> Sequence[SourceConfig]:
+    async def list_sources(
+        self, *, enabled_only: bool = False, catalog_only: bool = False
+    ) -> Sequence[SourceConfig]:
+        """Registered sources; ``catalog_only`` keeps the bounded working set."""
         async with self._uow_factory() as uow:
-            return await uow.sources.list(enabled_only=enabled_only)
+            return await uow.sources.list(
+                enabled_only=enabled_only, catalog_only=catalog_only
+            )
+
+    async def page(
+        self, *, limit: int = 500
+    ) -> tuple[Sequence[SourceConfig], int]:
+        """One page for the Sources screen, plus the true registry size."""
+        async with self._uow_factory() as uow:
+            return await uow.sources.page(limit=limit)
+
+    async def identities(self) -> Sequence[tuple[str, str | None, str | None]]:
+        """Every registered board's (url, connector, tenant), archived included.
+
+        Discovery asks this to avoid registering a board twice.  A projection
+        is enough: rebuilding the whole registry only to hash its URLs was one
+        of the per-pass stalls.
+        """
+        async with self._uow_factory() as uow:
+            return await uow.sources.identities()
 
     async def list_archived(self) -> Sequence[SourceConfig]:
         """Removed sources, so discovery does not re-add what the user deleted."""

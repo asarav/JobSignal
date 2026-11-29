@@ -41,6 +41,17 @@ EXTRA_SCENARIOS: tuple[str, ...] = (
 #: Concrete scenario list: every named path plus the extra measured reads.
 SCENARIOS: tuple[str, ...] = NAMED_HOT_PATHS + EXTRA_SCENARIOS
 
+#: The registry reads that must stay indexed at production scale.  The real
+#: install holds 58,870 seed boards; the status poll and the Sources screen used
+#: to rebuild all of them per request (294 ms for the raw SELECT alone).
+CATALOGUE_ROWS = 58_870
+CATALOGUE_ACTIVE_ROWS = 2_000
+CATALOGUE_SCENARIOS: tuple[str, ...] = ("discovery.status_59k", "sources.list_59k")
+CATALOGUE_BUDGETS_MS: dict[str, float] = {
+    "discovery.status_59k": 60.0,
+    "sources.list_59k": 120.0,
+}
+
 #: Budgets in milliseconds for the single-process desktop target. They are
 #: deliberately loose so slower machines do not fail on noise; the baseline file
 #: carries the measured times and a 1.25x tolerance on top.
@@ -172,14 +183,95 @@ def summarize(results: Sequence[Measurement]) -> dict[str, Any]:
     }
 
 
+_CATALOGUE_INSERT = """
+INSERT INTO sources(id, url, kind, company_id, connector_id, ats_tenant_key,
+  enabled, extraction_order, limits_json, schedule_json, catalog, discovered,
+  created_at, updated_at)
+VALUES (?, ?, 'ats', NULL, 'ats.greenhouse', ?, 1, '[]', '{}', '{}', ?, 1,
+  '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')
+"""
+
+
+async def seed_catalogue(db_path: Any, *, rows: int = CATALOGUE_ROWS) -> None:
+    """Write a production-sized registry for the catalogue benchmarks.
+
+    This is benchmark scaffolding: the application itself never inserts boards
+    in bulk, so it goes straight at the table with ``executemany``.
+    """
+    import aiosqlite
+
+    active_from = max(0, rows - CATALOGUE_ACTIVE_ROWS)
+    payload = [
+        (
+            f"bench_src_{index:06d}",
+            f"https://boards.example.com/{index}",
+            f"tenant_{index}",
+            0 if index >= active_from else 1,
+        )
+        for index in range(rows)
+    ]
+    async with aiosqlite.connect(db_path) as conn:
+        await conn.executemany(_CATALOGUE_INSERT, payload)
+        await conn.commit()
+
+
+async def run_catalogue_scenarios(
+    container: Any,
+    *,
+    rows: int = CATALOGUE_ROWS,
+    repeats: int = 3,
+    baseline: Mapping[str, Any] | None = None,
+    seed: bool = True,
+) -> list[Measurement]:
+    """Measure the registry reads with the catalogue at production scale."""
+    from app.application.auto_discover import AutoDiscoverUseCase
+    from app.application.commands.sources import SourcesUseCase
+    from app.application.sources import SourceRegistry
+
+    # Application code must not import the SQLite store (import-linter keeps
+    # that boundary).  The benchmark needs the file path only to seed a
+    # production-sized registry, so it asks the factory for it.
+    db_path = getattr(container.uow_factory, "db_path", None)
+    if db_path is None:
+        raise RuntimeError("the catalogue benchmark needs the SQLite store")
+    if seed:
+        await seed_catalogue(db_path, rows=rows)
+    registry = SourceRegistry(container.uow_factory, [])
+    discovery = AutoDiscoverUseCase(container, registry, container.http)
+    sources = SourcesUseCase(container, registry)
+    work: dict[str, Callable[[], Awaitable[Any]]] = {
+        "discovery.status_59k": discovery.status,
+        "sources.list_59k": sources.list,
+    }
+    recorded = dict((baseline or {}).get("scenarios") or {})
+    results: list[Measurement] = []
+    for name in CATALOGUE_SCENARIOS:
+        measured = await _measure(name, work[name], repeats=repeats)
+        measured.budget_ms = CATALOGUE_BUDGETS_MS[name]
+        measured.within_budget = measured.median_ms <= measured.budget_ms
+        entry = recorded.get(name)
+        if isinstance(entry, dict) and isinstance(entry.get("median_ms"), (int, float)):
+            measured.baseline_ms = float(entry["median_ms"])
+            measured.within_baseline = measured.median_ms <= baseline_limit_ms(
+                measured.baseline_ms
+            )
+        results.append(measured)
+    return results
+
+
 __all__ = [
     "BASELINE_SLACK_MS",
     "BUDGETS_MS",
+    "CATALOGUE_BUDGETS_MS",
+    "CATALOGUE_ROWS",
+    "CATALOGUE_SCENARIOS",
     "EXTRA_SCENARIOS",
     "NAMED_HOT_PATHS",
     "SCENARIOS",
     "Measurement",
     "baseline_limit_ms",
+    "run_catalogue_scenarios",
     "run_scenarios",
+    "seed_catalogue",
     "summarize",
 ]

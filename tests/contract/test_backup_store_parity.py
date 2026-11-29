@@ -11,6 +11,7 @@ from app.infrastructure.persistence.memory.backups import (
     InMemoryBackupRunRepository,
     InMemoryBackupStore,
 )
+from app.infrastructure.persistence.sqlite.adoption import shipped_schema_version
 from app.infrastructure.persistence.sqlite.backups import (
     SqliteBackupRunRepository,
     SqliteBackupStore,
@@ -70,7 +71,7 @@ async def test_export_then_import_round_trips_in_both_stores(tmp_path) -> None:
         counts = await store.table_counts()
         for name, count in expected.items():
             assert counts[name] == count
-    assert version == 19
+    assert version == shipped_schema_version()
     assert (await memory_target.export_tables())[0]["companies"]["rows"] == [
         ["co_a", "Acme"]
     ]
@@ -80,7 +81,7 @@ async def test_export_then_import_round_trips_in_both_stores(tmp_path) -> None:
 async def test_the_sqlite_schema_version_is_read_from_migrations(tmp_path) -> None:
     db = await _seeded_sqlite(tmp_path)
     store = SqliteBackupStore(db, data_dir=tmp_path)
-    assert await store.schema_version() == 19
+    assert await store.schema_version() == shipped_schema_version()
 
 
 @pytest.mark.asyncio

@@ -32,5 +32,19 @@
     "companies.get_detail": {
       "median_ms": 30.53
     }
+  },
+  "catalogue": {
+    "dataset": {
+      "sources": 58870,
+      "active_working_set": 2000
+    },
+    "scenarios": {
+      "discovery.status_59k": {
+        "median_ms": 2.07
+      },
+      "sources.list_59k": {
+        "median_ms": 17.49
+      }
+    }
   }
 }

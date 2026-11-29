@@ -165,6 +165,9 @@ class DiscoveryConfig(StrictModel):
     seed_boards_per_pass: int = Field(default=25, ge=0)
     #: Largest hiring seed boards registered on a cold start.
     bootstrap_seed_sources: int = Field(default=2000, ge=0)
+    #: Catalogue boards promoted into the crawl working set.  The seed is
+    #: reference data; crawling all of it would be years of background work.
+    active_working_set: int = Field(default=2_000, ge=0)
     #: Live-but-empty boards promoted out of probation per pass.
     empty_boards_per_pass: int = Field(default=5, ge=0)
     #: Live-but-empty sources crawled per pass (they also keep a weekly cadence).

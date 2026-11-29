@@ -60,6 +60,7 @@ class TierService:
             )
 
             changed: list[dict[str, Any]] = []
+            updated: list[SourceConfig] = []
             for source in sources:
                 decision = assign_tier(
                     jobs_by_source.get(source.id, ()),
@@ -74,7 +75,7 @@ class TierService:
                 schedule = dict(source.schedule)
                 schedule["tier"] = decision.tier
                 schedule["tier_reason"] = decision.reason
-                await uow.sources.save(replace(source, schedule=schedule))
+                updated.append(replace(source, schedule=schedule))
                 if previous != decision.tier:
                     changed.append(
                         {
@@ -82,9 +83,13 @@ class TierService:
                             "url": source.url,
                             "from": previous if isinstance(previous, str) else None,
                             "to": decision.tier,
-                            "reason": decision.reason,
-                        }
-                    )
+                                                    "reason": decision.reason,
+                    }
+                )
+            # One statement for the batch: a thousand per-row updates inside
+            # one transaction held the write lock long enough for crawls to
+            # give up (``database is locked`` in the real log).
+            await uow.sources.save_many(updated)
             await uow.commit()
 
         self._notify(changed)
@@ -139,6 +144,7 @@ async def _clear_tiers(
 ) -> list[dict[str, Any]]:
     """Remove stored tiers and report them as transitions back to none."""
     cleared: list[dict[str, Any]] = []
+    updated: list[SourceConfig] = []
     reason = (
         "tiering paused: no candidate profile, skills, target titles or "
         "hard filters are set any more"
@@ -150,7 +156,7 @@ async def _clear_tiers(
         schedule = dict(source.schedule)
         schedule.pop("tier", None)
         schedule.pop("tier_reason", None)
-        await uow.sources.save(replace(source, schedule=schedule))
+        updated.append(replace(source, schedule=schedule))
         cleared.append(
             {
                 "source_id": source.id,
@@ -160,6 +166,7 @@ async def _clear_tiers(
                 "reason": reason,
             }
         )
+    await uow.sources.save_many(updated)
     return cleared
 
 

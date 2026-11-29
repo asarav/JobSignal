@@ -42,3 +42,10 @@ class SourceConfig:
     #: Archived sources keep their jobs, observations and crawl history but are
     #: hidden from every list; ``sources.delete`` archives (§15.4).
     archived: bool = False
+    #: The seed catalogue is reference data, not a to-do list: catalogue boards
+    #: are registered, searched and harvestable through the index funnel, but
+    #: only the bounded active working set is crawled on a cadence (ADR 0006).
+    catalog: bool = False
+    #: Registered by discovery rather than by the user; manual boards stay at
+    #: the top of the Sources screen.
+    discovered: bool = False

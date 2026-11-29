@@ -105,7 +105,10 @@ export function DiscoveryStatus({
     : status
       ? `${status.phase === "seeding" ? "Preparing boards" : "Background discovery runs"} every ${status.interval_minutes} min.` +
         ` Last pass ${relative(status.last_pass_at)}; next pass ${nextPass(status.next_pass_at)}.` +
-        ` ${status.enabled_sources ?? 0} of ${status.sources ?? 0} boards enabled.`
+        ` ${status.active_total ?? status.enabled_sources ?? 0} active boards` +
+        ((status.catalogue_total ?? 0) > 0
+          ? `, ${status.catalogue_total} more in the catalogue.`
+          : ".")
       : "Checking discovery status…";
 
   if (compact) {

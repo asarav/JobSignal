@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import pytest
+from app.infrastructure.persistence.sqlite.adoption import shipped_schema_version
 from app.infrastructure.persistence.sqlite.migrator import migrate
 
-MIGRATION_COUNT = 19
+MIGRATION_COUNT = shipped_schema_version()
 
 
 @pytest.mark.asyncio

@@ -41,6 +41,10 @@ class HealthResult(DTO):
     disk_usage_bytes: int
     plugin_health: list[dict[str, Any]] = Field(default_factory=list)
     queue_depth: int = 0
+    #: Diagnostics (spec §17.5): is the worker keeping up?
+    loop_lag_ms: float = 0
+    writer_wait_ms: float = 0
+    rss_bytes: int | None = None
 
 
 class SettingsPatch(DTO):
@@ -989,6 +993,12 @@ class DiscoveryStatusResult(DTO):
     last_summary: dict[str, Any] = Field(default_factory=dict)
     sources: int = 0
     enabled_sources: int = 0
+    #: Registered seed/catalogue boards.  They stay searchable and harvestable
+    #: but are not a crawl queue; only the bounded working set is.
+    catalogue_total: int = 0
+    #: The bounded crawl working set: what the drain actually schedules.
+    active_total: int = 0
+    active_done: int = 0
     last_crawl_at: str | None = None
     phase: Literal["seeding", "first_run", "steady", "idle"] = "idle"
     initial_total: int = 0

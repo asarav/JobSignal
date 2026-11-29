@@ -7,7 +7,9 @@ Usage:
 
 The dataset is deterministic: 20 companies, 500 postings, 100 tracked
 applications and a keyword revision per posting, all in a temporary SQLite
-database built through the real composition root.
+database built through the real composition root.  A second phase adds a
+production-sized registry (58,870 catalogue boards, 2,000 of them in the crawl
+working set) and measures the discovery status poll and the Sources page.
 """
 
 from __future__ import annotations
@@ -27,6 +29,9 @@ sys.path.insert(0, str(ROOT))
 
 from app.application.benchmarks import (  # noqa: E402
     BASELINE_SLACK_MS,
+    CATALOGUE_ACTIVE_ROWS,
+    CATALOGUE_ROWS,
+    run_catalogue_scenarios,
     run_scenarios,
     summarize,
 )
@@ -134,7 +139,19 @@ async def main(args: argparse.Namespace) -> int:
         baseline = None if args.write else _load_baseline()
         results = await run_scenarios(container, repeats=args.repeats, baseline=baseline)
         summary = summarize(results)
+        catalogue_baseline = (baseline or {}).get("catalogue")
+        catalogue = await run_catalogue_scenarios(
+            container,
+            rows=args.catalogue_rows,
+            repeats=args.repeats,
+            baseline=catalogue_baseline,
+        )
+        catalogue_summary = summarize(catalogue)
+        # Windows refuses to remove the temp directory while the pooled
+        # connections still hold the file open.
+        await container.uow_factory.aclose()
     print(json.dumps(summary, indent=2))
+    print(json.dumps({"catalogue": catalogue_summary}, indent=2))
     if args.write:
         BASELINE.parent.mkdir(parents=True, exist_ok=True)
         BASELINE.write_text(
@@ -152,6 +169,16 @@ async def main(args: argparse.Namespace) -> int:
                         name: {"median_ms": entry["median_ms"]}
                         for name, entry in summary["scenarios"].items()
                     },
+                    "catalogue": {
+                        "dataset": {
+                            "sources": args.catalogue_rows,
+                            "active_working_set": CATALOGUE_ACTIVE_ROWS,
+                        },
+                        "scenarios": {
+                            name: {"median_ms": entry["median_ms"]}
+                            for name, entry in catalogue_summary["scenarios"].items()
+                        },
+                    },
                 },
                 indent=2,
             )
@@ -160,11 +187,17 @@ async def main(args: argparse.Namespace) -> int:
         )
         print(f"baseline written to {BASELINE.relative_to(ROOT)}")
         return 0
-    return 0 if summary["pass"] else 1
+    return 0 if summary["pass"] and catalogue_summary["pass"] else 1
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument(
+        "--catalogue-rows",
+        type=int,
+        default=CATALOGUE_ROWS,
+        help="registry rows for the catalogue scenarios (default: production size)",
+    )
     raise SystemExit(asyncio.run(main(parser.parse_args())))

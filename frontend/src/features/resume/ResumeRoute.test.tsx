@@ -151,4 +151,54 @@ describe("ResumeRoute missing fit data", () => {
       }),
     );
   });
+
+  it("loads the stored profile without running matching", async () => {
+    mocks.getMatchingResults.mockResolvedValue({ weights: {}, results: [] });
+    mocks.getResumeProfile.mockResolvedValue({
+      profile: {
+        id: "default",
+        active_version_id: null,
+        contact: { name: "Ada Lovelace", email: "ada@example.com" },
+      },
+    });
+
+    render(
+      <MemoryRouter>
+        <ResumeRoute />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Profile details" }));
+
+    expect(await screen.findByDisplayValue("Ada Lovelace")).toBeTruthy();
+    // Opening the profile is a read; only an explicit action starts a run.
+    expect(mocks.runMatching).not.toHaveBeenCalled();
+  });
+
+  it("keeps the last good profile and shows a banner when a reload fails", async () => {
+    mocks.getMatchingResults.mockResolvedValue({ weights: {}, results: [] });
+    mocks.getResumeProfile.mockResolvedValue({
+      profile: {
+        id: "default",
+        active_version_id: null,
+        contact: { name: "Ada Lovelace" },
+      },
+    });
+
+    render(
+      <MemoryRouter>
+        <ResumeRoute />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Profile details" }));
+    expect(await screen.findByDisplayValue("Ada Lovelace")).toBeTruthy();
+
+    mocks.getResumeProfile.mockRejectedValue(new Error("worker request timed out"));
+    mocks.getMatchingResults.mockRejectedValue(new Error("worker request timed out"));
+    fireEvent.click(screen.getByRole("tab", { name: "Matches" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Recompute matches" }));
+
+    expect(await screen.findByText(/worker request timed out/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Profile details" }));
+    expect(screen.getByDisplayValue("Ada Lovelace")).toBeTruthy();
+  });
 });

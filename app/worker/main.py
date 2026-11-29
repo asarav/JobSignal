@@ -9,11 +9,15 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import atexit
 import contextlib
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
+
+import aiosqlite
 
 from app.application.auto_discover import (
     AUTO_DISCOVER_INTERVAL_S,
@@ -50,6 +54,7 @@ from app.infrastructure.persistence.sqlite.adoption import adopt_previous_instal
 from app.infrastructure.persistence.sqlite.uow import SqliteUnitOfWorkFactory
 from app.plugins.registry import PluginRegistry
 from app.worker.composition_root import build_container
+from app.worker.instance_lock import InstanceLock
 from app.worker.ipc.dispatcher import Dispatcher, validate_request
 from app.worker.ipc.envelope import PROTOCOL_VERSION, error_envelope, event_envelope, ok_envelope
 from app.worker.ipc.events import QueuedEventPublisher, event_writer
@@ -64,8 +69,60 @@ from app.worker.ipc.handlers.sources import SourcesHandlers
 from app.worker.ipc.handlers.system import SystemHandlers
 from app.worker.ipc.handlers.tasks import TasksHandlers
 from app.worker.ipc.transport import NdjsonTransport
+from app.worker.metrics import LoopLagMonitor, rss_bytes
 
 MAX_CONCURRENT_REQUESTS = 8
+
+#: Requests a user is waiting on.  They get their own small lane so a crawl,
+#: a discovery pass or a recalculation can never occupy every slot and leave
+#: the UI waiting until its timeout (spec §17.2: background work never starves
+#: user-initiated requests).
+MAX_INTERACTIVE_REQUESTS = 4
+
+#: Read-only/cheap methods the UI calls while rendering.
+INTERACTIVE_METHODS = frozenset(
+    {
+        "system.hello",
+        "system.health",
+        "system.get_backup_history",
+        "tasks.list",
+        "settings.get",
+        "plugins.list",
+        "plugins.get_capabilities",
+        "sources.list",
+        "crawl_runs.list",
+        "discovery.get_status",
+        "jobs.list",
+        "jobs.search",
+        "jobs.list_seen",
+        "jobs.list_saved",
+        "jobs.ranked",
+        "jobs.get_detail",
+        "jobs.list_duplicates",
+        "applications.list",
+        "applications.get_analytics",
+        "applications.get_company_history",
+        "applications.get_suppressions",
+        "applications.get_suppression_policy",
+        "companies.list",
+        "companies.get_detail",
+        "companies.get_trend",
+        "companies.get_merge_history",
+        "search_profiles.list",
+        "resume.list_versions",
+        "resume.get_profile",
+        "matching.get_results",
+        "matching.get_weight_proposals",
+        "matching.get_weight_history",
+        "keywords.prevalence",
+        "keywords.coverage",
+        "keywords.trends",
+        "posting_intelligence.get_signals",
+        "posting_intelligence.get_risk_history",
+        "posting_intelligence.get_company_assessment",
+        "posting_intelligence.get_calibration",
+    }
+)
 
 #: Per-source scheduler tasks the worker keeps alive.  The full seed can hold
 #: tens of thousands of boards; passes cover anything beyond this cap, so the
@@ -78,6 +135,22 @@ MAINTENANCE_POLL_S = 900.0
 #: daily verdict pass for active jobs and a budgeted endpoint sweep.
 INTELLIGENCE_STARTUP_DELAY_S = 600.0
 INTELLIGENCE_PASS_INTERVAL_S = 21_600.0
+
+#: Wall-clock budget for the launch backlog drain.  After this the worker
+#: hands the machine back and follows the tier cadence: a laptop must not be
+#: pinned for days working through a 60,000-board catalogue.
+DRAIN_BUDGET_S = 900.0
+
+#: A request slower than this is logged with its method (spec §17.5).
+SLOW_IPC_MS = 200.0
+
+#: Event-loop lag sampling: sleep drift above this is reported.
+LOOP_LAG_SAMPLE_S = 0.5
+LOOP_LAG_WARN_MS = 250.0
+
+#: How often a passive WAL checkpoint runs.  The real install had a 32 MB WAL:
+#: long write transactions kept auto-checkpoint from ever catching up.
+WAL_CHECKPOINT_INTERVAL_S = 900.0
 
 #: IPC methods that can change which sources exist or when they run.  Listing
 #: sources must not reschedule the world, and neither must an extraction-order
@@ -557,7 +630,9 @@ class DiscoveryWiring:
         """Recompute source tiers now (profile edits, §6.8 / M6)."""
         from app.application.tiers import TierService
 
-        sources = await self.registry.list_sources(enabled_only=True)
+        sources = await self.registry.list_sources(
+            enabled_only=True, catalog_only=True
+        )
         changed = await TierService(self.container).assign(sources)
         return len(changed)
 
@@ -570,7 +645,9 @@ class DiscoveryWiring:
         more memory than it returns, so scheduling is capped, manual sources
         first.  Sources beyond the cap are still crawled by the passes.
         """
-        enabled = list(await self.registry.list_sources(enabled_only=True))
+        enabled = list(
+            await self.registry.list_sources(enabled_only=True, catalog_only=True)
+        )
         manual = [source for source in enabled if "probe_status" not in source.schedule]
         discovered = [
             source for source in enabled if "probe_status" in source.schedule
@@ -578,7 +655,7 @@ class DiscoveryWiring:
         selected = (manual + discovered)[:MAX_SCHEDULED_SOURCES]
         self.scheduler.schedule_sources(
             selected,
-            lambda source: self.run_source(source.id),
+            lambda source: self.run_source(source),
             run_immediately=run_immediately,
             interval_for=self.interval_for,
         )
@@ -594,15 +671,24 @@ class DiscoveryWiring:
         self.config = config
         self.auto_discover_use_case.refresh_config(config)
 
-    async def run_source(self, source_id: str) -> dict[str, object]:
+    async def run_source(self, source: SourceConfig | str) -> dict[str, object]:
+        if isinstance(source, str):
+            loaded = await self.registry.get(source)
+            if loaded is None:
+                return {
+                    "source_id": source,
+                    "skipped": True,
+                    "reason": "unknown_source",
+                }
+            source = loaded
         # The auto-discovery pass and this scheduler share one registry; skip a
         # source the pass refreshed moments ago instead of double-crawling it.
-        if not await self.auto_discover_use_case.is_due(source_id):
-            return {"source_id": source_id, "skipped": True, "reason": "not_due"}
+        if not await self.auto_discover_use_case.is_due(source):
+            return {"source_id": source.id, "skipped": True, "reason": "not_due"}
         # One global gate bounds concurrent crawls across every schedule.
         async with self.crawl_gate:
             return await self.discovery_use_case.run(
-                DiscoveryRunParams(source_id=source_id)
+                DiscoveryRunParams(source_id=source.id)
             )
 
 
@@ -665,6 +751,17 @@ async def main() -> int:
 
     data_dir = Path(args.data_dir).resolve()
     data_dir.mkdir(parents=True, exist_ok=True)
+    # One worker per data directory (spec §3.2 rule 4): a second supervisor
+    # pointed at the same file turns every write into a race.
+    instance_lock = InstanceLock(data_dir)
+    if not instance_lock.acquire():
+        print(
+            f"worker: another instance already owns {data_dir}",
+            file=sys.stderr,
+        )
+        return 3
+    # The OS releases the lock on exit; the handler covers a clean shutdown.
+    atexit.register(instance_lock.release)
     # A previous install's database is copied in before anything opens this one.
     adoption = adopt_previous_install(data_dir)
 
@@ -720,14 +817,27 @@ async def main() -> int:
     from app.infrastructure.browser import PlaywrightBrowserProvider
 
     config_state = ConfigState(cfg)
+    loop_lag = LoopLagMonitor(LOOP_LAG_SAMPLE_S)
+
+    def _process_metrics() -> dict[str, Any]:
+        """Live diagnostics for ``system.health`` (spec §17.5)."""
+        return {
+            **loop_lag.snapshot(),
+            "rss_bytes": rss_bytes(),
+            "writer_wait_ms": uow_factory.connections.writer_wait_ms,
+        }
+
     container = dc_replace(
         container,
         extra={
             **container.extra,
             "browser_provider": PlaywrightBrowserProvider(),
             "config_state": config_state,
+            "loop_lag": loop_lag,
+            "process_metrics": _process_metrics,
         },
     )
+    loop_lag.start(logger, LOOP_LAG_WARN_MS)
 
     wiring = _build_discovery(container)
     dispatcher = _build_dispatcher(container, wiring)
@@ -771,16 +881,20 @@ async def main() -> int:
             logger.warning("discovery.seed_import.failed", error=str(exc))
 
     async def _drain_initial_crawls() -> None:
-        """Crawl never-attempted boards back-to-back until the backlog is empty.
+        """Crawl the working set's never-attempted boards for a bounded time.
 
         Each batch is larger than the crawl gate, so the gate always has queued
-        work.  There is no sleep between batches: the gate and per-origin rate
-        limits are the politeness mechanism, not an artificial timer.  Every
-        started board writes a crawl run immediately, so an interrupted run
-        resumes with exactly the remaining boards on the next launch.
+        work; the gate and per-origin rate limits are the politeness mechanism.
+        The loop stops when the backlog is empty *or* the launch budget is
+        spent: a laptop must not be pinned for days because the catalogue is
+        large (ADR 0019).
         """
         attempted = 0
+        deadline = asyncio.get_running_loop().time() + DRAIN_BUDGET_S
         while True:
+            if asyncio.get_running_loop().time() >= deadline:
+                logger.info("discovery.catch_up.deferred", attempted=attempted)
+                return
             try:
                 crawled, failed = (
                     await wiring.auto_discover_use_case.crawl_backlog_batch()
@@ -819,6 +933,14 @@ async def main() -> int:
         still entered.
         """
         await _seed_sweep()
+        try:
+            # The seed is catalogue; promote a bounded, evidence-ranked working
+            # set so the launch crawls relevant boards rather than 60,000 of
+            # them in arrival order.
+            if await wiring.auto_discover_use_case.activate_working_set():
+                await wiring.sync_scheduler(run_immediately=False)
+        except Exception as exc:  # noqa: BLE001 - activation must not stop discovery
+            logger.warning("discovery.working_set_failed", error=str(exc))
         pass_task = asyncio.create_task(_initial_pass())
         try:
             await _drain_initial_crawls()
@@ -839,7 +961,21 @@ async def main() -> int:
 
         loop = asyncio.get_running_loop()
         next_intelligence_pass = loop.time() + INTELLIGENCE_STARTUP_DELAY_S
+        next_checkpoint = loop.time() + WAL_CHECKPOINT_INTERVAL_S
         while True:
+            if loop.time() >= next_checkpoint:
+                next_checkpoint = loop.time() + WAL_CHECKPOINT_INTERVAL_S
+                try:
+                    async with aiosqlite.connect(db_path) as checkpoint:
+                        cur = await checkpoint.execute("PRAGMA wal_checkpoint(PASSIVE)")
+                        row = await cur.fetchone()
+                    logger.info(
+                        "db.wal_checkpoint",
+                        busy=int(row[0]) if row else None,
+                        pages=int(row[1]) if row else None,
+                    )
+                except Exception as exc:  # noqa: BLE001 - checkpointing is housekeeping
+                    logger.warning("db.wal_checkpoint_failed", error=str(exc))
             try:
                 await SuppressionsUseCase(container).sweep()
             except Exception as exc:  # noqa: BLE001 - maintenance must keep running
@@ -885,6 +1021,7 @@ async def main() -> int:
     transport = NdjsonTransport(sys.stdin, sys.stdout)
     writer_task = asyncio.create_task(event_writer(publisher.queue, transport.write))
     semaphore = asyncio.Semaphore(MAX_CONCURRENT_REQUESTS)
+    interactive = asyncio.Semaphore(MAX_INTERACTIVE_REQUESTS)
     inflight: set[asyncio.Task[None]] = set()
 
     ready = event_envelope(
@@ -907,7 +1044,11 @@ async def main() -> int:
     )
 
     async def handle(envelope: dict[str, Any]) -> None:
-        async with semaphore:
+        started_at = time.perf_counter()
+        method = envelope.get("method")
+        # The UI's own reads never queue behind a crawl or a recalculation.
+        lane = interactive if method in INTERACTIVE_METHODS else semaphore
+        async with lane:
             try:
                 validate_request(envelope)
                 response = await dispatcher.handle_request(envelope)
@@ -920,10 +1061,17 @@ async def main() -> int:
                     details=dict(exc.details),
                 ).to_dict()
             await transport.write(response)
+            elapsed_ms = (time.perf_counter() - started_at) * 1000.0
+            if elapsed_ms >= SLOW_IPC_MS:
+                # Spec §17.5: slow work is logged with its method and time.
+                logger.warning(
+                    "ipc.slow",
+                    method=str(method),
+                    duration_ms=round(elapsed_ms),
+                )
             # Sources changed: the schedule may have changed with them.
             # Auto-discovery just crawled every source, so those loops must
             # wait a full interval rather than crawl again immediately.
-            method = envelope.get("method")
             if isinstance(method, str) and _response_succeeded(response):
                 if method == "sources.add":
                     # The add-source UI runs the first crawl itself. Scheduling
@@ -1004,6 +1152,9 @@ async def main() -> int:
         browser_provider = container.extra.get("browser_provider")
         if browser_provider is not None:
             await browser_provider.close_all()
+        await loop_lag.stop()
+        with contextlib.suppress(Exception):
+            await uow_factory.aclose()
         logger.info("worker.shutdown")
     return 0
 

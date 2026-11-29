@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HomeRoute } from "./HomeRoute";
@@ -8,7 +8,6 @@ const mocks = vi.hoisted(() => ({
   listApplications: vi.fn(),
   listSavedJobs: vi.fn(),
   listResumeVersions: vi.fn(),
-  listSources: vi.fn(),
   listCrawlRuns: vi.fn(),
   getDiscoveryStatus: vi.fn(),
   onEvent: vi.fn(),
@@ -67,6 +66,24 @@ function summary(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function discoveryStatus(overrides: Record<string, unknown> = {}) {
+  return {
+    running: false,
+    interval_minutes: 60,
+    last_pass_at: null,
+    next_pass_at: null,
+    last_summary: {},
+    sources: 0,
+    enabled_sources: 0,
+    catalogue_total: 0,
+    active_total: 0,
+    active_done: 0,
+    last_crawl_at: null,
+    note: "",
+    ...overrides,
+  };
+}
+
 function renderHome() {
   return render(
     <MemoryRouter>
@@ -81,26 +98,15 @@ beforeEach(() => {
   mocks.listApplications.mockResolvedValue({ applications: [], total: 0, summary: summary() });
   mocks.listSavedJobs.mockResolvedValue({ jobs: [], total: 0 });
   mocks.listResumeVersions.mockResolvedValue({ versions: [] });
-  mocks.listSources.mockResolvedValue({ sources: [] });
   mocks.listCrawlRuns.mockResolvedValue({ runs: [] });
-  mocks.getDiscoveryStatus.mockResolvedValue({
-    running: false,
-    interval_minutes: 60,
-    last_pass_at: null,
-    next_pass_at: null,
-    last_summary: {},
-    sources: 0,
-    enabled_sources: 0,
-    last_crawl_at: null,
-    note: "",
-  });
+  mocks.getDiscoveryStatus.mockResolvedValue(discoveryStatus());
   mocks.onEvent.mockResolvedValue(() => undefined);
 });
 
 describe("HomeRoute", () => {
   it("uses whole-corpus counts and only the top three focus rows", async () => {
     mocks.listResumeVersions.mockResolvedValue({ versions: [{ id: "v1" }] });
-    mocks.listSources.mockResolvedValue({ sources: [{ source_id: "s1" }] });
+    mocks.getDiscoveryStatus.mockResolvedValue({ ...discoveryStatus(), sources: 1 });
     mocks.listApplications.mockResolvedValue({
       applications: [{ application_id: "a1", job_id: "job_1", status: "applied" }],
       total: 1,
@@ -140,7 +146,7 @@ describe("HomeRoute", () => {
 
   it("switches to the daily focus once setup is complete, even before saving", async () => {
     mocks.listResumeVersions.mockResolvedValue({ versions: [{ id: "v1" }] });
-    mocks.listSources.mockResolvedValue({ sources: [{ source_id: "s1" }] });
+    mocks.getDiscoveryStatus.mockResolvedValue({ ...discoveryStatus(), sources: 1 });
     mocks.rankedJobs.mockResolvedValue(ranked());
     renderHome();
 
@@ -156,7 +162,7 @@ describe("HomeRoute", () => {
 
   it("keeps the previous last-visit baseline while the user is reviewing", async () => {
     mocks.listResumeVersions.mockResolvedValue({ versions: [{ id: "v1" }] });
-    mocks.listSources.mockResolvedValue({ sources: [{ source_id: "s1" }] });
+    mocks.getDiscoveryStatus.mockResolvedValue({ ...discoveryStatus(), sources: 1 });
     mocks.rankedJobs.mockResolvedValue(ranked());
     const previous = Date.parse("2026-11-20T08:00:00Z");
     window.localStorage.setItem("jobsignal.lastVisit", String(previous));
@@ -171,7 +177,7 @@ describe("HomeRoute", () => {
 
   it("offers the three daily queues once the user is established", async () => {
     mocks.listResumeVersions.mockResolvedValue({ versions: [{ id: "v1" }] });
-    mocks.listSources.mockResolvedValue({ sources: [{ source_id: "s1" }] });
+    mocks.getDiscoveryStatus.mockResolvedValue({ ...discoveryStatus(), sources: 1 });
     mocks.listSavedJobs.mockResolvedValue({ jobs: [{ job_id: "job_1" }], total: 1 });
     mocks.listApplications.mockResolvedValue({
       applications: [{ application_id: "a1", job_id: "job_1", status: "applied" }],
@@ -197,5 +203,24 @@ describe("HomeRoute", () => {
     );
     const plan = screen.getByRole("region", { name: /your search plan/i });
     expect(plan.textContent).toContain("Open apply queue");
+  });
+
+  it("keeps the last good data and shows a banner when a refresh fails", async () => {
+    mocks.listResumeVersions.mockResolvedValue({ versions: [{ id: "v1" }] });
+    mocks.getDiscoveryStatus.mockResolvedValue({ ...discoveryStatus(), sources: 1 });
+    mocks.listSavedJobs.mockResolvedValue({ jobs: [{ job_id: "job_1" }], total: 1 });
+    mocks.rankedJobs.mockResolvedValue(ranked());
+    renderHome();
+
+    expect(await screen.findByText("Today’s focus")).toBeTruthy();
+    expect(screen.getByText("Data Engineer")).toBeTruthy();
+
+    mocks.rankedJobs.mockRejectedValue(new Error("worker request timed out"));
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+
+    expect(await screen.findByText(/Could not refresh matches/)).toBeTruthy();
+    // The rows above stay on screen instead of collapsing to an empty state.
+    expect(screen.getByText("Data Engineer")).toBeTruthy();
+    expect(screen.queryByText(/No sources yet/)).toBeNull();
   });
 });

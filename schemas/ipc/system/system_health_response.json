@@ -29,6 +29,25 @@
     "queue_depth": {
       "default": 0,
       "type": "integer"
+    },
+    "loop_lag_ms": {
+      "default": 0,
+      "type": "number"
+    },
+    "writer_wait_ms": {
+      "default": 0,
+      "type": "number"
+    },
+    "rss_bytes": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     }
   },
   "required": [

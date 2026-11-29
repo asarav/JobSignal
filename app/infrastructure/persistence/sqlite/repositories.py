@@ -249,6 +249,20 @@ class SqlitePluginStateRepository:
             (json.dumps(dict(health), sort_keys=True), self._ts(), plugin_id),
         )
 
+    async def set_health_many(
+        self, health_by_plugin: Mapping[str, Mapping[str, object]]
+    ) -> None:
+        if not health_by_plugin:
+            return
+        stamp = self._ts()
+        await self._conn.executemany(
+            "UPDATE plugin_registry SET health_json = ?, updated_at = ? WHERE plugin_id = ?",
+            [
+                (json.dumps(dict(health), sort_keys=True), stamp, plugin_id)
+                for plugin_id, health in health_by_plugin.items()
+            ],
+        )
+
     async def get_config(self, plugin_id: str) -> Mapping[str, object] | None:
         cur = await self._conn.execute(
             "SELECT config_json FROM plugin_config WHERE plugin_id = ?", (plugin_id,)
@@ -995,6 +1009,34 @@ class SqliteCrawlRunRepository:
         rows = await cur.fetchall()
         return {str(row[0]): str(row[1]) for row in rows if row[1] is not None}
 
+    async def latest_start(self, source_id: str) -> str | None:
+        """One source's last attempt, served by ``idx_crawl_runs_source``.
+
+        The per-source scheduler asks this on every tick; a full GROUP BY made
+        each tick cost more as the run history grew.
+        """
+        cur = await self._conn.execute(
+            "SELECT MAX(started_at) FROM crawl_runs WHERE source_id = ?", (source_id,)
+        )
+        row = await cur.fetchone()
+        return str(row[0]) if row and row[0] is not None else None
+
+    async def count_running(self) -> int:
+        cur = await self._conn.execute(
+            "SELECT COUNT(*) FROM crawl_runs WHERE status = 'running'"
+        )
+        row = await cur.fetchone()
+        return int(row[0]) if row else 0
+
+    async def latest_error(self) -> str | None:
+        """The most recent failure recorded on a run, for the status line."""
+        cur = await self._conn.execute(
+            "SELECT error FROM crawl_runs WHERE error IS NOT NULL "
+            "ORDER BY started_at DESC LIMIT 1"
+        )
+        row = await cur.fetchone()
+        return str(row[0]) if row and row[0] else None
+
     async def mark_interrupted(self) -> int:
         """Close crawl runs that were running when the worker stopped."""
         cur = await self._conn.execute(
@@ -1033,8 +1075,9 @@ class SqliteSourceRepository:
         await self._conn.execute(
             """
             INSERT INTO sources(id, url, kind, company_id, connector_id, ats_tenant_key,
-              enabled, extraction_order, limits_json, schedule_json, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              enabled, extraction_order, limits_json, schedule_json, catalog, discovered,
+              created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 source.id,
@@ -1047,6 +1090,8 @@ class SqliteSourceRepository:
                 json.dumps(list(source.extraction_order)),
                 json.dumps(dict(source.limits)),
                 json.dumps(dict(source.schedule)),
+                1 if source.catalog else 0,
+                1 if source.discovered else 0,
                 self._ts(),
                 self._ts(),
             ),
@@ -1066,6 +1111,7 @@ class SqliteSourceRepository:
         enabled_only: bool = False,
         include_archived: bool = False,
         archived_only: bool = False,
+        catalog_only: bool = False,
     ) -> Sequence[SourceConfig]:
         self._conn.row_factory = aiosqlite.Row
         # An archived source is history: its jobs and runs stay, it is just no
@@ -1074,13 +1120,130 @@ class SqliteSourceRepository:
         if archived_only:
             query = "SELECT * FROM sources WHERE archived_at IS NOT NULL"
         elif include_archived:
-            query = "SELECT * FROM sources"
+            query = "SELECT * FROM sources WHERE 1 = 1"
         else:
             query = "SELECT * FROM sources WHERE archived_at IS NULL"
         if enabled_only:
             query += " AND enabled = 1"
+        if catalog_only:
+            query += " AND catalog = 0"
         cur = await self._conn.execute(query)
         return [self._row(r) for r in await cur.fetchall()]
+
+    async def identities(self) -> list[tuple[str, str | None, str | None]]:
+        """(url, connector_id, tenant) for every board, archived included."""
+        cur = await self._conn.execute(
+            "SELECT url, connector_id, ats_tenant_key FROM sources"
+        )
+        rows = [
+            (str(row[0]), row[1], row[2]) for row in await cur.fetchall()
+        ]
+        await cur.close()
+        return rows
+
+    async def page(self, *, limit: int = 500) -> tuple[Sequence[SourceConfig], int]:
+        """The first page of sources for the UI, manual boards first.
+
+        Rendering tens of thousands of seed boards was never useful; the page
+        is what the Sources screen shows and the ordering is decided in SQL.
+        """
+        self._conn.row_factory = aiosqlite.Row
+        cur = await self._conn.execute(
+            """
+            SELECT * FROM sources WHERE archived_at IS NULL
+            ORDER BY discovered ASC, created_at ASC, id ASC LIMIT ?
+            """,
+            (int(limit),),
+        )
+        rows = [self._row(r) for r in await cur.fetchall()]
+        total = await self._conn.execute(
+            "SELECT COUNT(*) FROM sources WHERE archived_at IS NULL"
+        )
+        count_row = await total.fetchone()
+        await total.close()
+        await cur.close()
+        return rows, int(count_row[0]) if count_row else 0
+
+    async def counts(self) -> dict[str, int]:
+        """Registry totals in one aggregate query (status polls use this)."""
+        cur = await self._conn.execute(
+            """
+            SELECT
+              COUNT(*) AS total,
+              COALESCE(SUM(CASE WHEN archived_at IS NULL AND enabled = 1
+                                THEN 1 ELSE 0 END), 0) AS enabled,
+              COALESCE(SUM(CASE WHEN archived_at IS NULL AND enabled = 1 AND catalog = 0
+                                THEN 1 ELSE 0 END), 0) AS active,
+              COALESCE(SUM(CASE WHEN archived_at IS NULL AND enabled = 1 AND catalog = 1
+                                THEN 1 ELSE 0 END), 0) AS catalogue
+            FROM sources
+            """
+        )
+        row = await cur.fetchone()
+        await cur.close()
+        if row is None:
+            return {"total": 0, "enabled": 0, "active": 0, "catalogue": 0}
+        return {key: int(row[key]) for key in ("total", "enabled", "active", "catalogue")}
+
+    async def active_started(self) -> int:
+        """Active boards that have had at least one crawl attempt."""
+        cur = await self._conn.execute(
+            """
+            SELECT COUNT(*) FROM sources s
+            WHERE s.archived_at IS NULL AND s.enabled = 1 AND s.catalog = 0
+              AND EXISTS (SELECT 1 FROM crawl_runs r WHERE r.source_id = s.id)
+            """
+        )
+        row = await cur.fetchone()
+        await cur.close()
+        return int(row[0]) if row else 0
+
+    async def due_page(
+        self, limit: int, *, never_started_only: bool = False
+    ) -> Sequence[tuple[SourceConfig, str | None]]:
+        """Active boards ordered stalest-first, selected in SQL.
+
+        Returns each board with its last attempt so the caller can apply the
+        board's own interval without a second query.  The join is served by
+        ``idx_crawl_runs_source(source_id, started_at)``.
+        """
+        self._conn.row_factory = aiosqlite.Row
+        clause = " AND r.last_at IS NULL" if never_started_only else ""
+        cur = await self._conn.execute(
+            f"""
+            SELECT s.*, r.last_at FROM sources s
+            LEFT JOIN (
+              SELECT source_id, MAX(started_at) AS last_at
+              FROM crawl_runs GROUP BY source_id
+            ) r ON r.source_id = s.id
+            WHERE s.archived_at IS NULL AND s.enabled = 1 AND s.catalog = 0{clause}
+            ORDER BY COALESCE(r.last_at, '') ASC
+            LIMIT ?
+            """,
+            (int(limit),),
+        )
+        rows = [(self._row(r), r["last_at"]) for r in await cur.fetchall()]
+        await cur.close()
+        return rows
+
+    async def activate_catalog(self, limit: int) -> int:
+        """Promote the best catalogue boards into the crawl working set."""
+        cur = await self._conn.execute(
+            """
+            UPDATE sources SET catalog = 0, updated_at = ?
+            WHERE id IN (
+              SELECT id FROM sources
+              WHERE archived_at IS NULL AND enabled = 1 AND catalog = 1
+                AND json_extract(schedule_json, '$.probe_status') = 'hiring'
+              ORDER BY COALESCE(json_extract(schedule_json, '$.observed_postings'), 0) DESC,
+                       created_at ASC
+              LIMIT ?
+            )
+            """,
+            (self._ts(), int(limit)),
+        )
+        await cur.close()
+        return cur.rowcount or 0
 
     async def set_enabled(self, source_id: str, enabled: bool) -> None:
         await self._conn.execute(
@@ -1092,7 +1255,8 @@ class SqliteSourceRepository:
         await self._conn.execute(
             """
             UPDATE sources SET url=?, kind=?, company_id=?, connector_id=?, ats_tenant_key=?,
-              enabled=?, extraction_order=?, limits_json=?, schedule_json=?, updated_at=?
+              enabled=?, extraction_order=?, limits_json=?, schedule_json=?,
+              catalog=?, discovered=?, updated_at=?
             WHERE id=?
             """,
             (
@@ -1105,9 +1269,44 @@ class SqliteSourceRepository:
                 json.dumps(list(source.extraction_order)),
                 json.dumps(dict(source.limits)),
                 json.dumps(dict(source.schedule)),
+                1 if source.catalog else 0,
+                1 if source.discovered else 0,
                 self._ts(),
                 source.id,
             ),
+        )
+
+    async def save_many(self, sources: Sequence[SourceConfig]) -> None:
+        """One UPDATE per batch; tiering can touch a thousand boards a pass."""
+        if not sources:
+            return
+        stamp = self._ts()
+        rows = [
+            (
+                source.url,
+                source.kind,
+                source.company_id,
+                source.connector_id,
+                source.ats_tenant_key,
+                1 if source.enabled else 0,
+                json.dumps(list(source.extraction_order)),
+                json.dumps(dict(source.limits)),
+                json.dumps(dict(source.schedule)),
+                1 if source.catalog else 0,
+                1 if source.discovered else 0,
+                stamp,
+                source.id,
+            )
+            for source in sources
+        ]
+        await self._conn.executemany(
+            """
+            UPDATE sources SET url=?, kind=?, company_id=?, connector_id=?, ats_tenant_key=?,
+              enabled=?, extraction_order=?, limits_json=?, schedule_json=?,
+              catalog=?, discovered=?, updated_at=?
+            WHERE id=?
+            """,
+            rows,
         )
 
     async def delete(self, source_id: str) -> None:
@@ -1130,6 +1329,8 @@ class SqliteSourceRepository:
             limits=json.loads(row["limits_json"] or "{}"),
             schedule=json.loads(row["schedule_json"] or "{}"),
             archived=row["archived_at"] is not None,
+            catalog=bool(row["catalog"]),
+            discovered=bool(row["discovered"]),
         )
 
 

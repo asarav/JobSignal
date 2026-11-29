@@ -692,3 +692,48 @@ async def test_overflow_is_queued_and_drained_next_pass():
     second = await wiring.auto_discover_use_case.run()
     assert second.registered == 1
     assert len(await wiring.registry.list_sources()) == 2
+
+
+@pytest.mark.asyncio
+async def test_the_seed_is_reference_data_and_only_the_working_set_is_due() -> None:
+    """The catalogue is searchable but not a crawl queue (ADR 0006)."""
+    seed = _SeedProvider(
+        [
+            replace(
+                _candidate(f"https://boards.greenhouse.io/co{index}", "ats.greenhouse"),
+                observed_postings=20 - index,
+            )
+            for index in range(12)
+        ]
+    )
+    container, wiring = _wire({"discovery.seed": seed}, clock=FakeClock())
+    use_case = wiring.auto_discover_use_case
+
+    assert await use_case.import_seed() == 12
+
+    async with container.uow_factory() as uow:
+        before = await uow.sources.counts()
+    assert before["active"] == 0
+    assert before["catalogue"] == 12
+
+    assert await use_case.activate_working_set(limit=5) == 5
+    async with container.uow_factory() as uow:
+        after = await uow.sources.counts()
+        due = await uow.sources.due_page(50)
+    assert after["active"] == 5
+    assert after["catalogue"] == 7
+    # Only the promoted boards are ever scheduled; the tail is harvested
+    # through the index funnel instead of a years-long crawl.
+    assert len(due) == 5
+    assert all(not source.catalog for source, _last in due)
+
+    status = await use_case.status()
+    assert status["active_total"] == 5
+    assert status["catalogue_total"] == 7
+    assert status["initial_total"] == 5
+    assert status["phase"] != "first_run"
+
+    # Activation is idempotent: nothing is promoted twice, and a later raise of
+    # the cap simply promotes more.
+    assert await use_case.activate_working_set(limit=5) == 0
+    assert await use_case.activate_working_set(limit=8) == 3

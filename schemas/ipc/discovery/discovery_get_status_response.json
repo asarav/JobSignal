@@ -44,6 +44,18 @@
       "default": 0,
       "type": "integer"
     },
+    "catalogue_total": {
+      "default": 0,
+      "type": "integer"
+    },
+    "active_total": {
+      "default": 0,
+      "type": "integer"
+    },
+    "active_done": {
+      "default": 0,
+      "type": "integer"
+    },
     "last_crawl_at": {
       "anyOf": [
         {

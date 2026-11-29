@@ -69,6 +69,11 @@ class HealthUseCase:
         queue_depth = 0
         if self._container.task_runner is not None:
             queue_depth = self._container.task_runner.depth
+        # The worker supplies process diagnostics through the container, so
+        # the application layer stays free of worker imports.
+        provider = self._container.extra.get("process_metrics")
+        metrics = provider() if callable(provider) else {}
+        writer_wait = float(metrics.get("writer_wait_ms") or 0.0)
 
         return HealthResult(
             status="healthy",
@@ -79,4 +84,7 @@ class HealthUseCase:
             disk_usage_bytes=disk_used,
             plugin_health=plugin_health,
             queue_depth=queue_depth,
+            loop_lag_ms=float(metrics.get("loop_lag_ms") or 0.0),
+            writer_wait_ms=writer_wait,
+            rss_bytes=metrics.get("rss_bytes"),
         )

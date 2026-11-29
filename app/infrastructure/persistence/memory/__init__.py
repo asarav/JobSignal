@@ -127,6 +127,12 @@ class InMemoryPluginStateRepository:
         if plugin_id in self._plugins:
             self._plugins[plugin_id]["health"] = dict(health)
 
+    async def set_health_many(
+        self, health_by_plugin: Mapping[str, Mapping[str, object]]
+    ) -> None:
+        for plugin_id, health in health_by_plugin.items():
+            await self.set_health(plugin_id, health)
+
     async def get_config(self, plugin_id: str) -> Mapping[str, object] | None:
         cfg = self._configs.get(plugin_id)
         return copy.deepcopy(cfg) if cfg is not None else None
@@ -136,8 +142,13 @@ class InMemoryPluginStateRepository:
 
 
 class InMemorySourceRepository:
-    def __init__(self, store: dict[str, SourceConfig]) -> None:
+    def __init__(
+        self,
+        store: dict[str, SourceConfig],
+        runs: dict[str, dict[str, object]] | None = None,
+    ) -> None:
         self._store = store
+        self._runs = runs if runs is not None else {}
 
     async def add(self, source: SourceConfig) -> None:
         self._store[source.id] = source
@@ -151,6 +162,7 @@ class InMemorySourceRepository:
         enabled_only: bool = False,
         include_archived: bool = False,
         archived_only: bool = False,
+        catalog_only: bool = False,
     ) -> Sequence[SourceConfig]:
         if archived_only:
             items = [s for s in self._store.values() if s.archived]
@@ -160,7 +172,72 @@ class InMemorySourceRepository:
             items = [s for s in self._store.values() if not s.archived]
         if enabled_only:
             items = [s for s in items if s.enabled]
+        if catalog_only:
+            items = [s for s in items if not s.catalog]
         return list(items)
+
+    async def page(self, *, limit: int = 500):
+        items = [s for s in self._store.values() if not s.archived]
+        items.sort(key=lambda s: (s.discovered, s.id))
+        return items[:limit], len(items)
+
+    async def counts(self) -> dict[str, int]:
+        live = [s for s in self._store.values() if not s.archived]
+        enabled = [s for s in live if s.enabled]
+        active = [s for s in enabled if not s.catalog]
+        return {
+            "total": len(self._store),
+            "enabled": len(enabled),
+            "active": len(active),
+            "catalogue": len(enabled) - len(active),
+        }
+
+    def _last_start(self, source_id: str) -> str | None:
+        stamps = [
+            value.isoformat() if hasattr(value, "isoformat") else str(value)
+            for run in self._runs.values()
+            if run.get("source_id") == source_id
+            and (value := run.get("started_at")) is not None
+        ]
+        return max(stamps) if stamps else None
+
+    async def active_started(self) -> int:
+        return sum(
+            1
+            for source in self._store.values()
+            if not source.archived
+            and source.enabled
+            and not source.catalog
+            and self._last_start(source.id) is not None
+        )
+
+    async def due_page(self, limit: int, *, never_started_only: bool = False):
+        rows = [
+            (source, self._last_start(source.id))
+            for source in self._store.values()
+            if not source.archived and source.enabled and not source.catalog
+        ]
+        if never_started_only:
+            rows = [row for row in rows if row[1] is None]
+        rows.sort(key=lambda row: row[1] or "")
+        return rows[:limit]
+
+    async def activate_catalog(self, limit: int) -> int:
+        from dataclasses import replace
+
+        promoted = 0
+        for key, source in list(self._store.items()):
+            if promoted >= limit:
+                break
+            if source.catalog:
+                self._store[key] = replace(source, catalog=False)
+                promoted += 1
+        return promoted
+
+    async def identities(self):
+        return [
+            (s.url, s.connector_id, s.ats_tenant_key) for s in self._store.values()
+        ]
 
     async def set_enabled(self, source_id: str, enabled: bool) -> None:
         if source_id in self._store:
@@ -170,6 +247,10 @@ class InMemorySourceRepository:
 
     async def save(self, source: SourceConfig) -> None:
         self._store[source.id] = source
+
+    async def save_many(self, sources: Sequence[SourceConfig]) -> None:
+        for source in sources:
+            self._store[source.id] = source
 
     async def delete(self, source_id: str) -> None:
         # Archive, never remove: the in-memory twin must behave like the real one.
@@ -721,6 +802,22 @@ class InMemoryCrawlRunRepository:
             items = [r for r in items if r.get("source_id") == source_id]
         return items[:limit]
 
+    async def latest_start(self, source_id: str):
+        stamps = [
+            (value.isoformat() if hasattr(value, "isoformat") else str(value))
+            for run in self._store.values()
+            if run.get("source_id") == source_id
+            and (value := run.get("started_at")) is not None
+        ]
+        return max(stamps) if stamps else None
+
+    async def count_running(self) -> int:
+        return sum(1 for run in self._store.values() if run.get("status") == "running")
+
+    async def latest_error(self):
+        errors = [str(run["error"]) for run in self._store.values() if run.get("error")]
+        return errors[-1] if errors else None
+
     async def last_started_by_source(self):
         latest: dict[str, str] = {}
         for run in self._store.values():
@@ -884,7 +981,9 @@ class InMemoryUnitOfWork:
         self.settings = InMemorySettingsRepository(self._settings_store)
         self.tasks = InMemoryTaskRepository(self._tasks_store)
         self.plugins = InMemoryPluginStateRepository(self._plugins_store, self._configs_store)
-        self.sources = InMemorySourceRepository(self._sources_store)
+        self.sources = InMemorySourceRepository(
+            self._sources_store, self._crawl_runs_store
+        )
         self.crawl_runs = InMemoryCrawlRunRepository(self._crawl_runs_store)
         self.crawl_events = InMemoryCrawlEventRepository(self._crawl_events_store)
         self.snapshots = InMemorySnapshotRepository(self._snapshots_store)

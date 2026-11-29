@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import aiosqlite
 import pytest
+from app.infrastructure.persistence.sqlite.adoption import shipped_schema_version
 from app.infrastructure.persistence.sqlite.migrator import (
     _checksum,
     _iso_now,
@@ -43,8 +44,8 @@ async def test_upgrade_adds_append_only_weight_history(tmp_path) -> None:
         )
         await conn.commit()
 
-    assert await migrate(db) == 19
-    assert await migrate(db) == 19
+    assert await migrate(db) == shipped_schema_version()
+    assert await migrate(db) == shipped_schema_version()
 
     async with aiosqlite.connect(db) as conn:
         cur = await conn.execute(

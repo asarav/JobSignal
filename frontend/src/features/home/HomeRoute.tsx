@@ -13,7 +13,7 @@ import { nextStep, type WorkflowState } from "../workflow/nextStep";
 import { lastVisitCutoff, readLastVisit } from "../workflow/lastVisit";
 import { CollectJobsAction } from "../workflow/CollectJobsAction";
 import { DiscoveryStatus } from "../discover/DiscoveryStatus";
-import { workerClient, WorkerError } from "../../services/workerClient";
+import { workerClient } from "../../services/workerClient";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import type {
   ApplicationsListResponseApplicationSummary,
@@ -31,10 +31,6 @@ const EMPTY_SUMMARY: ApplicationsListResponseApplicationSummary = {
   applied_last_7_days: 0,
   responded_last_7_days: 0,
 };
-
-function message(exc: unknown): string {
-  return exc instanceof WorkerError ? `${exc.code}: ${exc.message}` : String(exc);
-}
 
 function ageLabel(value?: string | null): string {
   if (!value) return "date not recorded";
@@ -107,45 +103,77 @@ export function HomeRoute() {
   const [readyToApply, setReadyToApply] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [hasResume, setHasResume] = useState(false);
-  const [hasSources, setHasSources] = useState(false);
+  //: ``null`` means "not known yet" — never claim there are no sources because
+  //: one request happened to fail.
+  const [hasSources, setHasSources] = useState<boolean | null>(null);
   const [lastCrawl, setLastCrawl] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [lastVisit] = useState(() => readLastVisit());
 
   const load = useCallback(async () => {
-    try {
-      const [ranked, applied, saved, resume, sources, crawlRuns] = await Promise.all([
-        workerClient.rankedJobs({
-          limit: 3,
-          include_hidden: false,
-          ensure_fit: true,
-          window: 500,
-          seen_since: lastVisitCutoff(Date.now(), lastVisit),
-        }),
-        workerClient.listApplications({ limit: 1 }),
-        workerClient.listSavedJobs({ view: "ready", limit: 1 }),
-        workerClient.listResumeVersions(),
-        workerClient.listSources(),
-        workerClient.listCrawlRuns({ limit: 1 }),
-      ]);
-      setJobs(ranked.jobs ?? []);
-      setTotalMatches(ranked.total ?? ranked.jobs?.length ?? 0);
-      setNewSinceCount(ranked.new_since ?? 0);
-      setNeedsAttentionCount(ranked.needs_attention ?? 0);
-      setHiddenCount(ranked.hidden_by_policy ?? 0);
-      setRankWindow(ranked.window ?? null);
-      setSummary(applied.summary ?? EMPTY_SUMMARY);
-      setReadyToApply(saved.total ?? saved.jobs.length);
-      setHasResume((resume.versions ?? []).length > 0);
-      setHasSources(sources.sources.length > 0);
-      const latestRun = crawlRuns.runs[0] ?? null;
-      setLastCrawl(latestRun?.finished_at ?? latestRun?.started_at ?? null);
-      setError(null);
-    } catch (exc) {
-      setError(message(exc));
-    } finally {
-      setLoaded(true);
+    // Independent requests: a slow or failed one must never blank the page or
+    // erase what is already on screen.  Counts come from the discovery status
+    // (one indexed aggregate), not from listing every source.
+    const [ranked, applied, saved, resume, discovery, crawlRuns] = await Promise.allSettled([
+      workerClient.rankedJobs({
+        limit: 3,
+        include_hidden: false,
+        //: Ranking against stored scores only.  Refreshing the home screen must
+        //: never start a matching run (that is what made every crawl event a
+        //: matching pass, and why the profile form looked empty for a minute).
+        ensure_fit: false,
+        window: 500,
+        seen_since: lastVisitCutoff(Date.now(), lastVisit),
+      }),
+      workerClient.listApplications({ limit: 1 }),
+      workerClient.listSavedJobs({ view: "ready", limit: 1 }),
+      workerClient.listResumeVersions(),
+      workerClient.getDiscoveryStatus(),
+      workerClient.listCrawlRuns({ limit: 1 }),
+    ]);
+    const failed: string[] = [];
+    if (ranked.status === "fulfilled") {
+      setJobs(ranked.value.jobs ?? []);
+      setTotalMatches(ranked.value.total ?? ranked.value.jobs?.length ?? 0);
+      setNewSinceCount(ranked.value.new_since ?? 0);
+      setNeedsAttentionCount(ranked.value.needs_attention ?? 0);
+      setHiddenCount(ranked.value.hidden_by_policy ?? 0);
+      setRankWindow(ranked.value.window ?? null);
+    } else {
+      failed.push("matches");
     }
+    if (applied.status === "fulfilled") {
+      setSummary(applied.value.summary ?? EMPTY_SUMMARY);
+    } else {
+      failed.push("applications");
+    }
+    if (saved.status === "fulfilled") {
+      setReadyToApply(saved.value.total ?? saved.value.jobs.length);
+    } else {
+      failed.push("saved jobs");
+    }
+    if (resume.status === "fulfilled") {
+      setHasResume((resume.value.versions ?? []).length > 0);
+    } else {
+      failed.push("resume");
+    }
+    if (discovery.status === "fulfilled") {
+      setHasSources((discovery.value.sources ?? 0) > 0);
+    } else {
+      failed.push("sources");
+    }
+    if (crawlRuns.status === "fulfilled") {
+      const latestRun = crawlRuns.value.runs[0] ?? null;
+      setLastCrawl(latestRun?.finished_at ?? latestRun?.started_at ?? null);
+    } else {
+      failed.push("crawl history");
+    }
+    setError(
+      failed.length > 0
+        ? `Could not refresh ${failed.join(", ")}. Showing what we already have.`
+        : null,
+    );
+    setLoaded(true);
   }, [lastVisit]);
 
   useEffect(() => {
@@ -155,7 +183,7 @@ export function HomeRoute() {
 
   const workflowState: WorkflowState = {
     hasResume,
-    hasSources,
+    hasSources: hasSources === true,
     hasMatches: totalMatches > 0,
     matchCount: totalMatches,
     savedCount: readyToApply,
@@ -169,10 +197,15 @@ export function HomeRoute() {
   };
   const step = nextStep(workflowState);
   const established =
-    hasResume && hasSources && (totalMatches > 0 || (summary.total ?? 0) > 0 || readyToApply > 0);
+    hasResume &&
+    hasSources === true &&
+    (totalMatches > 0 || (summary.total ?? 0) > 0 || readyToApply > 0);
   const queueClear = newSinceCount === 0 && readyToApply === 0 && (summary.follow_up ?? 0) === 0;
 
   const stateLine = (() => {
+    if (hasSources === null) {
+      return "Waiting for the worker to report your sources…";
+    }
     if (!hasSources) {
       return "No sources yet. Add a company careers page or job board to start collecting postings.";
     }
@@ -332,9 +365,9 @@ export function HomeRoute() {
             {jobs.length === 0 ? (
               <div className="mt-3">
                 <EmptyState
-                  icon={hasSources ? "search" : "briefcase"}
-                  tone={hasSources ? "brand" : "amber"}
-                  heading={hasSources ? "No matches yet" : "No jobs collected yet"}
+                  icon={hasSources === true ? "search" : "briefcase"}
+                  tone={hasSources === true ? "brand" : "amber"}
+                  heading={hasSources === true ? "No matches yet" : "No jobs collected yet"}
                   body={
                     step.stage === "profile"
                       ? "Import a resume so fit scores can rank what you collect. Nothing leaves this computer."

@@ -142,6 +142,15 @@ DEFAULT_SEED_BOARDS_PER_PASS = 25
 #: Boards the first-run bootstrap registers, largest hiring first.
 DEFAULT_BOOTSTRAP_SEED_SOURCES = 2_000
 
+#: Catalogue boards promoted into the crawl working set.  Everything beyond
+#: this stays registered and searchable and is harvested through the index
+#: funnel; crawling it all would be years of background work.
+DEFAULT_ACTIVE_WORKING_SET = 2_000
+
+#: How long the status readout may reuse registry totals.  Crawl progress is a
+#: dashboard number; a five-second lag is invisible, a 59k scan per poll is not.
+STATUS_SNAPSHOT_TTL_S = 5.0
+
 #: Live-but-empty boards promoted out of probation per pass.  They are kept
 #: (a quiet employer hires later) but never take a normal registration slot.
 DEFAULT_EMPTY_BOARDS_PER_PASS = 5
@@ -228,6 +237,13 @@ class AutoDiscoverUseCase:
         # Continuous passes can overlap with a manual ``discovery.auto_discover``
         # request; serialize them so one pass never double-spends its budgets.
         self._run_lock = asyncio.Lock()
+        #: Remaining room in the crawl working set, cached for a few seconds so
+        #: registering a hundred boards costs one aggregate query, not a hundred.
+        self._room_cache: tuple[float, int] | None = None
+        #: Registry totals for the status readout, cached for a few seconds.
+        #: Counting 59k boards is a covering-index scan (~10 ms here) and the
+        #: UI polls this every two seconds while a crawl runs.
+        self._snapshot_cache: tuple[float, dict[str, int], int] | None = None
 
     def refresh_config(self, config: Any) -> None:
         """Adopt freshly stored settings without rebuilding the worker."""
@@ -285,7 +301,9 @@ class AutoDiscoverUseCase:
                 # With the full seed registered, tiering every board every pass
                 # would dominate the pass.  A rotating window keeps each pass
                 # bounded and still re-decides every board within a few passes.
-                enabled = await self._registry.list_sources(enabled_only=True)
+                enabled = await self._registry.list_sources(
+                    enabled_only=True, catalog_only=True
+                )
                 start = _as_int(state.get("tier_cursor"), 0)
                 tier_sources = _rotating_window(
                     enabled, start, DEFAULT_TIER_SOURCES_PER_PASS
@@ -369,31 +387,23 @@ class AutoDiscoverUseCase:
             if last is not None
             else now + timedelta(seconds=AUTO_DISCOVER_STARTUP_DELAY_S)
         )
-        sources = await self._registry.list_sources()
+        # SQL aggregates, not the whole registry: this runs on every poll
+        # (every two seconds while a crawl is active) and used to rebuild
+        # tens of thousands of SourceConfig objects each time.
+        counts, initial_done = await self._registry_snapshot()
         async with self._container.uow_factory() as uow:
-            runs = await uow.crawl_runs.list(limit=500)
-            started = await uow.crawl_runs.last_started_by_source()
+            runs = await uow.crawl_runs.list(limit=25)
+            active_crawls = await uow.crawl_runs.count_running()
+            last_error = await uow.crawl_runs.latest_error()
             postings_found = await uow.jobs.count()
-            await uow.commit()
         last_crawl: str | None = None
         if runs:
             row = runs[0]
             raw = row.get("finished_at") or row.get("started_at")
             last_crawl = raw if isinstance(raw, str) else None
         raw_summary = state.get("last_summary")
-        enabled = [
-            source
-            for source in sources
-            if source.enabled and self._registry.connector_for(source.connector_id)
-        ]
-        initial_total = len(enabled)
-        initial_done = sum(1 for source in enabled if source.id in started)
+        initial_total = counts["active"]
         initial_pending = max(0, initial_total - initial_done)
-        active_crawls = sum(1 for run in runs if run.get("status") == "running")
-        last_error = next(
-            (str(run.get("error")) for run in runs if run.get("error")),
-            None,
-        )
         # While boards are waiting for their first crawl the worker passes
         # again within seconds, not after a full interval.
         if initial_pending > 0 and last is not None:
@@ -417,8 +427,11 @@ class AutoDiscoverUseCase:
             "last_summary": dict(raw_summary)
             if isinstance(raw_summary, dict)
             else {},
-            "sources": len(sources),
-            "enabled_sources": sum(1 for source in sources if source.enabled),
+            "sources": counts["total"],
+            "enabled_sources": counts["enabled"],
+            "catalogue_total": counts["catalogue"],
+            "active_total": counts["active"],
+            "active_done": initial_done,
             "last_crawl_at": last_crawl,
             "phase": phase,
             "initial_total": initial_total,
@@ -433,6 +446,41 @@ class AutoDiscoverUseCase:
                 "postings keep arriving over time."
             ),
         }
+
+    async def activate_working_set(self, limit: int | None = None) -> int:
+        """Promote the best catalogue boards into the crawl working set.
+
+        The seed is reference data (ADR 0006); crawling everything is years of
+        background work.  Activation is evidence-based: the largest hiring
+        boards, bounded by ``discovery.active_working_set``.  It is idempotent,
+        so a later pass with more evidence simply promotes more.
+        """
+        cap = limit if limit is not None else self._setting_int(
+            "active_working_set", DEFAULT_ACTIVE_WORKING_SET
+        )
+        if cap <= 0:
+            return 0
+        try:
+            async with self._container.uow_factory() as uow:
+                counts = await uow.sources.counts()
+                # The cap is the size of the whole working set, not a budget
+                # for each call: bootstrap boards already occupy part of it.
+                room = max(0, cap - counts["active"])
+                activated = (
+                    await uow.sources.activate_catalog(room) if room else 0
+                )
+                await uow.commit()
+        except Exception as exc:  # noqa: BLE001 - activation must not stop a launch
+            self._container.logger.warning(
+                "discovery.working_set_failed", error=str(exc)
+            )
+            return 0
+        if activated:
+            self._snapshot_cache = None
+            self._container.logger.info(
+                "discovery.working_set_activated", activated=activated, cap=cap
+            )
+        return activated
 
     def _interval_seconds(self) -> float:
         """Pause between automatic passes, from the same settings the loop uses."""
@@ -686,10 +734,13 @@ class AutoDiscoverUseCase:
         )
         now = _as_utc(self._container.clock.now())
 
-        taken = await self._taken_identities()
-        known_urls = {
-            _source_key(s.url) for s in await self._registry.list_sources()
-        }
+        known = await self._registry.identities()
+        taken = {
+            ident
+            for url, connector_id, tenant in known
+            if (ident := identity_key(connector_id, url, tenant))
+        } | await self._archived_identities()
+        known_urls = {_source_key(url) for url, _connector, _tenant in known}
         raw_dismissed = state.get(DISMISSED_KEY)
         dismissed = (
             {item for item in raw_dismissed if isinstance(item, str)}
@@ -896,6 +947,9 @@ class AutoDiscoverUseCase:
             empty=stats.empty,
             queued=stats.queued,
         )
+        # A pass registers and crawls boards; the next status must not reuse
+        # the totals from before it.
+        self._snapshot_cache = None
         return stats
 
     async def _add_source(
@@ -905,8 +959,16 @@ class AutoDiscoverUseCase:
         interval_s: float,
         probe_status: str | None = None,
         postings: int | None = None,
+        catalog: bool | None = None,
     ) -> None:
-        """Register one board and record what the probe observed about it."""
+        """Register one board and record what the probe observed about it.
+
+        ``catalog=None`` decides from the working-set cap: a freshly verified
+        board is crawled when there is room, and otherwise joins the catalogue
+        instead of growing an unbounded queue (ADR 0006).
+        """
+        if catalog is None:
+            catalog = not await self._working_set_has_room()
         connector_id = source.ats_hint or self._registry.classify(source.url)
         stored = await self._registry.add(
             source.url,
@@ -914,6 +976,8 @@ class AutoDiscoverUseCase:
             interval_s=interval_s,
             tenant_key=source.tenant_key,
             record_interest=False,
+            catalog=catalog,
+            discovered=True,
         )
         if probe_status is None and postings is None:
             return
@@ -928,16 +992,56 @@ class AutoDiscoverUseCase:
                 await uow.sources.save(replace(row, schedule=schedule))
                 await uow.commit()
 
+    async def _registry_snapshot(self) -> tuple[dict[str, int], int]:
+        """Registry totals and "active boards ever crawled", cached briefly."""
+        loop = asyncio.get_running_loop()
+        now = loop.time()
+        cached = self._snapshot_cache
+        if cached is not None and now - cached[0] < STATUS_SNAPSHOT_TTL_S:
+            return cached[1], cached[2]
+        async with self._container.uow_factory() as uow:
+            counts = await uow.sources.counts()
+            started = await uow.sources.active_started()
+        self._snapshot_cache = (now, counts, started)
+        return counts, started
+
+    async def _working_set_has_room(self, *, max_age_s: float = 5.0) -> bool:
+        """Whether one more board fits in the bounded crawl working set."""
+        now = asyncio.get_running_loop().time()
+        if self._room_cache is not None and now - self._room_cache[0] < max_age_s:
+            room = self._room_cache[1]
+        else:
+            cap = self._setting_int(
+                "active_working_set", DEFAULT_ACTIVE_WORKING_SET
+            )
+            try:
+                async with self._container.uow_factory() as uow:
+                    counts = await uow.sources.counts()
+            except Exception:  # noqa: BLE001 - registration still proceeds
+                return True
+            room = max(0, cap - counts["active"])
+        if room <= 0:
+            self._room_cache = (now, 0)
+            return False
+        self._room_cache = (now, room - 1)
+        return True
+
     async def _taken_identities(self) -> set[str]:
         """Boards already known, including the ones the user removed."""
         taken: set[str] = set()
-        for source in list(await self._registry.list_sources()) + list(
-            await self._registry.list_archived()
-        ):
-            ident = identity_key(source.connector_id, source.url, source.ats_tenant_key)
+        for url, connector_id, tenant in await self._registry.identities():
+            ident = identity_key(connector_id, url, tenant)
             if ident:
                 taken.add(ident)
         return taken
+
+    async def _archived_identities(self) -> set[str]:
+        """Removed boards, so discovery does not re-add what the user deleted."""
+        return {
+            ident
+            for source in await self._registry.list_archived()
+            if (ident := identity_key(source.connector_id, source.url, source.ats_tenant_key))
+        }
 
     async def import_seed(self) -> int:
         """Register every board in the bundled seed, before the first crawl.
@@ -1037,6 +1141,10 @@ class AutoDiscoverUseCase:
                     connector_id=connector_id,
                     ats_tenant_key=source.tenant_key,
                     schedule=schedule,
+                    # Seed boards are the catalogue; the working set is a
+                    # bounded, evidenced subset (see activate_working_set).
+                    catalog=True,
+                    discovered=True,
                 )
             )
             taken.add(ident)
@@ -1074,17 +1182,10 @@ class AutoDiscoverUseCase:
             and now - self._pending_checked_at < max_age_s
         ):
             return self._pending_value
-        async with self._container.uow_factory() as uow:
-            started = await uow.crawl_runs.last_started_by_source()
-        pending = 0
-        for source in await self._registry.list_sources(enabled_only=True):
-            if source.id in started:
-                continue
-            if source.schedule.get("probe_status") in {"dead", "live_empty"}:
-                continue
-            if self._registry.connector_for(source.connector_id) is None:
-                continue
-            pending += 1
+        counts, started = await self._registry_snapshot()
+        # Only the bounded working set counts: the catalogue is reference data,
+        # not a queue of boards waiting for their first crawl.
+        pending = max(0, counts["active"] - started)
         self._pending_value = pending
         self._pending_checked_at = now
         return pending
@@ -1140,6 +1241,8 @@ class AutoDiscoverUseCase:
                     interval_s=self._default_interval_s(),
                     probe_status="hiring",
                     postings=source.observed_postings,
+                    # The bootstrap is the opening working set, not catalogue.
+                    catalog=False,
                 )
             except Exception as exc:  # noqa: BLE001 - one bad URL must not abort
                 self._container.logger.warning(
@@ -1174,7 +1277,9 @@ class AutoDiscoverUseCase:
         if not postings:
             return 0
         budget = self._funnel_postings_per_pass()
-        sources = await self._registry.list_sources(enabled_only=True)
+        sources = await self._registry.list_sources(
+            enabled_only=True, catalog_only=True
+        )
         by_key = {_source_key(source.url): source for source in sources}
         by_tenant: dict[str, list[SourceConfig]] = {}
         for source in sources:
@@ -1415,39 +1520,50 @@ class AutoDiscoverUseCase:
     async def _due_sources(
         self, limit: int, *, never_started_only: bool = False
     ) -> list[SourceConfig]:
-        """Enabled sources whose own interval has elapsed, stalest first."""
+        """Active sources whose own interval has elapsed, stalest first.
+
+        Selection happens in SQL over the active working set; only the page is
+        materialised, so a 60,000-row catalogue no longer costs a full registry
+        rebuild on every batch.
+        """
         now = _as_utc(self._container.clock.now())
         async with self._container.uow_factory() as uow:
-            last_started = await uow.crawl_runs.last_started_by_source()
-        pending: list[tuple[datetime, SourceConfig]] = []
-        for source in await self._registry.list_sources(enabled_only=True):
-            started = _parse_ts(last_started.get(source.id))
-            if never_started_only and started is not None:
-                continue
+            candidates = await uow.sources.due_page(
+                limit, never_started_only=never_started_only
+            )
+        selected: list[SourceConfig] = []
+        for source, last_at in candidates:
+            started = _parse_ts(last_at)
             interval = self._effective_interval_s(source)
             if started is not None and (now - started).total_seconds() < interval:
                 continue
-            pending.append((started or _EPOCH, source))
-        pending.sort(key=lambda item: item[0])
-        return [source for _started, source in pending[:limit]]
+            selected.append(source)
+        return selected[:limit]
 
     def _effective_interval_s(self, source: SourceConfig) -> float:
         """The source's crawl interval, narrowed by its relevance tier."""
         return effective_crawl_interval_s(source, self._settings())
 
-    async def is_due(self, source_id: str, *, now: datetime | None = None) -> bool:
+    async def is_due(
+        self, source: SourceConfig | str, *, now: datetime | None = None
+    ) -> bool:
         """Whether a source's effective interval has elapsed.
 
         The per-source scheduler asks this before crawling so a source that an
         auto-discovery pass just refreshed is not fetched again seconds later.
+        One indexed lookup, not a GROUP BY over the whole run history.
         """
-        source = await self._registry.get(source_id)
-        if source is None:
+        if isinstance(source, str):
+            loaded = await self._registry.get(source)
+            if loaded is None:
+                return False
+            source = loaded
+        if source.archived or not source.enabled or source.catalog:
             return False
         moment = _as_utc(now or self._container.clock.now())
         async with self._container.uow_factory() as uow:
-            last_started = await uow.crawl_runs.last_started_by_source()
-        started = _parse_ts(last_started.get(source.id))
+            last_at = await uow.crawl_runs.latest_start(source.id)
+        started = _parse_ts(last_at)
         if started is None:
             return True
         interval = self._effective_interval_s(source)

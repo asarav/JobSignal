@@ -1,10 +1,13 @@
 """Matching use case (M5)."""
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
+import os
 import uuid
 from collections.abc import Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 from typing import Any
 
@@ -40,6 +43,25 @@ _MODEL = WeightedScoringModel()
 #: Jobs one unbounded run scores, newest first.  The corpus can be much larger;
 #: the summary reports the truncation instead of implying full coverage.
 MATCHING_JOB_WINDOW = 200
+
+#: Jobs scored between commits.  A whole run in one transaction held the
+#: SQLite write lock long enough that a concurrent crawl gave up
+#: (``database is locked``); scoring is idempotent per ``input_hash``, so a
+#: partial run is safe to resume.
+MATCHING_COMMIT_EVERY = 25
+
+#: CPU-bound scoring runs off the event loop (spec §17.2), bounded to the
+#: machine's cores minus one so the worker still serves IPC.
+_CPU_POOL = ThreadPoolExecutor(
+    max_workers=max(1, min(4, (os.cpu_count() or 2) - 1)),
+    thread_name_prefix="matching-cpu",
+)
+
+
+def _evaluate(
+    profile: Any, job: Mapping[str, Any], cfg: Any
+) -> Any:
+    return _MODEL.evaluate(profile, job, None, _STRATEGIES, cfg)
 
 
 class MatchingUseCase:
@@ -119,7 +141,8 @@ class MatchingUseCase:
             results: list[dict[str, Any]] = []
             scored = 0
             reused = 0
-            for job in jobs:
+            loop = asyncio.get_running_loop()
+            for index, job in enumerate(jobs, start=1):
                 job_dict = await ensure_requirements(uow, job)
                 job_id = str(job_dict.get("id"))
                 input_hash = _input_hash(job_dict, profile_hash, weights)
@@ -128,7 +151,9 @@ class MatchingUseCase:
                     results.append(_summary(existing, reused=True))
                     reused += 1
                     continue
-                match = _MODEL.evaluate(cand, job_dict, None, _STRATEGIES, cfg)
+                match = await loop.run_in_executor(
+                    _CPU_POOL, _evaluate, cand, job_dict, cfg
+                )
                 await uow.matches.delete_results(profile_id, job_id)
                 result_id = f"mr_{uuid.uuid4().hex[:12]}"
                 dimensions = [
@@ -178,14 +203,17 @@ class MatchingUseCase:
                     }
                 )
                 scored += 1
+                if index % MATCHING_COMMIT_EVERY == 0:
+                    # Release the write lock between chunks.
+                    await uow.commit()
             await uow.commit()
-        summary = {
-            "available_jobs": available,
-            "considered": len(jobs),
-            "scored": scored,
-            "reused": reused,
-            "truncated": truncated,
-        }
+            summary = {
+                "available_jobs": available,
+                "considered": len(jobs),
+                "scored": scored,
+                "reused": reused,
+                "truncated": truncated,
+            }
         return results, summary
 
     async def get_results(

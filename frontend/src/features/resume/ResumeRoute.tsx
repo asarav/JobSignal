@@ -397,17 +397,17 @@ export function ResumeRoute() {
     }
   }, []);
 
-  const loadMatching = useCallback(async () => {
+  // Results and the stored profile load independently.  Neither one runs
+  // matching: a slow or failed run used to leave the whole form blank.
+  const loadResults = useCallback(async () => {
     try {
-      await workerClient.runMatching({ profile_id: "default" });
-      const [results, profile, saved] = await Promise.all([
+      const [results, saved] = await Promise.all([
         workerClient.getMatchingResults({
           profile_id: "default",
           limit: 100,
           include_out_of_area: includeOutOfArea,
           include_missing_skills: includeMissingSkills,
         }),
-        workerClient.getResumeProfile({ profile_id: "default" }),
         workerClient.listSavedJobs({ view: "all", limit: 200 }),
       ]);
       setMatchResults(parseMatchResults(results.results));
@@ -415,7 +415,15 @@ export function ResumeRoute() {
       setHiddenMissingSkills(results.hidden_missing_skills ?? 0);
       setSavedMatches(new Set((saved.jobs ?? []).map((row) => row.job_id)));
       setWeights({ ...DEFAULT_WEIGHTS, ...(results.weights ?? {}) });
-      const stored = profile.profile as {
+    } catch (exc) {
+      setError(exc instanceof WorkerError ? `${exc.code}: ${exc.message}` : String(exc));
+    }
+  }, [includeOutOfArea, includeMissingSkills]);
+
+  const loadProfile = useCallback(async () => {
+    try {
+      const { profile } = await workerClient.getResumeProfile({ profile_id: "default" });
+      const stored = profile as {
         skills?: SkillRow[];
         overrides_json?: string;
         contact?: Record<string, unknown>;
@@ -473,13 +481,18 @@ export function ResumeRoute() {
     } catch (exc) {
       setError(exc instanceof WorkerError ? `${exc.code}: ${exc.message}` : String(exc));
     }
-  }, [includeOutOfArea, includeMissingSkills]);
+  }, []);
+
+  const loadMatching = useCallback(async () => {
+    await Promise.all([loadResults(), loadProfile()]);
+  }, [loadResults, loadProfile]);
 
   useEffect(() => {
     void loadVersions();
     void loadMatching();
   }, [loadVersions, loadMatching]);
-  useLiveRefresh(() => void loadMatching());
+  // A crawl event refreshes scores only; it never starts a matching run.
+  useLiveRefresh(() => void loadResults());
 
   const chooseFile = async () => {
     setPicking(true);

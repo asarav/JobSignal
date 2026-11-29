@@ -101,11 +101,14 @@ does not reset any of it: the last run time, the rotation cursor and every
 source schedule are stored in the app database.
 
 The app-wide activity bar and the Discover status card read the same live
-status: enabled boards, boards already crawled at least once, boards still
-waiting, active crawls, total postings and the last crawl error. They poll
-every two seconds while work is active and every twelve seconds when idle, and
-`crawl.*` / `discovery.*` events refresh them immediately. This is why the
-screen answers "is it crawling?" without running a pass or pressing Refresh.
+status: active boards in the crawl working set, how many have been crawled at
+least once, how many are still waiting, active crawls, total postings, the
+catalogue size and the last crawl error. One shared poller serves every
+screen: every two seconds while work is active, every thirty seconds when idle,
+and 10 → 20 → 30 seconds after a failed poll. `crawl.*` / `discovery.*` events
+refresh them immediately, coalesced over three seconds so a burst of crawl
+events cannot turn into a burst of requests. This is why the screen answers
+"is it crawling?" without running a pass or pressing Refresh.
 
 ## Sources, not seeds
 
@@ -129,6 +132,27 @@ employers, and it going stale only removes a head start, not discovery.
 `scripts/build_seed.py --refresh` re-verifies and re-ranks it, and
 `--dry-run --report` prints per-connector live/hiring/empty/dead counts without
 writing.
+
+## The catalogue is not a to-do list
+
+Registering the seed used to make every one of those 58,870 boards "pending its
+first crawl". At the crawl gate's throughput that list takes years, so the
+worker never went idle, the UI polled forever, and the board you actually cared
+about waited behind thousands of unrelated ones.
+
+A source now has one of two roles. A **catalogue** board is reference data: it
+stays registered, searchable, and its postings are still harvested through the
+index funnel, but it is not crawled on a schedule. The **working set** is what
+the drain crawls: boards you add yourself enter it immediately, and activation
+promotes the largest hiring boards from the catalogue up to
+`discovery.active_working_set` (2,000 by default). Live discovery only adds a
+board while there is room, so the queue cannot grow without bound again. The
+status card reports "N of M active boards", with the catalogue size beside it.
+
+This is the trade ADR-0006 already made explicit: tiers and budgets decide what
+gets crawled, and the long tail is covered by harvesting individual posting
+URLs from the index rather than by crawling every board forever. The full
+reasoning is in [ADR-0019](adr/0019-source-catalogue-and-writer-pool.md).
 
 ## Hiring, empty and dead boards
 

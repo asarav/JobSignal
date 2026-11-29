@@ -174,8 +174,13 @@ def test_compiled_filters_match_python(filters):
     assert compiled is not None
     conditions, params = compiled
     where = (" WHERE " + " AND ".join(conditions)) if conditions else ""
-    with _database() as con:
+    # ``with connection`` only manages the transaction; the connection itself
+    # must be closed or the interpreter warns about an unclosed database.
+    con = _database()
+    try:
         sql_ids = {row[0] for row in con.execute(f"SELECT id FROM jobs{where}", params)}
+    finally:
+        con.close()
     python_ids = {job["id"] for job in apply_hard_filters(JOBS, filters)}
     assert sql_ids == python_ids
 

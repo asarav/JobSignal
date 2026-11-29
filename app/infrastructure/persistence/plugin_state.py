@@ -56,6 +56,15 @@ class UowPluginStateRepository:
             await uow.plugins.set_health(plugin_id, health)
             await uow.commit()
 
+    async def set_health_many(
+        self, health_by_plugin: Mapping[str, Mapping[str, object]]
+    ) -> None:
+        if not health_by_plugin:
+            return
+        async with self._uow_factory() as uow:
+            await uow.plugins.set_health_many(health_by_plugin)
+            await uow.commit()
+
     async def get_config(self, plugin_id: str) -> Mapping[str, object] | None:
         async with self._uow_factory() as uow:
             return await uow.plugins.get_config(plugin_id)
