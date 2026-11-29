@@ -1,5 +1,6 @@
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { resetLiveRefreshForTests } from "../../hooks/useLiveRefresh";
 import { useWorkflowState } from "./useWorkflowState";
 
 const mocks = vi.hoisted(() => ({
@@ -9,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   listResumeVersions: vi.fn(),
   listSources: vi.fn(),
   listCrawlRuns: vi.fn(),
+  runMatching: vi.fn(),
+  onEvent: vi.fn(),
 }));
 
 vi.mock("../../services/workerClient", () => ({
@@ -24,7 +27,9 @@ vi.mock("../../services/workerClient", () => ({
 }));
 
 beforeEach(() => {
+  resetLiveRefreshForTests();
   vi.clearAllMocks();
+  mocks.onEvent.mockResolvedValue(() => undefined);
   mocks.rankedJobs.mockResolvedValue({ jobs: [{ job_id: "j1" }], total: 12 });
   mocks.listSavedJobs.mockResolvedValue({ jobs: [], total: 2 });
   mocks.listApplications.mockResolvedValue({
@@ -68,6 +73,37 @@ describe("useWorkflowState", () => {
         seen_since: expect.any(String),
       }),
     );
+  });
+
+  it("a crawl event refreshes counts without matching or fit scoring", async () => {
+    let handler: ((event: unknown) => void) | null = null;
+    mocks.onEvent.mockImplementation((next: (event: unknown) => void) => {
+      handler = next;
+      return Promise.resolve(() => undefined);
+    });
+    const { result } = renderHook(() => useWorkflowState());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const before = mocks.rankedJobs.mock.calls.length;
+    expect(handler).not.toBeNull();
+
+    vi.useFakeTimers();
+    try {
+      act(() => {
+        handler!({ topic: "crawl.completed", data: {} });
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3100);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+
+    const refreshed = mocks.rankedJobs.mock.calls.slice(before);
+    expect(refreshed.length).toBeGreaterThan(0);
+    for (const [params] of refreshed) {
+      expect(params).toMatchObject({ ensure_fit: false });
+    }
+    expect(mocks.runMatching).not.toHaveBeenCalled();
   });
 
   it("keeps the reads that succeeded when one fails", async () => {

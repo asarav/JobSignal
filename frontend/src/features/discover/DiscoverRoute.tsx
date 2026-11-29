@@ -435,7 +435,7 @@ export function DiscoverRoute() {
         </div>
       ) : null}
 
-      <DiscoveryStatus onJobsChanged={() => void load(0, false)} />
+      <DiscoveryStatus onJobsChanged={() => void load(0, false, false)} />
 
       <div className="rounded-lg border border-line bg-white p-3 shadow-card">
         <div className="flex flex-wrap items-center gap-2">

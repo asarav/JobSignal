@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { resetDiscoveryStatusForTests } from "../../hooks/useDiscoveryStatus";
 import { HomeRoute } from "./HomeRoute";
 
 const mocks = vi.hoisted(() => ({
@@ -93,6 +94,7 @@ function renderHome() {
 }
 
 beforeEach(() => {
+  resetDiscoveryStatusForTests();
   vi.clearAllMocks();
   window.localStorage.clear();
   mocks.listApplications.mockResolvedValue({ applications: [], total: 0, summary: summary() });
@@ -101,6 +103,10 @@ beforeEach(() => {
   mocks.listCrawlRuns.mockResolvedValue({ runs: [] });
   mocks.getDiscoveryStatus.mockResolvedValue(discoveryStatus());
   mocks.onEvent.mockResolvedValue(() => undefined);
+});
+
+afterEach(() => {
+  resetDiscoveryStatusForTests();
 });
 
 describe("HomeRoute", () => {
@@ -203,6 +209,42 @@ describe("HomeRoute", () => {
     );
     const plan = screen.getByRole("region", { name: /your search plan/i });
     expect(plan.textContent).toContain("Open apply queue");
+  });
+
+  it("renders the sources and counts that loaded when ranked jobs fail", async () => {
+    mocks.listResumeVersions.mockResolvedValue({ versions: [{ id: "v1" }] });
+    mocks.getDiscoveryStatus.mockResolvedValue({
+      ...discoveryStatus(),
+      sources: 4,
+      enabled_sources: 4,
+      active_total: 4,
+    });
+    mocks.rankedJobs.mockRejectedValue(new Error("worker request timed out"));
+    renderHome();
+
+    expect(await screen.findByText(/Could not refresh matches/)).toBeTruthy();
+    // The sources read answered, so the page must show its real count rather
+    // than claiming the user has no sources. The count arrives with the
+    // discovery store's own poll, so it is not synchronized with this render.
+    expect(await screen.findByText(/4 active boards/)).toBeTruthy();
+    expect(screen.getByText(/No new postings in the last seven days/)).toBeTruthy();
+    expect(screen.queryByText(/No sources yet/)).toBeNull();
+    expect(screen.queryByText(/Loading your plan/)).toBeNull();
+    expect(screen.queryByText(/Waiting for the worker to report your sources/)).toBeNull();
+  });
+
+  it("leaves the source count unknown instead of claiming there are none", async () => {
+    mocks.listResumeVersions.mockResolvedValue({ versions: [{ id: "v1" }] });
+    mocks.rankedJobs.mockResolvedValue(ranked());
+    mocks.getDiscoveryStatus.mockRejectedValue(new Error("worker request timed out"));
+    renderHome();
+
+    expect(await screen.findByText("Data Engineer")).toBeTruthy();
+    expect(
+      screen.getByText(/Waiting for the worker to report your sources/),
+    ).toBeTruthy();
+    expect(screen.queryByText(/No sources yet/)).toBeNull();
+    expect(screen.queryByText(/Loading your plan/)).toBeNull();
   });
 
   it("keeps the last good data and shows a banner when a refresh fails", async () => {

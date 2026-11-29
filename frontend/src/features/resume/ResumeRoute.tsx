@@ -216,6 +216,12 @@ type PreferenceForm = {
   salaryTarget: string;
 };
 
+function failureMessage(reason: unknown): string {
+  if (reason instanceof WorkerError) return `${reason.code}: ${reason.message}`;
+  if (reason instanceof Error) return reason.message;
+  return String(reason);
+}
+
 function numberOrNull(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
@@ -400,24 +406,45 @@ export function ResumeRoute() {
   // Results and the stored profile load independently.  Neither one runs
   // matching: a slow or failed run used to leave the whole form blank.
   const loadResults = useCallback(async () => {
-    try {
-      const [results, saved] = await Promise.all([
-        workerClient.getMatchingResults({
-          profile_id: "default",
-          limit: 100,
-          include_out_of_area: includeOutOfArea,
-          include_missing_skills: includeMissingSkills,
-        }),
-        workerClient.listSavedJobs({ view: "all", limit: 200 }),
-      ]);
-      setMatchResults(parseMatchResults(results.results));
-      setHiddenOutOfArea(results.hidden_out_of_area ?? 0);
-      setHiddenMissingSkills(results.hidden_missing_skills ?? 0);
-      setSavedMatches(new Set((saved.jobs ?? []).map((row) => row.job_id)));
-      setWeights({ ...DEFAULT_WEIGHTS, ...(results.weights ?? {}) });
-    } catch (exc) {
-      setError(exc instanceof WorkerError ? `${exc.code}: ${exc.message}` : String(exc));
+    // The saved-job flags decorate the result list, so a failed saved-jobs
+    // read must not throw away the results that did load.
+    const settled = await (async () => {
+      try {
+        return await Promise.allSettled([
+          workerClient.getMatchingResults({
+            profile_id: "default",
+            limit: 100,
+            include_out_of_area: includeOutOfArea,
+            include_missing_skills: includeMissingSkills,
+          }),
+          workerClient.listSavedJobs({ view: "all", limit: 200 }),
+        ]);
+      } catch {
+        return null;
+      }
+    })();
+    if (settled === null) {
+      setError("Could not load match results or saved jobs.");
+      return;
     }
+    const [results, saved] = settled;
+    const failures: string[] = [];
+    if (results.status === "fulfilled") {
+      setMatchResults(parseMatchResults(results.value.results));
+      setHiddenOutOfArea(results.value.hidden_out_of_area ?? 0);
+      setHiddenMissingSkills(results.value.hidden_missing_skills ?? 0);
+      setWeights({ ...DEFAULT_WEIGHTS, ...(results.value.weights ?? {}) });
+    } else {
+      failures.push(failureMessage(results.reason));
+    }
+    if (saved.status === "fulfilled") {
+      setSavedMatches(
+        new Set((saved.value.jobs ?? []).map((row) => row.job_id)),
+      );
+    } else {
+      failures.push(failureMessage(saved.reason));
+    }
+    if (failures.length > 0) setError(failures.join(" · "));
   }, [includeOutOfArea, includeMissingSkills]);
 
   const loadProfile = useCallback(async () => {

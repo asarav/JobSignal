@@ -94,6 +94,89 @@ describe("ResumeRoute matching run feedback", () => {
   });
 });
 
+describe("ResumeRoute partial reads", () => {
+  it("keeps the profile form when the matching read fails", async () => {
+    mocks.getResumeProfile.mockResolvedValue({
+      profile: {
+        id: "default",
+        active_version_id: null,
+        contact: { name: "Ada Lovelace", email: "ada@example.com" },
+        experience: [
+          {
+            employer: "Analytical Engines",
+            title: "Programmer",
+            start: "1842-01",
+            end: "present",
+          },
+        ],
+      },
+    });
+    mocks.getMatchingResults.mockRejectedValue(
+      new Error("worker request timed out"),
+    );
+
+    render(
+      <MemoryRouter>
+        <ResumeRoute />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Profile details" }));
+
+    // The profile read succeeded, so its fields must still be there; the
+    // failed matching read only earns a banner, never a blank form.
+    expect(await screen.findByDisplayValue("Ada Lovelace")).toBeTruthy();
+    expect(screen.getByDisplayValue("ada@example.com")).toBeTruthy();
+    expect(screen.getByDisplayValue("Analytical Engines")).toBeTruthy();
+    expect(screen.getByDisplayValue("Programmer")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Save profile details" }),
+    ).toBeTruthy();
+    expect(screen.getByText(/worker request timed out/)).toBeTruthy();
+    expect(mocks.runMatching).not.toHaveBeenCalled();
+  });
+
+  it("keeps matching results when only the saved-job read fails", async () => {
+    mocks.getResumeProfile.mockResolvedValue({
+      profile: { id: "default", active_version_id: null },
+    });
+    mocks.getMatchingResults.mockResolvedValue({
+      weights: {},
+      results: [
+        {
+          result_id: "r1",
+          job_id: "job_1",
+          job_title: "Data Engineer",
+          company_name: "Acme",
+          location_text: "Remote",
+          fit_score: 0.82,
+          dimension_coverage: 0.9,
+          required_skills: [],
+          preferred_skills: [],
+          missing_required_skills: [],
+          required_skill_coverage: null,
+          dimensions: [],
+          explanations: [],
+        },
+      ],
+    });
+    mocks.listSavedJobs.mockRejectedValue(new Error("saved jobs unavailable"));
+
+    render(
+      <MemoryRouter>
+        <ResumeRoute />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Matches" }));
+
+    // The saved-jobs flag is a decoration on the result list; losing it must
+    // not throw away the results the matching read returned.
+    expect(await screen.findByText("Data Engineer")).toBeTruthy();
+    expect(screen.getByText("0.82")).toBeTruthy();
+    expect(screen.queryByText(/No matches yet/)).toBeNull();
+    expect(screen.getByText(/saved jobs unavailable/)).toBeTruthy();
+  });
+});
+
 describe("ResumeRoute missing fit data", () => {
   it("renders an unassessed job without inventing 0.00 or 0%", async () => {
     mocks.getMatchingResults.mockResolvedValue({

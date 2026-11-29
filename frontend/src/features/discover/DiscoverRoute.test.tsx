@@ -1,6 +1,15 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { resetDiscoveryStatusForTests } from "../../hooks/useDiscoveryStatus";
+import { resetLiveRefreshForTests } from "../../hooks/useLiveRefresh";
 import { DiscoverRoute } from "./DiscoverRoute";
 
 const mocks = vi.hoisted(() => ({
@@ -17,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   getDiscoveryStatus: vi.fn(),
   onEvent: vi.fn(),
   getJobDetail: vi.fn(),
+  runMatching: vi.fn(),
 }));
 
 vi.mock("../../services/workerClient", () => ({
@@ -55,6 +65,8 @@ function renderFind(path = "/discover") {
 }
 
 beforeEach(() => {
+  resetDiscoveryStatusForTests();
+  resetLiveRefreshForTests();
   vi.clearAllMocks();
   window.localStorage.clear();
   mocks.listSearchProfiles.mockResolvedValue({ profiles: [] });
@@ -89,6 +101,12 @@ beforeEach(() => {
   mocks.getJobDetail.mockResolvedValue({
     job: { description_text: "Build Python and SQL pipelines." },
   });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  resetDiscoveryStatusForTests();
+  resetLiveRefreshForTests();
 });
 
 describe("Find jobs", () => {
@@ -309,6 +327,47 @@ describe("Find jobs", () => {
     );
     expect(await screen.findByText("Focus queue cleared")).toBeTruthy();
     expect(screen.getByText(/1 saved · 0 dismissed/)).toBeTruthy();
+  });
+
+  it("a crawl event refreshes without asking for fit scores or running matching", async () => {
+    const handlers: Array<(event: unknown) => void> = [];
+    mocks.onEvent.mockImplementation((handler: (event: unknown) => void) => {
+      handlers.push(handler);
+      return Promise.resolve(() => undefined);
+    });
+    renderFind();
+    await screen.findByText("Data Engineer");
+
+    // A user-driven load may still fill missing scores.
+    fireEvent.click(screen.getByRole("button", { name: "Strong fit" }));
+    await waitFor(() =>
+      expect(mocks.rankedJobs).toHaveBeenLastCalledWith(
+        expect.objectContaining({ min_fit: 0.75, ensure_fit: true }),
+      ),
+    );
+
+    const before = mocks.rankedJobs.mock.calls.length;
+    expect(handlers.length).toBeGreaterThan(0);
+    vi.useFakeTimers();
+    try {
+      act(() => {
+        for (const handler of handlers) {
+          handler({ topic: "crawl.completed", data: {} });
+        }
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3100);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+
+    const refreshed = mocks.rankedJobs.mock.calls.slice(before);
+    expect(refreshed.length).toBeGreaterThan(0);
+    for (const [params] of refreshed) {
+      expect(params).toMatchObject({ ensure_fit: false });
+    }
+    expect(mocks.runMatching).not.toHaveBeenCalled();
   });
 
   it("sends filters through the toolbar rather than managing sources here", async () => {
