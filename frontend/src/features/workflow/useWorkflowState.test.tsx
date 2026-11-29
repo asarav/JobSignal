@@ -62,15 +62,23 @@ describe("useWorkflowState", () => {
       error: null,
     });
     expect(mocks.rankedJobs).toHaveBeenCalledWith(
-      expect.objectContaining({ limit: 1, seen_since: expect.any(String) }),
+      expect.objectContaining({
+        limit: 1,
+        ensure_fit: false,
+        seen_since: expect.any(String),
+      }),
     );
   });
 
-  it("reports a failed read instead of inventing an empty setup", async () => {
+  it("keeps the reads that succeeded when one fails", async () => {
     mocks.listSources.mockRejectedValue(new Error("worker offline"));
     const { result } = renderHook(() => useWorkflowState());
 
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.error).toContain("worker offline");
+    expect(result.current.error).toContain("sources");
+    // The other five reads answered; the failure must not blank the setup.
+    expect(result.current.hasResume).toBe(true);
+    expect(result.current.matchCount).toBe(12);
+    expect(result.current.savedCount).toBe(2);
   });
 });

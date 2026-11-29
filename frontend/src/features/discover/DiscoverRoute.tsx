@@ -219,7 +219,7 @@ export function DiscoverRoute() {
   }, [params]);
 
   const load = useCallback(
-    async (offset = 0, append = false) => {
+    async (offset = 0, append = false, ensureFit = true) => {
       setBusy(true);
       try {
         const filters = filtersFrom(title, location, workplace, preset);
@@ -233,7 +233,9 @@ export function DiscoverRoute() {
             include_suppressed: includeHidden,
             include_out_of_area: includeOutsideArea,
             include_missing_skills: includeMissingSkills,
-            ensure_fit: true,
+            //: User-driven loads may fill missing scores; a live refresh must
+            //: not, or every crawl event would start a matching run.
+            ensure_fit: ensureFit,
             search_profile_id: selectedProfile || undefined,
             min_fit: preset === "fit" ? 0.75 : undefined,
             risk_classes:
@@ -289,7 +291,7 @@ export function DiscoverRoute() {
   useEffect(() => {
     void load(0, false);
   }, [load]);
-  useLiveRefresh(() => void load(0, false));
+  useLiveRefresh(() => void load(0, false, false));
 
   const applyProfile = (profileId: string) => {
     setSelectedProfile(profileId);
