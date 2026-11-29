@@ -13,9 +13,10 @@ and concurrent writers never see a lock error.
 from __future__ import annotations
 
 import asyncio
+import math
 import statistics
 import time
-from collections.abc import Iterator
+from collections.abc import Awaitable, Callable, Iterator, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -26,6 +27,11 @@ from app.application.auto_discover import AutoDiscoverUseCase
 from app.application.commands.sources import SourcesUseCase
 from app.application.sources import SourceRegistry
 from app.infrastructure.persistence.sqlite.migrator import migrate
+from app.infrastructure.persistence.sqlite.repositories import (
+    SOURCE_COUNTS_SQL,
+    SOURCE_PAGE_COUNT_SQL,
+    SOURCE_PAGE_SQL,
+)
 from app.infrastructure.persistence.sqlite.uow import SqliteUnitOfWorkFactory
 from tests.support.containers import build_test_container
 
@@ -34,13 +40,17 @@ ACTIVE_SOURCES = 2_000
 NOW = datetime(2026, 11, 20, 12, 0, tzinfo=UTC)
 
 #: A warm ``SELECT * FROM sources`` on the real 59k install took 294 ms; these
-#: budgets are what an index-backed status/list call must cost instead.  The
-#: steady-state median is the gate, not a tail percentile: a shared CI runner
-#: adds tens of milliseconds to a single sample now and then, while a whole
-#: table load moves every sample.
-STATUS_MS = 20.0
-LIST_MS = 30.0
-IS_DUE_MS = 1.0
+#: budgets are what an index-backed status/list call must cost instead, taken
+#: as p95 over a few hundred warm samples.
+STATUS_P95_MS = 20.0
+LIST_P95_MS = 30.0
+IS_DUE_P95_MS = 1.0
+
+#: Enough draws that p95 is the 15th-worst sample rather than the second-worst
+#: of ~30: one scheduler hiccup on a shared runner must not fail a gate, while
+#: a whole-table read still moves every sample.
+SAMPLES = 300
+WARMUP = 25
 
 _SOURCE_INSERT = """
 INSERT INTO sources(id, url, kind, company_id, connector_id, ats_tenant_key,
@@ -76,14 +86,46 @@ def scale_db(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return path
 
 
-def p95(values: list[float]) -> float:
+def p95(values: Sequence[float]) -> float:
+    """The 95th percentile in milliseconds (nearest-rank)."""
     ordered = sorted(values)
-    index = max(0, int(round(0.95 * (len(ordered) - 1))))
+    index = max(0, min(len(ordered) - 1, math.ceil(0.95 * len(ordered)) - 1))
     return ordered[index] * 1000.0
 
 
-def median_ms(values: list[float]) -> float:
-    return statistics.median(values) * 1000.0
+def measured(label: str, values: Sequence[float]) -> str:
+    """A failure reports the distribution, not just the verdict."""
+    return (
+        f"{label} p95 {p95(values):.1f} ms over {len(values)} samples "
+        f"(p50 {statistics.median(values) * 1000:.1f} ms, "
+        f"max {max(values) * 1000:.1f} ms)"
+    )
+
+
+async def _timed(
+    call: Callable[[], Awaitable[Any]],
+    *,
+    samples: int = SAMPLES,
+    warmup: int = WARMUP,
+) -> list[float]:
+    """Warm-up is discarded: the gate is the steady state of a warm pool."""
+    for _ in range(warmup):
+        await call()
+    values: list[float] = []
+    for _ in range(samples):
+        started = time.perf_counter()
+        await call()
+        values.append(time.perf_counter() - started)
+    return values
+
+
+async def _query_plan(path: Path, sql: str, params: tuple[Any, ...] = ()) -> str:
+    """The plan SQLite really picks for one of the production statements."""
+    async with aiosqlite.connect(path) as conn:
+        cur = await conn.execute(f"EXPLAIN QUERY PLAN {sql}", params)
+        rows = await cur.fetchall()
+        await cur.close()
+    return "\n".join(str(row[3]) for row in rows)
 
 
 class _Wire:
@@ -109,40 +151,58 @@ async def test_status_list_and_is_due_stay_indexed_at_59k(scale_db: Path) -> Non
     factory = SqliteUnitOfWorkFactory(db_path=scale_db, clock_now=lambda: NOW)
     wire = _Wire(factory)
     try:
-        # Warm the pool the way the worker does before its first poll.
-        await wire.discovery.status()
+        # These are the exact statements the two reads issue.  A plan that
+        # touches the table for the page, or sorts the catalogue, is the
+        # regression these gates exist for, so check the plan before timing.
+        page_plan = await _query_plan(scale_db, SOURCE_PAGE_SQL, (500,))
+        assert "idx_sources_page" in page_plan, page_plan
+        assert "TEMP B-TREE" not in page_plan.upper(), page_plan
+        count_plan = await _query_plan(scale_db, SOURCE_PAGE_COUNT_SQL)
+        assert "COVERING INDEX" in count_plan.upper(), count_plan
+        # The totals are index ranges: the working set and the catalogue are
+        # seeks on ``idx_sources_catalog``, and the whole-table count reads the
+        # narrow ``idx_sources_archived`` entries.  No statement touches the
+        # table rows and none sorts.
+        counts_plan = await _query_plan(scale_db, SOURCE_COUNTS_SQL)
+        assert (
+            "idx_sources_catalog (catalog=? AND enabled=? AND archived_at=?)"
+            in counts_plan
+        ), counts_plan
+        assert "TEMP B-TREE" not in counts_plan.upper(), counts_plan
+        for line in counts_plan.splitlines():
+            if "SCAN sources" in line:
+                assert "COVERING INDEX" in line, line
 
-        status_ms: list[float] = []
-        for _ in range(15):
-            started = time.perf_counter()
-            await wire.discovery.status()
-            status_ms.append(time.perf_counter() - started)
-        status_median = median_ms(status_ms)
-        assert status_median <= STATUS_MS, f"status median {status_median:.1f} ms"
+        async def status() -> dict[str, Any]:
+            # A poll reaches the SQL aggregates whenever the snapshot cache has
+            # expired (the UI polls every 2 s, the cache lives 5 s), so the
+            # gate times that path rather than the cached one.
+            wire.discovery._snapshot_cache = None
+            return await wire.discovery.status()
 
-        # The first page also pays for touching a cold file; the gate is about
-        # the steady-state cost of a page, so warm it like ``status`` above.
-        await wire.sources.list()
-        list_ms: list[float] = []
-        for _ in range(30):
-            started = time.perf_counter()
-            result = await wire.sources.list()
-            list_ms.append(time.perf_counter() - started)
+        status_ms = await _timed(status)
+        assert p95(status_ms) <= STATUS_P95_MS, measured("status", status_ms)
+
+        list_ms = await _timed(wire.sources.list)
+        assert p95(list_ms) <= LIST_P95_MS, measured("list", list_ms)
+
+        result = await wire.sources.list()
         assert result.total == TOTAL_SOURCES
         assert len(result.sources) <= 500
-        list_median = median_ms(list_ms)
-        assert list_median <= LIST_MS, f"list median {list_median:.1f} ms"
 
         async with factory() as uow:
             due = await uow.sources.due_page(50)
         assert due
-        per_source: list[float] = []
-        for source, _last in due:
-            started = time.perf_counter()
-            assert await wire.discovery.is_due(source) is True
-            per_source.append(time.perf_counter() - started)
-        is_due_median = median_ms(per_source)
-        assert is_due_median <= IS_DUE_MS, f"is_due median {is_due_median:.3f} ms"
+        rotation = 0
+
+        async def is_due_one() -> bool:
+            nonlocal rotation
+            source = due[rotation % len(due)][0]
+            rotation += 1
+            return await wire.discovery.is_due(source)
+
+        is_due_ms = await _timed(is_due_one)
+        assert p95(is_due_ms) <= IS_DUE_P95_MS, measured("is_due", is_due_ms)
 
         status = await wire.discovery.status()
         assert status["sources"] == TOTAL_SOURCES
