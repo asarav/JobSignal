@@ -8,7 +8,10 @@ import time
 from pathlib import Path
 
 import pytest
-from app.infrastructure.persistence.sqlite.connections import close_all_pools
+from app.infrastructure.persistence.sqlite.connections import (
+    SqliteSession,
+    close_all_pools,
+)
 from app.infrastructure.persistence.sqlite.migrator import migrate
 from app.infrastructure.persistence.sqlite.uow import SqliteUnitOfWorkFactory
 from tests.support.fakes import FakeClock
@@ -231,3 +234,44 @@ async def test_a_pool_reopens_after_a_shutdown_close(tmp_path: Path) -> None:
     assert await close_all_pools() == 1
     assert await close_all_pools() == 0
     assert await _wait_for_workers_to_stop(before) == []
+
+
+class _CaptureLogger:
+    """Records structured log calls instead of writing them."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, dict]] = []
+
+    def warning(self, event: str, **fields: object) -> None:
+        self.calls.append((event, dict(fields)))
+
+
+@pytest.mark.asyncio
+async def test_a_slow_statement_is_logged_with_its_duration(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db = tmp_path / "slow.sqlite"
+    await migrate(db)
+    factory = SqliteUnitOfWorkFactory(db_path=db, clock_now=FakeClock().now)
+    logger = _CaptureLogger()
+    factory.connections.set_logger(logger)
+    # Two reads of the clock around one statement: 300 ms, over the 200 ms
+    # threshold, without making the test sleep.
+    clock = iter([10.0, 10.3])
+    monkeypatch.setattr(
+        "app.infrastructure.persistence.sqlite.connections.time.perf_counter",
+        lambda: next(clock),
+    )
+    conn = await factory.connections.acquire()
+    session = SqliteSession(conn, factory.connections)
+    try:
+        await session.execute("SELECT 1")
+    finally:
+        await factory.connections.release(conn)
+        await factory.aclose()
+
+    assert factory.connections.stats["slow_queries"] == 1
+    assert [event for event, _ in logger.calls] == ["sql.slow"]
+    _, fields = logger.calls[0]
+    assert fields["duration_ms"] == 300.0
+    assert fields["statement"] == "SELECT 1"

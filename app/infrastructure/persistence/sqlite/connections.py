@@ -33,6 +33,11 @@ from app.infrastructure.persistence.sqlite.migrator import apply_pragmas
 #: Sessions that can be leased at once: the writer plus the reader pool.
 DEFAULT_READERS = 4
 
+#: A statement slower than this explains a slow UI read, so it is logged with
+#: its duration (spec 17.5). ``ipc.slow`` covers the request as a whole; this
+#: names the query that made it slow.
+SLOW_QUERY_MS = 200.0
+
 #: Statements that need the write lock.  Anything that is not an unambiguous
 #: read is treated as a write: taking the lock needlessly only serializes,
 #: while missing it produces exactly the ``database is locked`` this module
@@ -103,12 +108,25 @@ class SqliteConnections:
             "write_wait_ms_max": 0.0,
             "leases": 0,
             "reserved_leases": 0,
+            "slow_queries": 0,
         }
 
     # ------------------------------------------------------------------ lifecycle
 
     def set_logger(self, logger: Any) -> None:
         self._logger = logger
+
+    def record_slow_query(self, sql: Any, elapsed_ms: float) -> None:
+        """Log a statement that ran long enough to explain a slow read."""
+        if elapsed_ms < SLOW_QUERY_MS or self._logger is None:
+            return
+        self.stats["slow_queries"] += 1
+        head = " ".join(str(sql).split())[:160]
+        self._logger.warning(
+            "sql.slow",
+            duration_ms=round(elapsed_ms, 1),
+            statement=head,
+        )
 
     async def _ensure_loop(self) -> None:
         loop = asyncio.get_running_loop()
@@ -321,11 +339,13 @@ class SqliteSession:
             object.__setattr__(self, "_write_in_flight", True)
             await object.__getattribute__(self, "_connections").begin_write(conn)
         object.__setattr__(self, "_statements", self.statements + 1)
+        started = time.perf_counter()
         result = (
             await conn.execute(sql)
             if parameters == ()
             else await conn.execute(sql, parameters)
         )
+        self._record_duration(sql, started)
         if write:
             object.__setattr__(self, "_write_in_flight", False)
         return result
@@ -338,7 +358,9 @@ class SqliteSession:
             await object.__getattribute__(self, "_connections").begin_write(conn)
         rows = list(parameters)
         object.__setattr__(self, "_statements", self.statements + len(rows))
+        started = time.perf_counter()
         result = await conn.executemany(sql, rows)
+        self._record_duration(sql, started)
         if write:
             object.__setattr__(self, "_write_in_flight", False)
         return result
@@ -347,9 +369,17 @@ class SqliteSession:
         conn = object.__getattribute__(self, "_conn")
         object.__setattr__(self, "_write_in_flight", True)
         await object.__getattribute__(self, "_connections").begin_write(conn)
+        started = time.perf_counter()
         result = await conn.executescript(sql)
+        self._record_duration(sql, started)
         object.__setattr__(self, "_write_in_flight", False)
         return result
+
+    def _record_duration(self, sql: Any, started: float) -> None:
+        connections = object.__getattribute__(self, "_connections")
+        connections.record_slow_query(
+            sql, (time.perf_counter() - started) * 1000.0
+        )
 
     async def commit(self) -> None:
         """Commit the session's transaction; re-arm it for further writes."""
