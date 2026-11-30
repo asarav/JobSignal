@@ -14,6 +14,7 @@ from app.application.benchmarks import (
     baseline_limit_ms,
     run_scenarios,
     summarize,
+    warm_samples,
 )
 from app.application.keywords import KeywordPersistenceService
 from tests.support.containers import build_test_container
@@ -66,7 +67,10 @@ async def test_every_hot_path_is_measured_within_its_budget() -> None:
 
     assert [item.scenario for item in results] == list(SCENARIOS)
     assert set(BUDGETS_MS) == set(SCENARIOS)
-    assert all(item.median_ms >= 0 for item in results)
+    assert all(item.median_ms > 0 for item in results)
+    # Every reported number must come from a sample that opened a unit of work;
+    # a cached answer would leave the count behind and the harness rejects it.
+    assert all(item.cold_samples == 1 for item in results)
     assert isinstance(summary["pass"], bool)
     assert set(summary["scenarios"]) == set(SCENARIOS)
 
@@ -85,6 +89,37 @@ def test_the_plan_named_paths_are_all_measured_and_baselined() -> None:
         assert baseline["scenarios"][name]["median_ms"] > 0
     for entry in baseline["scenarios"].values():
         assert entry["median_ms"] > 0
+
+
+def test_the_bench_script_loads_the_committed_baseline() -> None:
+    """The comparison is only real if the script actually reads the file."""
+    import importlib.util
+
+    script = Path(__file__).resolve().parents[2] / "scripts" / "bench_hot_paths.py"
+    spec = importlib.util.spec_from_file_location("bench_hot_paths", script)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    loaded = module._load_baseline()
+    assert set(loaded["scenarios"]) == set(SCENARIOS)
+    assert set(loaded["catalogue"]["scenarios"]) == {
+        "discovery.status_59k",
+        "sources.list_59k",
+    }
+
+
+def test_the_recorder_refuses_a_warm_sample_entry() -> None:
+    summary = {
+        "scenarios": {
+            "jobs.list": {"cold_samples": 2},
+            "keywords.trends": {"cold_samples": 3},
+        }
+    }
+    assert warm_samples(summary, 3) == ["jobs.list (2 of 3 cold)"]
+    assert warm_samples({"scenarios": {"jobs.list": {}}}, 3) == [
+        "jobs.list (0 of 3 cold)"
+    ]
 
 
 def test_the_noise_floor_cannot_hide_a_real_regression() -> None:

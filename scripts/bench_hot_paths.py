@@ -34,6 +34,7 @@ from app.application.benchmarks import (  # noqa: E402
     run_catalogue_scenarios,
     run_scenarios,
     summarize,
+    warm_samples,
 )
 from app.application.commands.applications import ApplicationsUseCase  # noqa: E402
 from app.application.config import AppConfig  # noqa: E402
@@ -156,6 +157,18 @@ async def main(args: argparse.Namespace) -> int:
     print(json.dumps(summary, indent=2))
     print(json.dumps({"catalogue": catalogue_summary}, indent=2))
     if args.write:
+        # A baseline entry is only useful if it timed the real path: warm
+        # numbers are both too fast to catch regressions and wrong to record.
+        warm = warm_samples(summary, args.repeats) + warm_samples(
+            catalogue_summary, args.repeats
+        )
+        if warm:
+            print(
+                "refusing to record a baseline from warm samples: "
+                + ", ".join(warm),
+                file=sys.stderr,
+            )
+            return 2
         BASELINE.parent.mkdir(parents=True, exist_ok=True)
         BASELINE.write_text(
             json.dumps(

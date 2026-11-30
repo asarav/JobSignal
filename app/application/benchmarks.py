@@ -87,9 +87,9 @@ class Measurement:
     baseline_ms: float | None = None
     within_budget: bool = True
     within_baseline: bool = True
-    #: Samples that were proven to hit the store rather than a cache.  Zero for
-    #: the plain scenarios; the catalogue scenarios must equal their repeats or
-    #: the measurement timed a stale-while-revalidate return.
+    #: Samples that were proven to hit the store rather than a cache.  Every
+    #: scenario must reach its repeats, or the measurement timed a cached
+    #: return; the recorder refuses to persist an entry below that.
     cold_samples: int = 0
 
 
@@ -151,14 +151,22 @@ async def run_scenarios(
     repeats: int = 3,
     baseline: Mapping[str, Any] | None = None,
 ) -> list[Measurement]:
-    jobs = JobsUseCase(container)
-    keywords = KeywordInsightsService(container)
+    """Measure the hot read paths, proving each sample reached the store.
+
+    The count of unit-of-work acquisitions is the guard: a scenario that started
+    answering from a cache would stop opening units of work, and the sample
+    would be rejected instead of reported as a fast number.
+    """
+    counter = _CountingFactory(container.uow_factory)
+    wired = replace(container, uow_factory=counter)
+    jobs = JobsUseCase(wired)
+    keywords = KeywordInsightsService(wired)
     from app.application.analytics import OutcomeAnalyticsService
     from app.application.commands.companies import CompaniesUseCase
 
-    analytics = OutcomeAnalyticsService(container)
-    companies = CompaniesUseCase(container)
-    async with container.uow_factory() as uow:
+    analytics = OutcomeAnalyticsService(wired)
+    companies = CompaniesUseCase(wired)
+    async with wired.uow_factory() as uow:
         company_rows = await uow.companies.list()
         job_rows = await uow.jobs.list(limit=1)
         company_id = str(company_rows[0]["id"]) if company_rows else ""
@@ -177,7 +185,12 @@ async def run_scenarios(
     results: list[Measurement] = []
     recorded = dict((baseline or {}).get("scenarios") or {})
     for name in SCENARIOS:
-        measured = await _measure(name, work[name], repeats=repeats)
+        measured = await _measure(
+            name,
+            work[name],
+            repeats=repeats,
+            acquired=lambda: counter.acquired,
+        )
         entry = recorded.get(name)
         if isinstance(entry, dict) and isinstance(entry.get("median_ms"), (int, float)):
             measured.baseline_ms = float(entry["median_ms"])
@@ -185,6 +198,20 @@ async def run_scenarios(
             measured.within_baseline = measured.median_ms <= limit
         results.append(measured)
     return results
+
+
+def warm_samples(summary: Mapping[str, Any], repeats: int) -> list[str]:
+    """Scenarios in a summary whose samples were not all proven to hit the store.
+
+    The recorder uses this to refuse a baseline entry: a warm number is both
+    faster than the real path and useless as a regression limit.
+    """
+    wanted = max(1, repeats)
+    return [
+        f"{name} ({entry.get('cold_samples', 0)} of {wanted} cold)"
+        for name, entry in summary["scenarios"].items()
+        if int(entry.get("cold_samples") or 0) < wanted
+    ]
 
 
 def summarize(results: Sequence[Measurement]) -> dict[str, Any]:
@@ -358,4 +385,5 @@ __all__ = [
     "run_scenarios",
     "seed_catalogue",
     "summarize",
+    "warm_samples",
 ]
