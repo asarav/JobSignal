@@ -58,20 +58,27 @@ class OutcomeAnalyticsService:
             jobs = {
                 row["id"]: dict(row) for row in await uow.jobs.list_by_ids(job_ids)
             }
-            endpoints = {}
-            summaries = {}
-            reposts = {}
-            for job_id in job_ids:
-                endpoints[job_id] = await uow.intelligence.endpoints.latest(job_id)
-                company_id = jobs.get(job_id, {}).get("company_id")
-                if company_id and company_id not in summaries:
-                    summaries[company_id] = await uow.intelligence.company_summaries.latest(
-                        str(company_id)
-                    )
-                reposts[job_id] = len(await uow.dedup.list_repost_events(job_id))
+            company_ids = sorted(
+                {
+                    str(job["company_id"])
+                    for job in jobs.values()
+                    if job.get("company_id")
+                }
+            )
+            # Batched lookups: this view covers up to 500 applications, and a
+            # per-application round trip turned it into hundreds of queries.
+            endpoints = await uow.intelligence.endpoints.latest_for_jobs(job_ids)
+            summaries = await uow.intelligence.company_summaries.latest_for_companies(
+                company_ids
+            )
+            reposts = await uow.dedup.count_repost_events(job_ids)
             outcomes = {
-                row.id: list(await uow.applications.list_outcomes(row.id))
-                for row in applications
+                app_id: list(rows)
+                for app_id, rows in (
+                    await uow.applications.outcomes_for_applications(
+                        [row.id for row in applications]
+                    )
+                ).items()
             }
             await uow.commit()
 

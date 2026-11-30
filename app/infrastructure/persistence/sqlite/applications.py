@@ -388,25 +388,49 @@ class SqliteApplicationRepository:
             ),
         )
 
+    @staticmethod
+    def _outcome(row) -> ApplicationOutcome:
+        return ApplicationOutcome(
+            id=row["id"],
+            application_id=row["application_id"],
+            kind=row["kind"],
+            occurred_at=_parse(row["occurred_at"]),  # type: ignore[arg-type]
+            note=row["note"],
+            proposed=bool(row["proposed"]),
+            confirmed=bool(row["confirmed"]),
+            created_at=_parse(row["created_at"]),
+        )
+
     async def list_outcomes(self, application_id: str) -> Sequence[ApplicationOutcome]:
         cur = await self._conn.execute(
             "SELECT * FROM application_outcomes WHERE application_id = ? "
             "ORDER BY occurred_at, id",
             (application_id,),
         )
-        return [
-            ApplicationOutcome(
-                id=row["id"],
-                application_id=row["application_id"],
-                kind=row["kind"],
-                occurred_at=_parse(row["occurred_at"]),  # type: ignore[arg-type]
-                note=row["note"],
-                proposed=bool(row["proposed"]),
-                confirmed=bool(row["confirmed"]),
-                created_at=_parse(row["created_at"]),
-            )
-            for row in await cur.fetchall()
-        ]
+        return [self._outcome(row) for row in await cur.fetchall()]
+
+    async def outcomes_for_applications(
+        self, application_ids: Sequence[str]
+    ) -> Mapping[str, Sequence[ApplicationOutcome]]:
+        """Every outcome for a batch of applications, in two columns, one query.
+
+        Analytics reads the outcomes of up to 500 applications; asking one at a
+        time turned that view into hundreds of round trips.
+        """
+        wanted = [str(value) for value in application_ids if value]
+        if not wanted:
+            return {}
+        placeholders = ", ".join("?" * len(wanted))
+        cur = await self._conn.execute(
+            "SELECT * FROM application_outcomes "
+            f"WHERE application_id IN ({placeholders}) ORDER BY occurred_at, id",
+            tuple(wanted),
+        )
+        grouped: dict[str, list[ApplicationOutcome]] = {}
+        for row in await cur.fetchall():
+            outcome = self._outcome(row)
+            grouped.setdefault(outcome.application_id, []).append(outcome)
+        return grouped
 
 
 class SqliteSuppressionRepository:

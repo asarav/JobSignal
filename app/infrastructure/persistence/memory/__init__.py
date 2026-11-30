@@ -785,6 +785,15 @@ class InMemoryDedupRepository:
     async def list_repost_events(self, job_id):
         return [row for row in self._reposts if row.get("job_id") == job_id]
 
+    async def count_repost_events(self, job_ids):
+        wanted = {str(job_id) for job_id in job_ids if job_id}
+        counts: dict[str, int] = {}
+        for row in self._reposts:
+            job_id = str(row.get("job_id"))
+            if job_id in wanted:
+                counts[job_id] = counts.get(job_id, 0) + 1
+        return counts
+
 
 class InMemoryObservationRepository:
     def __init__(self, store: list[dict[str, object]]) -> None:
@@ -1491,6 +1500,15 @@ class InMemoryApplicationRepository:
 
     async def list_outcomes(self, application_id: str):
         return [o for o in self._outcomes if o.application_id == application_id]
+
+    async def outcomes_for_applications(self, application_ids):
+        wanted = {str(app_id) for app_id in application_ids if app_id}
+        grouped: dict[str, list] = {}
+        for outcome in self._outcomes:
+            app_id = str(outcome.application_id)
+            if app_id in wanted:
+                grouped.setdefault(app_id, []).append(outcome)
+        return grouped
 
 
 class InMemorySuppressionRepository:

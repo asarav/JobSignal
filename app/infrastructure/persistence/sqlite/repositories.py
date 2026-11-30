@@ -1587,6 +1587,21 @@ class SqliteDedupRepository:
         )
         return [dict(row) for row in await cur.fetchall()]
 
+    async def count_repost_events(
+        self, job_ids: Sequence[str]
+    ) -> Mapping[str, int]:
+        """Repost counts for a batch of jobs: analytics only needs the number."""
+        wanted = [str(value) for value in job_ids if value]
+        if not wanted:
+            return {}
+        placeholders = ", ".join("?" * len(wanted))
+        cur = await self._conn.execute(
+            "SELECT job_id, COUNT(*) FROM repost_events "
+            f"WHERE job_id IN ({placeholders}) GROUP BY job_id",
+            tuple(wanted),
+        )
+        return {str(job_id): int(count) for job_id, count in await cur.fetchall()}
+
 
 class SqliteSnapshotRepository:
     """Append-only snapshots: one row per observed content change."""

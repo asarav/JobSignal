@@ -307,6 +307,10 @@ class DedupRepository(Protocol):
         self, job_id: str
     ) -> Sequence[Mapping[str, object]]: ...
 
+    async def count_repost_events(
+        self, job_ids: Sequence[str]
+    ) -> Mapping[str, int]: ...
+
 
 class SnapshotRepository(Protocol):
     """Append-only history of a job's content (spec §23.8)."""
@@ -516,6 +520,10 @@ class ApplicationRepository(Protocol):
     async def list_outcomes(
         self, application_id: str
     ) -> Sequence[ApplicationOutcome]: ...
+
+    async def outcomes_for_applications(
+        self, application_ids: Sequence[str]
+    ) -> Mapping[str, Sequence[ApplicationOutcome]]: ...
 
 
 class CrawlEventRepository(Protocol):
