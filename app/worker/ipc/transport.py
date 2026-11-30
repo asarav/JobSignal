@@ -47,12 +47,23 @@ class NdjsonTransport:
             )
         return value
 
-    async def write(self, obj: dict[str, Any]) -> None:
+    async def write(self, obj: dict[str, Any], *, inline: bool = False) -> None:
+        """Write one envelope, in order, under the transport lock.
+
+        ``inline`` encodes on the loop instead of the transport pool.  It exists
+        for the bounded shell reads (status, one Sources page, one profile): a
+        multi-megabyte crawl or matching payload encoding on the pool made an
+        unrelated 650-byte status response wait hundreds of milliseconds, and
+        those reads are small enough that encoding them costs microseconds.
+        """
         if "v" not in obj:
             obj = {"v": PROTOCOL_VERSION, **obj}
         # A sources page or ranked window can be megabytes; JSON encoding on
         # the loop delayed unrelated health/profile responses.
-        line, encoded = await run_cpu(TRANSPORT_EXECUTOR, _encode_envelope, obj)
+        if inline:
+            line, encoded = _encode_envelope(obj)
+        else:
+            line, encoded = await run_cpu(TRANSPORT_EXECUTOR, _encode_envelope, obj)
         if len(encoded) > MAX_LINE_BYTES:
             raise PortError(
                 code="internal.unexpected",

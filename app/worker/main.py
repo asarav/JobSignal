@@ -161,6 +161,16 @@ ESSENTIAL_METHODS = frozenset(
 )
 
 
+def _writes_inline(method: object) -> bool:
+    """Whether this response encodes on the loop instead of the transport pool.
+
+    Essential reads are bounded (a status body, one Sources page, one profile)
+    and must not queue behind a crawl or matching payload; everything else
+    still encodes off the loop.
+    """
+    return isinstance(method, str) and method in ESSENTIAL_METHODS
+
+
 def _request_lane(
     method: str | None,
     *,
@@ -780,7 +790,9 @@ def _build_discovery(container: Any) -> DiscoveryWiring:
         sources=SourcesHandlers(SourcesUseCase(container, registry)),
         jobs=JobsHandlers(JobsUseCase(container), container.task_runner),
         companies=CompaniesHandlers(CompaniesUseCase(container)),
-        discovery=DiscoveryHandlers(discovery_use_case, auto_discover_use_case),
+        discovery=DiscoveryHandlers(
+            discovery_use_case, auto_discover_use_case, crawl_gate=crawl_gate
+        ),
         discovery_use_case=discovery_use_case,
         auto_discover_use_case=auto_discover_use_case,
         scheduler=CrawlScheduler(),
@@ -1138,7 +1150,10 @@ async def main() -> int:
                     retryable=exc.retryable,
                     details=dict(exc.details),
                 ).to_dict()
-            await transport.write(response)
+            # Essential reads are bounded (a status body, one Sources page, one
+            # profile) and must not queue behind a crawl or matching payload on
+            # the transport pool; encoding them inline is a microsecond cost.
+            await transport.write(response, inline=_writes_inline(method))
             elapsed_ms = (time.perf_counter() - started_at) * 1000.0
             if elapsed_ms >= SLOW_IPC_MS:
                 # Spec §17.5: slow work is logged with its method and time.

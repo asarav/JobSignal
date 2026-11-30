@@ -11,6 +11,7 @@ from app.worker.main import (
     MAX_ESSENTIAL_REQUESTS,
     MAX_INTERACTIVE_REQUESTS,
     _request_lane,
+    _writes_inline,
 )
 
 
@@ -27,6 +28,16 @@ def test_essential_reads_use_the_reserved_lane() -> None:
     # together from one screen and must not queue behind each other.
     assert MAX_ESSENTIAL_REQUESTS >= 6
     assert MAX_ESSENTIAL_REQUESTS + MAX_INTERACTIVE_REQUESTS == 11
+
+
+def test_only_essential_responses_encode_on_the_loop() -> None:
+    """Bounded shell reads skip the transport pool; heavy work does not."""
+    for method in ("system.health", "discovery.get_status", "sources.list"):
+        assert _writes_inline(method), method
+    for method in ("jobs.ranked", "matching.run", "discovery.run", "sources.add"):
+        assert not _writes_inline(method), method
+    assert not _writes_inline(None)
+    assert not _writes_inline(42)
 
 
 def test_heavy_interactive_and_background_work_stay_out_of_the_reserved_gate() -> None:

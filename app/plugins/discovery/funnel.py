@@ -43,6 +43,13 @@ _POSTING_SHAPES: dict[str, str] = {
 }
 
 
+#: Rows converted between yields back to the event loop.  A slice holds
+#: thousands of index rows and ``_posting_of`` is synchronous, so converting a
+#: whole slice in one go blocked the loop (and every IPC response behind it)
+#: for up to a second; the periodic yield bounds that stall.
+SLICE_YIELD_ROWS = 200
+
+
 class FunnelProvider(WebIndexProvider):
     """Harvests posting URLs from the same index slices as board discovery."""
 
@@ -94,6 +101,7 @@ class FunnelProvider(WebIndexProvider):
 
         observed_at = datetime.now(UTC)
         seen: set[str] = set()
+        converted = 0
         for outcome in outcomes:
             if isinstance(outcome, BaseException) or outcome[1] is None:
                 continue
@@ -105,6 +113,10 @@ class FunnelProvider(WebIndexProvider):
                 if posting is None or posting.url in seen:
                     continue
                 seen.add(posting.url)
+                converted += 1
+                if converted % SLICE_YIELD_ROWS == 0:
+                    # Let the worker answer the UI between slices of rows.
+                    await asyncio.sleep(0)
                 yield DiscoveredPosting(
                     url=posting.url,
                     board_url=posting.board_url,
