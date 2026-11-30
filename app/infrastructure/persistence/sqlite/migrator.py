@@ -31,6 +31,20 @@ def _iso_now() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+class MigrationError(RuntimeError):
+    """A schema problem the worker cannot start past.
+
+    ``code`` stays inside the protocol's error enum so the shell can show it,
+    and ``hint`` is the actionable half: what the user (or the app) can do
+    instead of a bare "Connection Failed".
+    """
+
+    def __init__(self, message: str, *, code: str, hint: str = "") -> None:
+        super().__init__(message)
+        self.code = code
+        self.hint = hint
+
+
 def list_migration_files() -> list[Path]:
     return sorted(MIGRATIONS_DIR.glob("*.sql"))
 
@@ -97,14 +111,28 @@ async def check_integrity(conn: aiosqlite.Connection) -> None:
     rows = [str(row[0]) for row in await cur.fetchall()]
     if rows != ["ok"]:
         detail = ", ".join(rows[:5]) or "no result"
-        raise RuntimeError(f"{INTEGRITY_ERROR} ({detail})")
+        raise MigrationError(
+            f"{INTEGRITY_ERROR} ({detail})",
+            code="internal.unexpected",
+            hint=(
+                "Close Job Signal and restore the newest file from the "
+                "data directory's backups folder before starting it again."
+            ),
+        )
 
 
 async def migrate(db_path: Path) -> int:
     try:
         return await _migrate(db_path)
     except aiosqlite.DatabaseError as exc:
-        raise RuntimeError(INTEGRITY_ERROR) from exc
+        raise MigrationError(
+            INTEGRITY_ERROR,
+            code="internal.unexpected",
+            hint=(
+                "Close Job Signal and restore the newest file from the "
+                "data directory's backups folder before starting it again."
+            ),
+        ) from exc
 
 
 async def _migrate(db_path: Path) -> int:
@@ -139,11 +167,14 @@ async def _migrate(db_path: Path) -> int:
         if newer:
             # An older build cannot know what a newer migration changed. Refuse
             # rather than write into a schema it was not written for.
-            raise RuntimeError(
+            raise MigrationError(
                 "this data directory was written by a newer version of Job "
-                f"Signal (schema {newer[-1]}, this build ships schema {shipped}). "
-                "Reinstall the newer version, or restore a copy from "
-                f"{db_path.parent / 'backups'}."
+                f"Signal (schema {newer[-1]}, this build ships schema {shipped}).",
+                code="storage.migration_required",
+                hint=(
+                    "Reinstall the newer version of Job Signal, or restore a "
+                    f"copy from {db_path.parent / 'backups'}."
+                ),
             )
         pending = []
         for path in files:
@@ -152,7 +183,22 @@ async def _migrate(db_path: Path) -> int:
             checksum = _checksum(sql)
             if version in applied:
                 if applied[version] != checksum:
-                    raise RuntimeError(f"migration checksum mismatch: {path.name}")
+                    # The file changed after this directory applied it.  Say
+                    # which file, both digests, and the command that repairs
+                    # it: a bare "Connection Failed" in the shell sent the
+                    # last user looking for a network problem.
+                    raise MigrationError(
+                        f"migration checksum mismatch: {path.name} "
+                        f"(recorded {applied[version][:12]}, shipped "
+                        f"{checksum[:12]})",
+                        code="storage.migration_required",
+                        hint=(
+                            "Close Job Signal and run: python "
+                            "scripts/repair_migration_checksums.py --data-dir "
+                            f'"{db_path.parent}" --apply   (or restore a copy '
+                            f"from {db_path.parent / 'backups'})."
+                        ),
+                    )
                 continue
             pending.append((version, path.name, sql, checksum))
         if pending:

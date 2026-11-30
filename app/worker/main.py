@@ -11,10 +11,12 @@ import argparse
 import asyncio
 import atexit
 import contextlib
+import json
 import sys
 import time
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
 
@@ -1262,8 +1264,67 @@ async def main() -> int:
     return 0
 
 
+#: Distinct exit code for "the worker could not start", so a supervisor or a
+#: person reading the log can tell it from a crash (1) or a second instance (3).
+STARTUP_ERROR_EXIT = 4
+
+
+def _data_dir_from_argv(argv: list[str]) -> Path | None:
+    """The ``--data-dir`` this process was started with, for failure logging."""
+    for index, arg in enumerate(argv):
+        if arg == "--data-dir" and index + 1 < len(argv):
+            return Path(argv[index + 1]).resolve()
+        if arg.startswith("--data-dir="):
+            return Path(arg.split("=", 1)[1]).resolve()
+    return None
+
+
+def report_startup_failure(exc: BaseException, data_dir: Path | None) -> None:
+    """Tell the shell why the worker never reached ``worker.ready``.
+
+    Every request that arrives before the handshake is answered with "worker
+    is not available", which reads like a network fault.  One structured line
+    on stderr (the same shape as the worker log, which the supervisor tapes)
+    carries the real cause and what to do about it.
+    """
+    code = str(getattr(exc, "code", "internal.unexpected"))
+    hint = str(getattr(exc, "hint", ""))
+    message = str(exc) or type(exc).__name__
+    record = {
+        "ts": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "level": "error",
+        "component": "worker",
+        "event": "worker.startup_failed",
+        "code": code,
+        "message": message,
+        "hint": hint,
+        "data_dir": str(data_dir) if data_dir is not None else None,
+    }
+    line = json.dumps(record, separators=(",", ":"), default=str)
+    # stderr is what the supervisor parses; stdout stays protocol-only.
+    print(line, file=sys.stderr, flush=True)
+    if data_dir is None:
+        return
+    # The logger is not configured until the database opens, and this failure
+    # is exactly the case where no database opened.
+    try:
+        log_dir = data_dir / "logs"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        with (log_dir / "worker.log").open("a", encoding="utf-8") as handle:
+            handle.write(line + "\n")
+    except OSError:
+        pass
+
+
 def run() -> None:
-    raise SystemExit(asyncio.run(main()))
+    try:
+        code = asyncio.run(main())
+    except SystemExit:
+        raise
+    except BaseException as exc:  # noqa: BLE001 - the shell has to see this
+        report_startup_failure(exc, _data_dir_from_argv(sys.argv))
+        raise SystemExit(STARTUP_ERROR_EXIT) from None
+    raise SystemExit(code)
 
 
 if __name__ == "__main__":

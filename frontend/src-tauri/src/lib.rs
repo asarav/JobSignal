@@ -122,6 +122,47 @@ fn error_envelope(request_id: Option<&str>, code: &str, message: &str) -> Value 
     })
 }
 
+/// The startup failure a worker stderr line reports, if it reports one.
+///
+/// The worker writes one structured log line before it exits when it cannot
+/// reach `worker.ready`; keeping it lets the shell say what went wrong.
+fn startup_failure_from_line(line: &str) -> Option<Value> {
+    let value: Value = serde_json::from_str(line).ok()?;
+    if value.get("event").and_then(Value::as_str) != Some("worker.startup_failed") {
+        return None;
+    }
+    Some(json!({
+        "code": value
+            .get("code")
+            .and_then(Value::as_str)
+            .unwrap_or("internal.unexpected"),
+        "message": value
+            .get("message")
+            .and_then(Value::as_str)
+            .unwrap_or("the worker failed to start"),
+        "hint": value.get("hint").and_then(Value::as_str).unwrap_or(""),
+    }))
+}
+
+/// An error envelope carrying the worker's own startup failure.
+fn startup_failure_envelope(request_id: Option<&str>, failure: &Value) -> Value {
+    let code = failure
+        .get("code")
+        .and_then(Value::as_str)
+        .unwrap_or("internal.unexpected");
+    let message = failure
+        .get("message")
+        .and_then(Value::as_str)
+        .unwrap_or("the worker failed to start");
+    let hint = failure.get("hint").and_then(Value::as_str).unwrap_or("");
+    let text = if hint.is_empty() {
+        message.to_string()
+    } else {
+        format!("{message} {hint}")
+    };
+    error_envelope(request_id, code, &text)
+}
+
 /// Shared handle to the supervisor. Cheap to clone; Tauri manages one.
 #[derive(Clone)]
 pub struct Supervisor {
@@ -149,6 +190,11 @@ struct SupervisorInner {
     wipe_failed: AtomicBool,
     restart_done: Notify,
     restart_policy: Mutex<RestartPolicy>,
+    /// The structured reason the worker last failed to start, if it reported
+    /// one. Filled from its stderr log so a request made before
+    /// `worker.ready` answers with the cause instead of "worker is not
+    /// available".
+    startup_failure: std::sync::Mutex<Option<Value>>,
 }
 
 impl Supervisor {
@@ -173,6 +219,7 @@ impl Supervisor {
                 wipe_failed: AtomicBool::new(false),
                 restart_done: Notify::new(),
                 restart_policy: Mutex::new(default_restart_policy()),
+                startup_failure: std::sync::Mutex::new(None),
             }),
         }
     }
@@ -277,7 +324,7 @@ impl Supervisor {
             None => return "worker stdout unavailable".to_string(),
         };
         if let Some(stderr) = child.stderr.take() {
-            tape_stderr(stderr);
+            tape_stderr(stderr, self.inner.clone());
         }
 
         let (tx, rx) = mpsc::channel::<Vec<u8>>(64);
@@ -337,6 +384,12 @@ impl Supervisor {
             }
             Some("event") => {
                 if value.get("topic").and_then(Value::as_str) == Some("worker.ready") {
+                    // A restarted worker that now serves clears the previous
+                    // failure; otherwise a later hiccup would report a stale
+                    // schema error.
+                    if let Ok(mut slot) = self.inner.startup_failure.lock() {
+                        *slot = None;
+                    }
                     self.inner.ready.send_replace(true);
                 }
                 if let Some(app) = &self.inner.app {
@@ -380,19 +433,11 @@ impl Supervisor {
             );
         }
         if !self.wait_ready().await {
-            return error_envelope(
-                Some(&request_id),
-                "internal.unexpected",
-                "worker is not available",
-            );
+            return self.unavailable_envelope(Some(&request_id));
         }
 
         let Some(sender) = self.inner.outbound.lock().await.clone() else {
-            return error_envelope(
-                Some(&request_id),
-                "internal.unexpected",
-                "worker is not running",
-            );
+            return self.unavailable_envelope(Some(&request_id));
         };
 
         let envelope = json!({
@@ -445,6 +490,23 @@ impl Supervisor {
                     "worker request timed out",
                 )
             }
+        }
+    }
+
+    /// The envelope a caller sees when the worker is not (yet) serving.
+    ///
+    /// When the worker reported why it could not start, that cause and its
+    /// hint travel to the UI; otherwise this is the old generic answer.
+    fn unavailable_envelope(&self, request_id: Option<&str>) -> Value {
+        let failure = self
+            .inner
+            .startup_failure
+            .lock()
+            .ok()
+            .and_then(|slot| slot.clone());
+        match failure {
+            Some(failure) => startup_failure_envelope(request_id, &failure),
+            None => error_envelope(request_id, "internal.unexpected", "worker is not available"),
         }
     }
 
@@ -569,10 +631,15 @@ async fn write_loop(mut stdin: ChildStdin, mut receiver: mpsc::Receiver<Vec<u8>>
     }
 }
 
-fn tape_stderr(stderr: tokio::process::ChildStderr) {
+fn tape_stderr(stderr: tokio::process::ChildStderr, inner: Arc<SupervisorInner>) {
     tauri::async_runtime::spawn(async move {
         let mut lines = BufReader::new(stderr).lines();
         while let Ok(Some(line)) = lines.next_line().await {
+            if let Some(failure) = startup_failure_from_line(&line) {
+                if let Ok(mut slot) = inner.startup_failure.lock() {
+                    *slot = Some(failure);
+                }
+            }
             // The worker already emits JSON lines; pass them through to the
             // Rust log so the desktop log file is the single sink.
             log::info!("worker: {line}");
@@ -843,6 +910,27 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keeps_the_startup_failure_the_worker_logged() {
+        let line = r#"{"ts":"2026-11-30T00:00:00Z","level":"error","component":"worker","event":"worker.startup_failed","code":"storage.migration_required","message":"migration checksum mismatch: 0023_fit.sql","hint":"run scripts/repair_migration_checksums.py --apply"}"#;
+        let failure = startup_failure_from_line(line).expect("the line is a failure");
+        assert_eq!(failure["code"], "storage.migration_required");
+
+        let envelope = startup_failure_envelope(Some("req-1"), &failure);
+        assert_eq!(envelope["ok"], false);
+        assert_eq!(envelope["id"], "req-1");
+        assert_eq!(envelope["error"]["code"], "storage.migration_required");
+        let message = envelope["error"]["message"].as_str().unwrap();
+        assert!(message.contains("migration checksum mismatch"));
+        assert!(message.contains("repair_migration_checksums.py"));
+    }
+
+    #[test]
+    fn ignores_ordinary_worker_log_lines() {
+        assert!(startup_failure_from_line(r#"{"event":"crawl.failed"}"#).is_none());
+        assert!(startup_failure_from_line("worker: starting").is_none());
+    }
 
     #[test]
     fn finds_the_worker_sidecar_next_to_the_binary() {
