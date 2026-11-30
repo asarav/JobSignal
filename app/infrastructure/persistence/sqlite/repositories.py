@@ -9,7 +9,6 @@ from typing import Any
 
 import aiosqlite
 
-from app.application.cpu import ESSENTIAL_EXECUTOR, UI_EXECUTOR, run_cpu
 from app.domain.models.candidate import SearchProfile
 from app.domain.models.enums import TaskStatus
 from app.domain.models.identity import JobFingerprintSet
@@ -19,6 +18,7 @@ from app.domain.services.fingerprints import to_signed64
 from app.domain.services.hard_filters import apply_hard_filters
 from app.domain.services.normalizer import normalize_title
 from app.infrastructure.persistence.sqlite.job_filters import compile_hard_filters
+from app.shared.cpu import ESSENTIAL_EXECUTOR, UI_EXECUTOR, run_cpu
 
 
 def _parse_dt(value: str | None) -> datetime | None:

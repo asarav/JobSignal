@@ -23,7 +23,6 @@ from datetime import datetime
 from typing import Any, cast
 
 from app.application import suppression as suppression_glue
-from app.application.cpu import CRAWL_EXECUTOR, run_cpu
 from app.application.dedup import (
     build_fingerprint,
     record_fingerprint,
@@ -48,6 +47,7 @@ from app.domain.services.normalizer import (
     content_hash_for,
     normalize_job,
 )
+from app.shared.cpu import CRAWL_EXECUTOR, run_cpu
 
 DEFAULT_CRAWL_INTERVAL_S = 3600.0
 

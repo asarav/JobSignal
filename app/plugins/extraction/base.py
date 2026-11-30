@@ -10,11 +10,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.application.cpu import CRAWL_EXECUTOR, run_cpu
 from app.domain.models.common import Err, Ok, PortError, Result
 from app.domain.models.context import ExecutionContext
 from app.domain.models.extraction import ExtractionResult, ExtractionTarget
 from app.domain.models.job import RawJob, RawJobRef
+from app.shared.cpu import CRAWL_EXECUTOR, run_cpu
 
 
 class StrategyBase:

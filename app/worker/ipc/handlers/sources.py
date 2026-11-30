@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from app.application.commands.sources import SourcesUseCase
-from app.application.cpu import ESSENTIAL_EXECUTOR, run_cpu
 from app.application.dto import (
     EmptyParams,
     SourceAddParams,
@@ -12,6 +11,7 @@ from app.application.dto import (
     SourceSetExtractionOrderParams,
     SourceSetScheduleParams,
 )
+from app.shared.cpu import ESSENTIAL_EXECUTOR, run_cpu
 
 
 class SourcesHandlers:

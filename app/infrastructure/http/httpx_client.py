@@ -21,10 +21,10 @@ from urllib.parse import urljoin
 import httpx
 
 from app.application.config import HttpConfig
-from app.application.cpu import CRAWL_EXECUTOR, run_cpu
 from app.domain.models.common import Err, Ok, PortError, Result
 from app.domain.models.http import HttpRequest, HttpResponse
 from app.domain.services.url_guard import unsafe_url_reason
+from app.shared.cpu import CRAWL_EXECUTOR, run_cpu
 
 _REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
 

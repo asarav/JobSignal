@@ -1,4 +1,8 @@
-"""Fixed executors for application work that must not block the event loop."""
+"""Fixed executors for work that must not block the event loop.
+
+This is a dependency-free shared kernel: application, infrastructure and
+plugins may all use it without breaching the import-linter contracts.
+"""
 
 from __future__ import annotations
 

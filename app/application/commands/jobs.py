@@ -8,7 +8,6 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 from app.application.container import Container
-from app.application.cpu import UI_EXECUTOR, run_cpu
 from app.application.dto import (
     JobDetailResult,
     JobFilter,
@@ -33,6 +32,7 @@ from app.domain.services.ranking import (
     visibility,
 )
 from app.domain.services.risk import CLASS_LABELS
+from app.shared.cpu import UI_EXECUTOR, run_cpu
 
 
 class JobsUseCase:

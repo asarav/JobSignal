@@ -6,8 +6,8 @@ import asyncio
 import json
 from typing import Any, TextIO
 
-from app.application.cpu import TRANSPORT_EXECUTOR, run_cpu
 from app.domain.models.common import PortError
+from app.shared.cpu import TRANSPORT_EXECUTOR, run_cpu
 from app.worker.ipc.envelope import PROTOCOL_VERSION
 
 MAX_LINE_BYTES = 8 * 1024 * 1024

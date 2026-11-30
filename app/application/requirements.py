@@ -10,12 +10,12 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from app.application.cpu import UI_EXECUTOR, run_cpu
 from app.domain.services.job_requirements import (
     REQUIREMENTS_VERSION,
     analysis_hash_for,
     analyze_job,
 )
+from app.shared.cpu import UI_EXECUTOR, run_cpu
 
 
 def location_text(row: Mapping[str, Any]) -> str:

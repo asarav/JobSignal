@@ -6,9 +6,9 @@ import time
 from pathlib import Path
 
 from app.application.container import Container
-from app.application.cpu import ESSENTIAL_EXECUTOR, run_cpu
 from app.application.dto import HealthResult, HelloParams, HelloResult
 from app.domain.models.common import PortError
+from app.shared.cpu import ESSENTIAL_EXECUTOR, run_cpu
 
 
 class HelloUseCase:
