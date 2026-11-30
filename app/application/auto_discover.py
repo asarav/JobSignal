@@ -151,6 +151,12 @@ DEFAULT_ACTIVE_WORKING_SET = 2_000
 #: dashboard number; a five-second lag is invisible, a 59k scan per poll is not.
 STATUS_SNAPSHOT_TTL_S = 5.0
 
+#: Serve the last status result while a refresh runs.  The shell polls every
+#: two seconds while crawling; recomputing five aggregates on every poll made
+#: the p95 status latency depend on the crawler's write activity instead of on
+#: the (cached) answer the UI needs.
+STATUS_RESULT_REFRESH_S = 2.0
+
 #: Live-but-empty boards promoted out of probation per pass.  They are kept
 #: (a quiet employer hires later) but never take a normal registration slot.
 DEFAULT_EMPTY_BOARDS_PER_PASS = 5
@@ -244,6 +250,9 @@ class AutoDiscoverUseCase:
         #: Counting 59k boards is a covering-index scan (~10 ms here) and the
         #: UI polls this every two seconds while a crawl runs.
         self._snapshot_cache: tuple[float, dict[str, int], int] | None = None
+        #: Last complete status payload and the background refresh task.
+        self._status_cache: tuple[float, dict[str, Any]] | None = None
+        self._status_refresh_task: asyncio.Task[None] | None = None
 
     def refresh_config(self, config: Any) -> None:
         """Adopt freshly stored settings without rebuilding the worker."""
@@ -377,6 +386,34 @@ class AutoDiscoverUseCase:
         return result
 
     async def status(self) -> dict[str, Any]:
+        """Return the last status snapshot, refreshing it in the background."""
+        now = asyncio.get_running_loop().time()
+        cached = self._status_cache
+        if cached is not None:
+            if now - cached[0] >= STATUS_RESULT_REFRESH_S and (
+                self._status_refresh_task is None
+                or self._status_refresh_task.done()
+            ):
+                self._status_refresh_task = asyncio.create_task(
+                    self._refresh_status()
+                )
+            return dict(cached[1])
+        payload = await self._status_payload()
+        self._status_cache = (asyncio.get_running_loop().time(), payload)
+        return dict(payload)
+
+    async def _refresh_status(self) -> None:
+        """Refresh the cached status without making the caller wait for SQL."""
+        try:
+            payload = await self._status_payload()
+        except Exception as exc:  # noqa: BLE001 - stale status is better than none
+            self._container.logger.warning(
+                "discovery.status_refresh_failed", error=str(exc)
+            )
+            return
+        self._status_cache = (asyncio.get_running_loop().time(), payload)
+
+    async def _status_payload(self) -> dict[str, Any]:
         """Report the background cadence without running or spending a pass."""
         state = await self._state()
         interval_s = self._interval_seconds()
@@ -477,6 +514,7 @@ class AutoDiscoverUseCase:
             return 0
         if activated:
             self._snapshot_cache = None
+            self._status_cache = None
             self._container.logger.info(
                 "discovery.working_set_activated", activated=activated, cap=cap
             )
@@ -950,6 +988,7 @@ class AutoDiscoverUseCase:
         # A pass registers and crawls boards; the next status must not reuse
         # the totals from before it.
         self._snapshot_cache = None
+        self._status_cache = None
         return stats
 
     async def _add_source(

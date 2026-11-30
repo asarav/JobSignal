@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import AsyncIterator
+from urllib.parse import unquote
 
 from app.domain.models.common import Ok, PortError, Result
 from app.domain.models.context import ExecutionContext
@@ -57,7 +58,16 @@ class WorkdayConnector:
                 )
             )
             if not isinstance(response, Ok):
-                raise PortError(code="connector.fetch_failed", message="workday list failed")
+                # Keep the upstream code (rate limited, server error, timeout,
+                # robots refusal) instead of collapsing every cause into one
+                # generic message the user cannot act on.
+                error = response.error
+                raise PortError(
+                    code=error.code,
+                    message=f"workday list failed: {error.message}",
+                    retryable=error.retryable,
+                    details={**dict(error.details), "url": url},
+                )
             data = _json(response.value.body)
             for posting in listing_items(data, "jobPostings", ats="workday"):
                 path = posting.get("externalPath") or ""
@@ -117,16 +127,28 @@ def _board(source: SourceConfig) -> tuple[str, str, str]:
 
 
 def _board_from_url(url: str) -> tuple[str, str, str]:
-    """Parse host, tenant and site out of a Workday board URL."""
+    """Parse host, tenant and site out of a Workday board URL.
+
+    The tenant is the host's subdomain (``{tenant}.wdN.myworkdayjobs.com``);
+    the path carries the optional locale and the site.  Older code read the
+    tenant from the path, which only worked while every source also carried
+    ``ats_tenant_key``.  Some indexed URLs also end in an encoded space or
+    newline, so the site is decoded and trimmed before it reaches CxS.
+    """
     without_scheme = url.split("://", 1)[-1]
     host, _, path = without_scheme.partition("/")
+    labels = host.split(".")
+    tenant = labels[0] if labels else ""
+    if re.fullmatch(r"wd\d+", tenant):
+        tenant = ""
     segments = [segment for segment in path.split("/") if segment]
-    # The first segment is the locale (en-US), then tenant and site.
+    # The first segment is the locale (en-US), then the site.
     if segments and _LOCALE_RE.match(segments[0]):
         segments = segments[1:]
-    tenant = segments[0] if segments else ""
-    site = segments[1] if len(segments) > 1 else tenant
-    return host, tenant, site
+    site = unquote(segments[0]).strip() if segments else ""
+    if not tenant:
+        tenant = site
+    return host, tenant, site or tenant
 
 
 def _external_path(url: str) -> str:

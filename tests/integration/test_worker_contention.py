@@ -26,6 +26,7 @@ import pytest
 from app.application.auto_discover import AutoDiscoverUseCase
 from app.application.commands.sources import SourcesUseCase
 from app.application.sources import SourceRegistry
+from app.infrastructure.persistence.sqlite.connections import reserved_read
 from app.infrastructure.persistence.sqlite.migrator import migrate
 from app.infrastructure.persistence.sqlite.repositories import (
     SOURCE_COUNTS_SQL,
@@ -262,6 +263,28 @@ async def test_read_paths_never_materialise_the_whole_registry(
 
     assert status["sources"] == TOTAL_SOURCES
     assert listing.total == TOTAL_SOURCES
+
+
+@pytest.mark.asyncio
+async def test_reserved_reader_survives_a_saturated_normal_pool(scale_db: Path) -> None:
+    """Crawls may hold every normal reader; the shell still has one."""
+    factory = SqliteUnitOfWorkFactory(db_path=scale_db, clock_now=lambda: NOW)
+    held = [factory() for _ in range(4)]
+    for uow in held:
+        await uow.__aenter__()
+    try:
+
+        async def counts() -> dict[str, int]:
+            with reserved_read():
+                async with factory() as uow:
+                    return await uow.sources.counts()
+
+        result = await asyncio.wait_for(counts(), timeout=1.0)
+        assert result["total"] == TOTAL_SOURCES
+    finally:
+        for uow in held:
+            await uow.__aexit__(None, None, None)
+        await factory.aclose()
 
 
 @pytest.mark.asyncio

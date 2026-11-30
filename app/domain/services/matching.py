@@ -39,15 +39,41 @@ SKILL_STATUS_STRENGTH = {
     "not_relevant": None,
 }
 DEFAULT_WEIGHTS = {
-    # Skills carry the strongest signal, and lexical overlap no longer props up
-    # a posting whose required stack is absent.
-    "skills_resume": 0.45,
-    "experience_seniority": 0.18,
-    "responsibilities": 0.14,
-    "location_workplace": 0.10,
-    "compensation": 0.08,
-    "freshness": 0.05,
+    # Location is a gate, not a tradeable preference: an ineligible posting is
+    # removed before scoring, so it must not consume part of the fit budget.
+    "skills_resume": 0.60,
+    "experience_seniority": 0.15,
+    "responsibilities": 0.05,
+    "location_workplace": 0.0,
+    "compensation": 0.05,
+    "freshness": 0.15,
 }
+#: A posting that explicitly asks for more years than the candidate has can
+#: still be inspected, but it must never outrank a role the candidate is
+#: qualified for.  This is a ceiling on the weighted fit, not another weight.
+#: It sits just below 0.35 so an uncapped 0.35 role wins a score tie.
+BELOW_EXPERIENCE_FIT_CAP = 0.3499
+#: A posting this old is very unlikely to produce a response.  Like the
+#: experience floor, staleness is not allowed to be outvoted by a perfect skill
+#: lexical match; it can still be inspected, but only below qualified fresh
+#: roles.
+STALE_AFTER_DAYS = 180
+STALE_FIT_CAP = 0.3499
+#: A posting with no description and no extracted requirements has no skill
+#: evidence at all.  Excluding the missing 60% skills dimension renormalizes the
+#: fit over freshness/experience and lets an off-target title lead the feed, so
+#: that shape gets a ceiling until it has something to match against.
+MISSING_JOB_EVIDENCE_FIT_CAP = 0.3499
+#: A posting with text but no extracted required or preferred skills has only a
+#: lexical overlap signal.  That is weak evidence for a skills-first feed, so it
+#: cannot rank alongside postings that state the skills they need.
+MISSING_JOB_SKILLS_FIT_CAP = 0.40
+#: Location is enforced by ``location_prefs.job_in_area``.  Keeping it in the
+#: dimensions preserves the explanation, but its weight is always zero.
+GATE_DIMENSIONS = frozenset({"location_workplace"})
+WEIGHTED_DIMENSIONS = tuple(
+    dimension for dimension in DIMENSIONS if dimension not in GATE_DIMENSIONS
+)
 SENIORITY_RANK = {
     "intern": 0,
     "junior": 1,
@@ -62,7 +88,19 @@ SENIORITY_RANK = {
     "executive": 6,
 }
 _WORD_RE = re.compile(r"[a-z0-9][a-z0-9+#.]*")
-_YEARS_RE = re.compile(r"(\d{1,2})\s*\+?\s*(?:years|yrs)", re.IGNORECASE)
+_MIN_YEARS_PATTERNS = (
+    re.compile(
+        r"(?:minimum|at least|min\.?|requires?|required)\s*(?:of\s*)?"
+        r"(\d{1,2})\s*\+?\s*(?:years|yrs)",
+        re.IGNORECASE,
+    ),
+    re.compile(r"(\d{1,2})\s*\+\s*(?:years|yrs)", re.IGNORECASE),
+    re.compile(
+        r"(\d{1,2})\s*\+?\s*(?:years|yrs)\s+(?:of\s+)?"
+        r"(?:professional\s+|relevant\s+|hands-on\s+)?experience",
+        re.IGNORECASE,
+    ),
+)
 _STOPWORDS = frozenset(
     "the and for with you your our are will that this from have has can all any job role team work".split()
 )
@@ -113,20 +151,59 @@ def _dimension(
 
 
 def normalize_weights(weights: Mapping[str, object]) -> dict[str, float]:
-    """Normalize user weights over the six dimensions, falling back per key."""
+    """Normalize ranking weights; location is always removed from the budget.
+
+    Old profiles stored location as a normal weight (often a large one).  That
+    expressed relocation as a tradeoff, which is the wrong model.  A legacy
+    location weight resets the ranking weights to the new skills-first defaults;
+    new saves omit location entirely.
+    """
+    raw_location = weights.get("location_workplace")
+    if (
+        isinstance(raw_location, (int, float))
+        and not isinstance(raw_location, bool)
+        and raw_location > 0
+    ):
+        return dict(DEFAULT_WEIGHTS)
     merged = dict(DEFAULT_WEIGHTS)
     for dimension in DIMENSIONS:
         raw = weights.get(dimension)
         if isinstance(raw, (int, float)) and not isinstance(raw, bool) and raw >= 0:
             merged[dimension] = float(raw)
+    for dimension in GATE_DIMENSIONS:
+        merged[dimension] = 0.0
     total = sum(merged.values())
     if total <= 0:
         return dict(DEFAULT_WEIGHTS)
-    # Round once so a value read back from JSON compares equal to the value
-    # returned by the update that wrote it.
+    # Normalization must be idempotent: results are read back from JSON and
+    # normalized again on every matching run.  Rounding each share can put the
+    # sum a few ulps off 1, and re-dividing by that sum would change the value
+    # a second time.  Treat a sum already within tolerance as normalized.
+    if abs(total - 1.0) <= 1e-9:
+        return {dimension: round(merged[dimension], 12) for dimension in DIMENSIONS}
     return {
         dimension: round(merged[dimension] / total, 12) for dimension in DIMENSIONS
     }
+
+
+def stated_min_years(description: object) -> int | None:
+    """The strongest explicit minimum-years requirement in a posting.
+
+    Only phrases that signal a requirement count; a bare "5 years" in a
+    company blurb is not enough to gate an otherwise relevant role.
+    """
+    if not isinstance(description, str) or not description:
+        return None
+    found: list[int] = []
+    for pattern in _MIN_YEARS_PATTERNS:
+        for match in pattern.finditer(description):
+            try:
+                value = int(match.group(1))
+            except (TypeError, ValueError):
+                continue
+            if 0 < value <= 40:
+                found.append(value)
+    return max(found) if found else None
 
 
 def skill_strength(profile: Any, skill: object) -> float:
@@ -207,7 +284,7 @@ class SkillsResumeStrategy(MatchingStrategy):
                 available=False,
                 summary="no skills or text to compare",
                 reasons=[Reason(code="skills.unavailable", message="no skill or text data")],
-                weight=0.45,
+                weight=0.60,
             )
         missing = [
             skill
@@ -244,13 +321,13 @@ class SkillsResumeStrategy(MatchingStrategy):
             available=True,
             summary="required and preferred skills coverage",
             reasons=reasons,
-            weight=0.45,
+            weight=0.60,
         )
 
 
 class ExperienceSeniorityStrategy(MatchingStrategy):
     id = "match.experience_seniority"
-    version = "1.1.0"
+    version = "1.2.0"
     dimension = "experience_seniority"
 
     def score(  # type: ignore[override]
@@ -283,18 +360,28 @@ class ExperienceSeniorityStrategy(MatchingStrategy):
                 )
             )
 
-        stated = _YEARS_RE.search(str(job.get("description_text") or ""))
-        if isinstance(years, (int, float)) and stated:
-            minimum = int(stated.group(1))
-            if minimum > 0:
-                years_fit = 1.0 if years >= minimum else max(0.0, years / minimum) ** 1.5
-                parts.append((years_fit, 0.3))
+        minimum = stated_min_years(job.get("description_text"))
+        if isinstance(years, (int, float)) and minimum:
+            if years < minimum:
+                years_fit = max(0.0, years / minimum) ** 1.5
+                reasons.append(
+                    Reason(
+                        code="experience.below_minimum",
+                        message=(
+                            f"{years:g} years against {minimum}+ requested; "
+                            f"fit capped at {BELOW_EXPERIENCE_FIT_CAP:.0%}"
+                        ),
+                    )
+                )
+            else:
+                years_fit = 1.0
                 reasons.append(
                     Reason(
                         code="experience.years",
                         message=f"{years:g} years against {minimum}+ requested",
                     )
                 )
+            parts.append((years_fit, 0.3))
 
         candidate_titles = {str(title) for title in _as_list(getattr(profile, "titles", []))}
         title_fit = _overlap(_tokens(job.get("title")), set().union(
@@ -313,7 +400,7 @@ class ExperienceSeniorityStrategy(MatchingStrategy):
                 available=False,
                 summary="no experience data",
                 reasons=[Reason(code="experience.unavailable", message="no stated experience")],
-                weight=0.18,
+                weight=0.15,
             )
         score = sum(value * weight for value, weight in parts) / sum(
             weight for _value, weight in parts
@@ -324,7 +411,7 @@ class ExperienceSeniorityStrategy(MatchingStrategy):
             available=True,
             summary="seniority, years and title fit",
             reasons=reasons,
-            weight=0.18,
+            weight=0.15,
         )
 
 
@@ -346,7 +433,7 @@ class ResponsibilitiesStrategy(MatchingStrategy):
                 available=False,
                 summary="no responsibilities text",
                 reasons=[Reason(code="responsibilities.unavailable", message="missing text")],
-                weight=0.14,
+                weight=0.05,
             )
         score = _overlap(job_tokens, resume_tokens)
         return _dimension(
@@ -360,7 +447,7 @@ class ResponsibilitiesStrategy(MatchingStrategy):
                     message=f"{score:.0%} of job terms appear in the resume",
                 )
             ],
-            weight=0.14,
+            weight=0.05,
         )
 
 
@@ -387,7 +474,7 @@ class LocationWorkplaceStrategy(MatchingStrategy):
                 available=False,
                 summary="no location data",
                 reasons=[Reason(code="location.unavailable", message="job location unknown")],
-                weight=0.10,
+                weight=0.0,
             )
 
         reasons: list[Reason] = []
@@ -445,7 +532,7 @@ class LocationWorkplaceStrategy(MatchingStrategy):
             available=True,
             summary="workplace and location preferences",
             reasons=reasons,
-            weight=0.10,
+            weight=0.0,
         )
 
 
@@ -465,7 +552,7 @@ class CompensationStrategy(MatchingStrategy):
                 available=False,
                 summary="no salary data",
                 reasons=[Reason(code="compensation.unavailable", message="salary not listed")],
-                weight=0.08,
+                weight=0.05,
             )
         low = low if low is not None else high
         high = high if high is not None else low
@@ -480,7 +567,7 @@ class CompensationStrategy(MatchingStrategy):
                 available=True,
                 summary="salary listed, no target",
                 reasons=[Reason(code="compensation.no_target", message="no salary target set")],
-                weight=0.08,
+                weight=0.05,
             )
         target = target if target is not None else minimum
         minimum = minimum if minimum is not None else target
@@ -503,13 +590,13 @@ class CompensationStrategy(MatchingStrategy):
                     message=f"posted {low:g}–{high:g}; target {target:g}",
                 )
             ],
-            weight=0.08,
+            weight=0.05,
         )
 
 
 class FreshnessStrategy(MatchingStrategy):
     id = "match.freshness"
-    version = "1.1.0"
+    version = "1.2.0"
     dimension = "freshness"
 
     def score(  # type: ignore[override]
@@ -524,26 +611,37 @@ class FreshnessStrategy(MatchingStrategy):
                 available=False,
                 summary="no posting date",
                 reasons=[Reason(code="freshness.unavailable", message="posting date unknown")],
-                weight=0.05,
+                weight=0.15,
             )
         now = ctx.now or datetime.now(UTC)
         age_days = max(0.0, (now - when).total_seconds() / 86400)
         score = math.exp(-math.log(2) * age_days / 14)
+        reasons = [
+            Reason(code="freshness.age", message=f"posted {age_days:.0f} day(s) ago")
+        ]
+        if age_days > STALE_AFTER_DAYS:
+            reasons.append(
+                Reason(
+                    code="freshness.stale",
+                    message=(
+                        f"posted {age_days:.0f} day(s) ago; "
+                        f"fit capped at {STALE_FIT_CAP:.0%}"
+                    ),
+                )
+            )
         return _dimension(
             self,
             score=score,
             available=True,
             summary="posting age",
-            reasons=[
-                Reason(code="freshness.age", message=f"posted {age_days:.0f} day(s) ago")
-            ],
-            weight=0.05,
+            reasons=reasons,
+            weight=0.15,
         )
 
 
 class WeightedScoringModel(ScoringModel):
     id = "fit.weighted_v1"
-    version = "1.2.0"
+    version = "1.6.0"
 
     def evaluate(  # type: ignore[override]
         self,
@@ -567,6 +665,46 @@ class WeightedScoringModel(ScoringModel):
                 numerator += weight * dimension.score
                 denominator += weight
         fit = numerator / denominator if denominator > 0 else 0.0
+        below_experience = any(
+            dimension.dimension == "experience_seniority"
+            and dimension.explanation is not None
+            and any(
+                reason.code == "experience.below_minimum"
+                for reason in dimension.explanation.reasons
+            )
+            for dimension in dim_scores
+        )
+        stale = any(
+            dimension.dimension == "freshness"
+            and dimension.explanation is not None
+            and any(
+                reason.code == "freshness.stale"
+                for reason in dimension.explanation.reasons
+            )
+            for dimension in dim_scores
+        )
+        job_has_skills = bool(
+            _as_list(job.get("required_skills")) or _as_list(job.get("preferred_skills"))
+        )
+        job_has_text = bool(str(job.get("description_text") or "").strip())
+        candidate_has_evidence = bool(
+            getattr(profile, "skills", None) or getattr(profile, "resume_text", "")
+        )
+        missing_job_evidence = (
+            candidate_has_evidence and not job_has_skills and not job_has_text
+        )
+        missing_job_skills = candidate_has_evidence and not job_has_skills
+        if below_experience or stale or missing_job_evidence:
+            fit = min(
+                fit,
+                max(
+                    BELOW_EXPERIENCE_FIT_CAP,
+                    STALE_FIT_CAP,
+                    MISSING_JOB_EVIDENCE_FIT_CAP,
+                ),
+            )
+        elif missing_job_skills:
+            fit = min(fit, MISSING_JOB_SKILLS_FIT_CAP)
         coverage = denominator / sum(weights.values()) if weights else 0.0
         return MatchScore(
             model_id=self.id,

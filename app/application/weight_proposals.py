@@ -19,6 +19,7 @@ from app.domain.models.fit_weight import FitWeightVersionRecord
 from app.domain.services.matching import (
     DEFAULT_WEIGHTS,
     DIMENSIONS,
+    WEIGHTED_DIMENSIONS,
     normalize_weights,
 )
 
@@ -72,8 +73,12 @@ class WeightProposalService:
                 str(row.get("dimension"))
             ] = float(score)
 
-        responded: dict[str, list[float]] = {dimension: [] for dimension in DIMENSIONS}
-        other: dict[str, list[float]] = {dimension: [] for dimension in DIMENSIONS}
+        responded: dict[str, list[float]] = {
+            dimension: [] for dimension in WEIGHTED_DIMENSIONS
+        }
+        other: dict[str, list[float]] = {
+            dimension: [] for dimension in WEIGHTED_DIMENSIONS
+        }
         counted = responded_total = 0
         for application in applications:
             if application.applied_at is None:
@@ -99,7 +104,7 @@ class WeightProposalService:
 
         other_total = counted - responded_total
         rows: list[dict[str, Any]] = []
-        for dimension in DIMENSIONS:
+        for dimension in WEIGHTED_DIMENSIONS:
             mean_responded = _mean(responded[dimension])
             mean_other = _mean(other[dimension])
             gap = (
@@ -156,7 +161,7 @@ class WeightProposalService:
                         "to": round(weights[dimension], 4),
                         "delta": round(weights[dimension] - current[dimension], 4),
                     }
-                    for dimension in DIMENSIONS
+                    for dimension in WEIGHTED_DIMENSIONS
                     if abs(weights[dimension] - current[dimension]) > 1e-9
                 ],
                 "requires_confirmation": True,
@@ -275,7 +280,7 @@ def _tilt(weights: dict[str, float], dimension: str) -> dict[str, float]:
     """Move ``STEP`` of weight toward one dimension and spread the rest."""
     adjusted = dict(weights)
     adjusted[dimension] = min(0.6, adjusted.get(dimension, 0.0) + STEP)
-    others = [key for key in DIMENSIONS if key != dimension]
+    others = [key for key in WEIGHTED_DIMENSIONS if key != dimension]
     total_others = sum(adjusted[key] for key in others)
     if total_others > 0:
         for key in others:

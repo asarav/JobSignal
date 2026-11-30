@@ -203,6 +203,7 @@ class JobRepository(Protocol):
         limit: int = 50,
         offset: int = 0,
         exclude_job_ids: Sequence[str] | None = None,
+        order_by_posted: bool = False,
     ) -> tuple[Sequence[Mapping[str, object]], int]:
         """Return one filtered page plus the total number of matches."""
         ...

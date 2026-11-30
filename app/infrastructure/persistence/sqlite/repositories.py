@@ -9,6 +9,7 @@ from typing import Any
 
 import aiosqlite
 
+from app.application.cpu import ESSENTIAL_EXECUTOR, UI_EXECUTOR, run_cpu
 from app.domain.models.candidate import SearchProfile
 from app.domain.models.enums import TaskStatus
 from app.domain.models.identity import JobFingerprintSet
@@ -625,6 +626,7 @@ class SqliteJobRepository:
         limit=50,
         offset=0,
         exclude_job_ids=None,
+        order_by_posted=False,
     ):
         """Return ``(page, total)`` for hard filters, counted by SQLite.
 
@@ -641,6 +643,7 @@ class SqliteJobRepository:
                 limit=limit,
                 offset=offset,
                 exclude_job_ids=exclude_job_ids,
+                order_by_posted=order_by_posted,
             )
 
         conditions, params = compiled
@@ -665,7 +668,11 @@ class SqliteJobRepository:
             order = "ORDER BY rank, jobs.rowid"
         else:
             from_sql = "FROM jobs"
-            order = "ORDER BY jobs.last_seen_at DESC, jobs.id"
+            order = (
+                "ORDER BY COALESCE(jobs.posted_at, jobs.first_seen_at) DESC, jobs.id"
+                if order_by_posted
+                else "ORDER BY jobs.last_seen_at DESC, jobs.id"
+            )
 
         where = (" WHERE " + " AND ".join(conditions)) if conditions else ""
         self._conn.row_factory = aiosqlite.Row
@@ -678,7 +685,12 @@ class SqliteJobRepository:
             f"SELECT jobs.* {from_sql}{where} {order} LIMIT ? OFFSET ?",
             (*params, limit, offset),
         )
-        return [self._row(r) for r in await page_cur.fetchall()], total
+        # Decoding 2,000 job rows (each with several JSON columns) is CPU work;
+        # doing it inline held the IPC reader while the shell polled status.
+        raw_rows = await page_cur.fetchall()
+        return await run_cpu(
+            UI_EXECUTOR, lambda: [self._row(r) for r in raw_rows]
+        ), total
 
     async def _filtered_scan(
         self,
@@ -690,6 +702,7 @@ class SqliteJobRepository:
         limit=50,
         offset=0,
         exclude_job_ids=None,
+        order_by_posted=False,
     ):
         """Exhaustive, bounded-memory fallback for Python-only filters."""
         page = []
@@ -724,6 +737,13 @@ class SqliteJobRepository:
             if len(batch) < 500:
                 break
             scan_offset += len(batch)
+        if order_by_posted:
+            page.sort(
+                key=lambda row: str(
+                    row.get("posted_at") or row.get("first_seen_at") or ""
+                ),
+                reverse=True,
+            )
         return page, total
 
     def _row(self, row: aiosqlite.Row) -> dict[str, object]:
@@ -1195,21 +1215,27 @@ class SqliteSourceRepository:
         """
         self._conn.row_factory = aiosqlite.Row
         cur = await self._conn.execute(SOURCE_PAGE_SQL, (int(limit),))
-        rows = [
-            SourceConfig(
-                id=row["id"],
-                url=row["url"],
-                kind=row["kind"],
-                company_id=row["company_id"],
-                connector_id=row["connector_id"],
-                enabled=bool(row["enabled"]),
-                extraction_order=tuple(json.loads(row["extraction_order"] or "[]")),
-                schedule=json.loads(row["schedule_json"] or "{}"),
-                catalog=bool(row["catalog"]),
-                discovered=bool(row["discovered"]),
-            )
-            for row in await cur.fetchall()
-        ]
+        raw_rows = await cur.fetchall()
+        rows = await run_cpu(
+            ESSENTIAL_EXECUTOR,
+            lambda: [
+                SourceConfig(
+                    id=row["id"],
+                    url=row["url"],
+                    kind=row["kind"],
+                    company_id=row["company_id"],
+                    connector_id=row["connector_id"],
+                    enabled=bool(row["enabled"]),
+                    extraction_order=tuple(
+                        json.loads(row["extraction_order"] or "[]")
+                    ),
+                    schedule=json.loads(row["schedule_json"] or "{}"),
+                    catalog=bool(row["catalog"]),
+                    discovered=bool(row["discovered"]),
+                )
+                for row in raw_rows
+            ]
+        )
         total = await self._conn.execute(SOURCE_PAGE_COUNT_SQL)
         count_row = await total.fetchone()
         await total.close()

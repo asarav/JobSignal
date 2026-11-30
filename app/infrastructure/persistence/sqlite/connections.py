@@ -21,6 +21,9 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any
 
 import aiosqlite
@@ -35,6 +38,21 @@ DEFAULT_READERS = 4
 #: while missing it produces exactly the ``database is locked`` this module
 #: exists to remove.
 _READ_PREFIXES = ("select", "pragma", "explain", "values")
+
+#: Set while an essential UI read is being served.  It selects the reserved
+#: reader lease, so a shell request cannot queue behind eight crawl units of
+#: work that have taken every normal reader.
+_RESERVED_READ: ContextVar[bool] = ContextVar("sqlite_reserved_read", default=False)
+
+
+@contextmanager
+def reserved_read() -> Iterator[None]:
+    """Serve the enclosed unit(s) of work from the reserved reader lease."""
+    token = _RESERVED_READ.set(True)
+    try:
+        yield
+    finally:
+        _RESERVED_READ.reset(token)
 
 #: Pools alive in this process, so their connections can be closed before the
 #: event loop that owns them goes away.  Strong on purpose: a pool that is
@@ -62,14 +80,18 @@ class SqliteConnections:
         *,
         readers: int = DEFAULT_READERS,
         logger: Any = None,
+        reserved_readers: int = 1,
     ) -> None:
         self._db_path = db_path
         self._pool_size = max(1, int(readers)) + 1
+        self._reserved_capacity = max(1, min(int(reserved_readers), self._pool_size - 1))
         self._logger = logger
         self._slots: asyncio.Semaphore | None = None
+        self._reserved_slots: asyncio.Semaphore | None = None
         self._write_lock: asyncio.Lock | None = None
         self._idle: list[aiosqlite.Connection] = []
         self._all: list[aiosqlite.Connection] = []
+        self._reserved_leases: set[int] = set()
         self._write_owner: asyncio.Task[Any] | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
         self._closed = False
@@ -80,6 +102,7 @@ class SqliteConnections:
             "write_wait_ms_total": 0.0,
             "write_wait_ms_max": 0.0,
             "leases": 0,
+            "reserved_leases": 0,
         }
 
     # ------------------------------------------------------------------ lifecycle
@@ -91,7 +114,13 @@ class SqliteConnections:
         loop = asyncio.get_running_loop()
         if self._loop is loop:
             if self._slots is None:
-                self._slots = asyncio.Semaphore(self._pool_size)
+                # One connection is kept out of the normal lease pool for the
+                # essential UI path; it is still one of the four readers, not
+                # an extra connection beyond the spec's pool.
+                self._slots = asyncio.Semaphore(
+                    self._pool_size - self._reserved_capacity
+                )
+                self._reserved_slots = asyncio.Semaphore(self._reserved_capacity)
                 self._write_lock = asyncio.Lock()
             return
         # A new loop (tests create one per case) cannot reuse pooled
@@ -100,21 +129,25 @@ class SqliteConnections:
         # alive to report back into a loop that has already closed.
         if self._loop is not None:
             await self._close_connections()
-        self._slots = asyncio.Semaphore(self._pool_size)
+        self._slots = asyncio.Semaphore(self._pool_size - self._reserved_capacity)
+        self._reserved_slots = asyncio.Semaphore(self._reserved_capacity)
         self._write_lock = asyncio.Lock()
         self._write_owner = None
+        self._reserved_leases.clear()
         self._loop = loop
         self._closed = False
 
-    async def acquire(self) -> aiosqlite.Connection:
+    async def acquire(self, *, reserved: bool | None = None) -> aiosqlite.Connection:
         await self._ensure_loop()
         # Reusing a pool after a shutdown close is legitimate (a module-scoped
         # factory in tests); it reopens connections, so it must be visible to
         # the next shutdown again.
         self._closed = False
         _LIVE_POOLS.add(self)
-        assert self._slots is not None
-        await self._slots.acquire()
+        use_reserved = _RESERVED_READ.get() if reserved is None else reserved
+        slot = self._reserved_slots if use_reserved else self._slots
+        assert slot is not None
+        await slot.acquire()
         reused: aiosqlite.Connection | None = None
         opened: aiosqlite.Connection | None = None
         try:
@@ -122,6 +155,9 @@ class SqliteConnections:
                 reused = self._idle.pop()
                 if reused.in_transaction:
                     await reused.rollback()
+                if use_reserved:
+                    self._reserved_leases.add(id(reused))
+                    self.stats["reserved_leases"] += 1
                 self.stats["leases"] += 1
                 return reused
             opened = await aiosqlite.connect(self._db_path)
@@ -133,7 +169,7 @@ class SqliteConnections:
             # process.  And a half-opened connection is not in ``_all``, so
             # nothing would ever close it — its aiosqlite worker thread is not
             # a daemon, which keeps the worker alive after ``main()`` returns.
-            self._slots.release()
+            slot.release()
             if reused is not None:
                 self._idle.append(reused)
             if opened is not None:
@@ -142,6 +178,9 @@ class SqliteConnections:
             raise
         assert opened is not None
         self._all.append(opened)
+        if use_reserved:
+            self._reserved_leases.add(id(opened))
+            self.stats["reserved_leases"] += 1
         self.stats["leases"] += 1
         return opened
 
@@ -163,6 +202,8 @@ class SqliteConnections:
         self, conn: aiosqlite.Connection, *, drain: bool = False
     ) -> None:
         """Return a connection; always drop the write lock this session held."""
+        reserved = id(conn) in self._reserved_leases
+        self._reserved_leases.discard(id(conn))
         try:
             if drain:
                 await self._drain(conn)
@@ -188,12 +229,14 @@ class SqliteConnections:
             ):
                 self._write_owner = None
                 self._write_lock.release()
-            assert self._slots is not None
-            self._slots.release()
+            slot = self._reserved_slots if reserved else self._slots
+            assert slot is not None
+            slot.release()
 
     async def _close_connections(self) -> None:
         """Close every pooled connection.  Callers still hold a live loop."""
         connections, self._idle, self._all = self._all, [], []
+        self._reserved_leases.clear()
         for conn in connections:
             try:
                 await conn.close()
@@ -348,5 +391,6 @@ __all__ = [
     "SqliteConnections",
     "SqliteSession",
     "close_all_pools",
+    "reserved_read",
     "statement_is_write",
 ]

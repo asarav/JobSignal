@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ResumeRoute } from "./ResumeRoute";
@@ -91,6 +91,40 @@ describe("ResumeRoute matching run feedback", () => {
     ).toBeTruthy();
     expect(screen.getByText(/Find new jobs everywhere/)).toBeTruthy();
     expect(screen.queryByText(/Scored 0 of 0 jobs/)).toBeNull();
+  });
+});
+
+describe("ResumeRoute scoring weights", () => {
+  it("shows five tradeable dimensions with skills dominant and no location slider", async () => {
+    mocks.getMatchingResults.mockResolvedValue({
+      weights: {
+        skills_resume: 0.6,
+        experience_seniority: 0.15,
+        responsibilities: 0.05,
+        location_workplace: 0,
+        compensation: 0.05,
+        freshness: 0.15,
+      },
+      results: [],
+    });
+
+    render(
+      <MemoryRouter>
+        <ResumeRoute />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Preferences" }));
+
+    const heading = await screen.findByRole("heading", { name: "Scoring weights" });
+    const section = heading.closest("section");
+    expect(section).not.toBeNull();
+    const weights = within(section as HTMLElement);
+    expect(weights.getAllByRole("spinbutton")).toHaveLength(5);
+    expect(weights.getByText("Skills")).toBeTruthy();
+    expect(weights.getByText("60%")).toBeTruthy();
+    expect(weights.getByText("Freshness")).toBeTruthy();
+    expect(weights.queryByText("Location (hard filter)")).toBeNull();
+    expect(weights.queryByText("50%", { exact: false })).toBeNull();
   });
 });
 

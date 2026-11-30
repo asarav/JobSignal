@@ -104,7 +104,10 @@ async def test_a_cancelled_lease_returns_its_slot_and_closes_its_connection(
     assert await _wait_for_workers_to_stop(before) == []
 
     async def lease_everything() -> list[object]:
-        return [await pool.acquire() for _ in range(pool._pool_size)]
+        # One reserved slot plus the normal capacity make up the pool.
+        return [await pool.acquire(reserved=True)] + [
+            await pool.acquire() for _ in range(pool._pool_size - 1)
+        ]
 
     # Every slot is still available, so no lease was lost.
     leased = await asyncio.wait_for(lease_everything(), 10)

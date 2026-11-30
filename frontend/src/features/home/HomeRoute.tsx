@@ -114,17 +114,20 @@ export function HomeRoute() {
     // Independent requests: a slow or failed one must never blank the page or
     // erase what is already on screen.  Counts come from the discovery status
     // (one indexed aggregate), not from listing every source.
-    const [ranked, applied, saved, resume, discovery, crawlRuns] = await Promise.allSettled([
-      workerClient.rankedJobs({
-        limit: 3,
-        include_hidden: false,
-        //: Ranking against stored scores only.  Refreshing the home screen must
-        //: never start a matching run (that is what made every crawl event a
-        //: matching pass, and why the profile form looked empty for a minute).
-        ensure_fit: false,
-        window: 500,
-        seen_since: lastVisitCutoff(Date.now(), lastVisit),
-      }),
+    // Start the ranked window immediately, but do not make the rest of the
+    // home screen wait for it.  It is the expensive request; a crawl-period
+    // refresh used to leave "Waiting for sources" on screen until it finished.
+    const rankedPromise = workerClient.rankedJobs({
+      limit: 3,
+      include_hidden: false,
+      //: Ranking against stored scores only.  Refreshing the home screen must
+      //: never start a matching run (that is what made every crawl event a
+      //: matching pass, and why the profile form looked empty for a minute).
+      ensure_fit: false,
+      window: 2000,
+      seen_since: lastVisitCutoff(Date.now(), lastVisit),
+    });
+    const [applied, saved, resume, discovery, crawlRuns] = await Promise.allSettled([
       workerClient.listApplications({ limit: 1 }),
       workerClient.listSavedJobs({ view: "ready", limit: 1 }),
       workerClient.listResumeVersions(),
@@ -132,16 +135,6 @@ export function HomeRoute() {
       workerClient.listCrawlRuns({ limit: 1 }),
     ]);
     const failed: string[] = [];
-    if (ranked.status === "fulfilled") {
-      setJobs(ranked.value.jobs ?? []);
-      setTotalMatches(ranked.value.total ?? ranked.value.jobs?.length ?? 0);
-      setNewSinceCount(ranked.value.new_since ?? 0);
-      setNeedsAttentionCount(ranked.value.needs_attention ?? 0);
-      setHiddenCount(ranked.value.hidden_by_policy ?? 0);
-      setRankWindow(ranked.value.window ?? null);
-    } else {
-      failed.push("matches");
-    }
     if (applied.status === "fulfilled") {
       setSummary(applied.value.summary ?? EMPTY_SUMMARY);
     } else {
@@ -173,7 +166,23 @@ export function HomeRoute() {
         ? `Could not refresh ${failed.join(", ")}. Showing what we already have.`
         : null,
     );
+    // The shell is usable from the fast counts above; the ranked window can
+    // fill in whenever it returns.
     setLoaded(true);
+    const [ranked] = await Promise.allSettled([rankedPromise]);
+    if (ranked.status === "fulfilled") {
+      setJobs(ranked.value.jobs ?? []);
+      setTotalMatches(ranked.value.total ?? ranked.value.jobs?.length ?? 0);
+      setNewSinceCount(ranked.value.new_since ?? 0);
+      setNeedsAttentionCount(ranked.value.needs_attention ?? 0);
+      setHiddenCount(ranked.value.hidden_by_policy ?? 0);
+      setRankWindow(ranked.value.window ?? null);
+    } else {
+      failed.push("matches");
+      setError(
+        `Could not refresh ${failed.join(", ")}. Showing what we already have.`,
+      );
+    }
   }, [lastVisit]);
 
   useEffect(() => {

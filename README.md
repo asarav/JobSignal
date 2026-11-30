@@ -361,9 +361,10 @@ rank_score = fit × (1 − 0.5 · risk · min(1, confidence / 0.5))
 only. `hide_high_risk` hides only when risk is high *and* confidence is at least
 0.5. `require_evidence` shows only postings assessed as likely active. Hidden
 rows stay reachable with the "Show hidden" toggle, and every row can explain its
-order. Ranking runs over a bounded window of the most recent matches (500 by
-default, reported in the response) so a large database stays responsive; the
-window is stated in the UI.
+order. Ranking runs over a bounded window of the most recent matches (2,000 by
+posting date; a crawl that re-sees a board does not push a fresh match out),
+reported in the response, so a large database stays responsive; the window is
+stated in the UI.
 
 The Discover screen is now the ranked shortlist with policy and sort controls,
 fill-in-your-profiles filters, per-row explanations and save toggles. It pages

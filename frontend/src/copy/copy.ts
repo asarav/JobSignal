@@ -204,11 +204,11 @@ export const Copy = {
     skillStatus:
       "Tell the matcher what you actually know. “Not relevant” removes a skill from scoring; “Have experience” counts it even when the parser missed it.",
     preferences:
-      "Used by the location and compensation parts of the fit score. Lists are comma-separated.",
+      "Your area is a hard filter, not a tradeable score. Salary preferences still feed the fit score. Lists are comma-separated.",
     weights:
-      "How much each dimension contributes to the fit score. Saving normalizes the weights to 100% and recomputes matches.",
+      "How the remaining dimensions rank jobs that already passed the location and required-skill gates and the experience/staleness caps. Saving normalizes the weights to 100% and recomputes matches.",
     fitScore:
-      "A weighted average of the dimensions that have data. It is a ranking heuristic, not a probability of getting an interview.",
+      "A weighted average of the dimensions that have data. A role that requires more years than you have, was posted more than 180 days ago, or has no description or extracted skills is capped at 35–40%, so a strong fresh qualified match ranks above it. This is a ranking heuristic, not a probability of getting an interview.",
     coverage:
       "Share of the fit-score dimensions that had enough data. Below 60% the score is less reliable.",
     limitedData: "Too many scoring dimensions are missing for this score to be reliable.",

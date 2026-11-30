@@ -42,7 +42,7 @@ function ranked(overrides: Record<string, unknown> = {}) {
       { job_id: "job_4", title: "Fourth role", fit_score: 0.5 },
     ],
     total: 120,
-    window: 500,
+            window: 2000,
     window_truncated: false,
     hidden_by_policy: 7,
     needs_attention: 37,
@@ -126,7 +126,7 @@ describe("HomeRoute", () => {
       await screen.findByRole("link", { name: /37 postings need verification/ }),
     ).toBeTruthy();
     expect(screen.getByText(/64 new since your last visit/)).toBeTruthy();
-    expect(screen.getByText(/across the 500 most recent postings/)).toBeTruthy();
+    expect(screen.getByText(/across the 2000 most recent postings/)).toBeTruthy();
     expect(screen.getByText("Data Engineer")).toBeTruthy();
     expect(screen.queryByText("Fourth role")).not.toBeInTheDocument();
 

@@ -612,6 +612,7 @@ class InMemoryJobRepository:
         limit=50,
         offset=0,
         exclude_job_ids=None,
+        order_by_posted=False,
     ):
         from app.domain.services.hard_filters import apply_hard_filters
 
@@ -625,6 +626,13 @@ class InMemoryJobRepository:
             q = query.lower()
             items = [j for j in items if q in str(j.get("title", "")).lower()]
         matches = apply_hard_filters(items, filters)
+        if order_by_posted:
+            matches.sort(
+                key=lambda row: str(
+                    row.get("posted_at") or row.get("first_seen_at") or ""
+                ),
+                reverse=True,
+            )
         return matches[offset : offset + limit], len(matches)
 
     async def count(self, *, exclude_job_ids=None, first_seen_after=None) -> int:

@@ -1,9 +1,9 @@
 """Candidate area rules for ranked job lists.
 
-The fit score lowers a posting outside the candidate's stated locations, but a
-score alone still leaves that row in the shortlist.  A candidate who is not open
-to relocation should also stop seeing known out-of-area roles by default.
-Missing location data is treated as unknown, never as a mismatch.
+Location is a hard visibility rule, not a fit dimension.  A candidate who is not
+open to relocation should stop seeing known out-of-area roles by default; a
+score must not make an ineligible posting reappear.  Missing location data is
+treated as unknown, never as a mismatch.
 """
 
 from __future__ import annotations
@@ -121,8 +121,16 @@ def job_in_area(
         raw_scope = requirements.get("location_scope")
         if isinstance(raw_scope, Mapping):
             scope = raw_scope
-    if scope is None:
-        scope = parse_location_scope(location_text, None, workplace_type=workplace)
+    # The structured location is authoritative when it names a country or
+    # region.  An analyzer can misread a generic "remote" phrase in the body as
+    # "global"; trusting that over "Estonia" lets a foreign-only role through.
+    parsed_scope = parse_location_scope(
+        location_text, None, workplace_type=workplace
+    )
+    if parsed_scope.get("remote_scope") not in (None, "unknown"):
+        scope = parsed_scope
+    elif scope is None:
+        scope = parsed_scope
     if workplace == "remote":
         # A remote role still has an eligible country or region.  A known
         # foreign restriction is a conflict; unknown remains unknown.

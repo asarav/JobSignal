@@ -5,6 +5,12 @@ rate limits (``PolicyHttpClient`` adds those). What it does own is the wire:
 one request at a time, a size cap, and redirects followed by hand so every hop
 is re-checked against :mod:`app.domain.services.url_guard` before it is
 requested (§16, §19.5.8).
+
+The synchronous client runs in the crawl CPU pool.  A TLS read can block on
+Windows for hundreds of milliseconds; doing that on the worker's event loop
+delayed health/status/profile reads even though none of them touched the
+network.  Keeping the request off the loop is what makes the shell independent
+of crawl I/O.
 """
 
 from __future__ import annotations
@@ -15,6 +21,7 @@ from urllib.parse import urljoin
 import httpx
 
 from app.application.config import HttpConfig
+from app.application.cpu import CRAWL_EXECUTOR, run_cpu
 from app.domain.models.common import Err, Ok, PortError, Result
 from app.domain.models.http import HttpRequest, HttpResponse
 from app.domain.services.url_guard import unsafe_url_reason
@@ -26,7 +33,7 @@ class HttpxClient:
     def __init__(
         self,
         config: HttpConfig,
-        transport: httpx.AsyncBaseTransport | None = None,
+        transport: httpx.BaseTransport | None = None,
         allow_private_hosts: bool = False,
     ) -> None:
         self._config = config
@@ -49,12 +56,14 @@ class HttpxClient:
         max_bytes = min(req.max_bytes, self._config.max_bytes)
         headers = {"User-Agent": self._config.user_agent, **dict(req.headers)}
         try:
-            async with httpx.AsyncClient(
-                timeout=timeout,
-                follow_redirects=False,
-                transport=self._transport,
-            ) as client:
-                followed = await self._follow(client, req, headers)
+            return await run_cpu(
+                CRAWL_EXECUTOR,
+                self._send_blocking,
+                req,
+                timeout,
+                max_bytes,
+                headers,
+            )
         except httpx.TimeoutException as exc:
             return Err(
                 PortError(code="http.timeout", message=str(exc), retryable=True)
@@ -63,6 +72,21 @@ class HttpxClient:
             return Err(
                 PortError(code="network.offline", message=str(exc), retryable=True)
             )
+
+    def _send_blocking(
+        self,
+        req: HttpRequest,
+        timeout: float,
+        max_bytes: int,
+        headers: dict[str, str],
+    ) -> Result[HttpResponse, PortError]:
+        """The synchronous wire path; called on ``CRAWL_EXECUTOR``."""
+        with httpx.Client(
+            timeout=timeout,
+            follow_redirects=False,
+            transport=self._transport,
+        ) as client:
+            followed = self._follow(client, req, headers)
         if isinstance(followed, Err):
             return followed
         response = followed.value
@@ -85,9 +109,9 @@ class HttpxClient:
             )
         )
 
-    async def _follow(
+    def _follow(
         self,
-        client: httpx.AsyncClient,
+        client: httpx.Client,
         req: HttpRequest,
         headers: dict[str, str],
     ) -> Result[httpx.Response, PortError]:
@@ -96,7 +120,7 @@ class HttpxClient:
         method = req.method
         limit = int(self._config.max_redirects)
         for hop in range(limit + 1):
-            response = await client.request(
+            response = client.request(
                 method,
                 url,
                 headers=headers,

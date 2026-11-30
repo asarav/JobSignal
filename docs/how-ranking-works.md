@@ -6,7 +6,7 @@ never presents them as one.
 
 | Input | Where it comes from | What it answers |
 |---|---|---|
-| Satisfaction (fit) | `fit.weighted_v1` over six dimensions with your weights | How well the role matches what you want |
+| Satisfaction (fit) | `fit.weighted_v1` over five tradeable dimensions with your weights, plus a zero-weight location gate | How well the role matches what you want |
 | Success evidence (credibility) | `1 − risk` from posting intelligence, plus company hiring evidence | How much the posting looks live and real |
 | Actionability | freshness, endpoint state, suppression, salary and autofill readiness | Whether acting on it now makes sense |
 
@@ -56,8 +56,9 @@ policy-matrix unit test, so the UI cannot drift from the API.
 
 ## The ranking window
 
-Ranking reads the most recent 500 postings that pass the filters (configurable up
-to 2000 per request). The response reports `window` and `window_truncated`, and
+Ranking reads the most recent 2,000 postings that pass the filters (configurable
+up to 5000 per request), ordered by posting date rather than by the last crawl
+that re-saw them. The response reports `window` and `window_truncated`, and
 Discover states it. This keeps the query bounded on a large database; a job
 outside the window is still reachable through search. Moving to a fully indexed
 SQL ranking query is a benchmark-driven follow-up, recorded in ADR-0011's

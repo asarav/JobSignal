@@ -155,12 +155,12 @@ async def test_manual_weight_edits_are_recorded_too() -> None:
     container = build_test_container()
     await _seed(container, responded=1, other=1)
 
-    await MatchingUseCase(container).update_weights("default", {"skills_resume": 0.6})
+    await MatchingUseCase(container).update_weights("default", {"skills_resume": 0.9})
     history = await WeightProposalService(container).history()
 
     assert len(history["versions"]) == 1
     assert history["versions"][0]["source"] == "manual"
-    assert history["versions"][0]["weights"]["skills_resume"] == pytest.approx(0.521739130435)
+    assert history["versions"][0]["weights"]["skills_resume"] == pytest.approx(0.9 / 1.3)
 
 
 @pytest.mark.asyncio

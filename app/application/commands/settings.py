@@ -20,15 +20,22 @@ from app.domain.models.common import PortError
 class SettingsUseCase:
     def __init__(self, container: Container) -> None:
         self._container = container
+        self._cached: SettingsResult | None = None
 
     def _defaults(self) -> AppConfig:
         return AppConfig().with_data_dir(self._container.data_dir)
 
     async def get(self) -> SettingsResult:
+        # The shell polls settings while crawling; the stored patch only
+        # changes through ``update`` below, so a request must not rebuild the
+        # Pydantic config every time.
+        if self._cached is not None:
+            return self._cached
         async with self._container.uow_factory() as uow:
             stored = await uow.settings.get(SETTINGS_KEY) or {}
             overrides = dict(stored)
-        return self._result(overrides)
+        self._cached = self._result(overrides)
+        return self._cached
 
     async def get_all(self) -> SettingsResult:
         """Backwards-compatible alias used by the IPC handler."""
@@ -60,7 +67,8 @@ class SettingsUseCase:
                 SETTINGS_KEY, merged, schema_version=SETTINGS_SCHEMA_VERSION
             )
             await uow.commit()
-        return self._result(merged)
+        self._cached = self._result(merged)
+        return self._cached
 
     def _result(self, overrides: Mapping[str, Any]) -> SettingsResult:
         try:

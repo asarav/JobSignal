@@ -80,8 +80,9 @@ paths inside its own resume store.
 
 ## Matching
 
-Matching evaluates each job with the `fit.weighted_v1` model and six
-dimensions, then aggregates over the dimensions that have data:
+Matching evaluates each job with the `fit.weighted_v1` model and five
+tradeable dimensions, then aggregates over the dimensions that have data.
+Location is an eligibility gate, not a tradeable dimension:
 
 ```text
 fit = Σ w_d · s_d / Σ w_d      (only dimensions with available data)
@@ -98,12 +99,19 @@ replaced rather than shown with the new weights.
 
 | Dimension | Weight | What it does |
 |---|---:|---|
-| Skills & resume alignment | 0.45 | 80% required coverage + 20% preferred coverage when both exist, with lexical overlap capped at 10%; missing required skills are named |
-| Experience & seniority | 0.18 | Seniority ladder distance (50%), stated `N+ years` requirement (30%), title overlap (20%); missing parts are dropped and the rest renormalized |
-| Responsibilities alignment | 0.14 | Term overlap between the job description and the resume text; unavailable without both |
-| Location & workplace | 0.10 | Remote/hybrid/onsite preference and a parsed country/region eligibility check; a known foreign restriction scores zero |
-| Compensation | 0.08 | Posted range against `desired_salary_min` / `desired_salary_target`; neutral when no target is set, unavailable without a salary |
-| Freshness | 0.05 | `exp(−ln2 · age_days / 14)` from `posted_at` (falling back to first seen); unavailable without a date |
+| Skills & resume alignment | 0.60 | 80% required coverage + 20% preferred coverage when both exist, with lexical overlap capped at 10%; missing required skills are named |
+| Experience & seniority | 0.15 | Seniority ladder distance (50%), stated `N+ years` requirement (30%), title overlap (20%); missing parts are dropped and the rest renormalized; a posting that requires more years than the candidate reports is capped at 0.35 fit |
+| Responsibilities alignment | 0.05 | Term overlap between the job description and the resume text; unavailable without both |
+| Compensation | 0.05 | Posted range against `desired_salary_min` / `desired_salary_target`; neutral when no target is set, unavailable without a salary |
+| Freshness | 0.15 | `exp(−ln2 · age_days / 14)` from `posted_at` (falling back to first seen); unavailable without a date; a posting older than 180 days is capped at 0.35 fit |
+
+Location is a hard gate with weight `0`: a role outside the saved home area or
+restricted to another country is excluded before ranking. It is shown as a
+dimension for explanation only and is not editable.
+
+A posting with neither a description nor extracted required/preferred skills
+has no skill evidence, so its fit is capped at `0.35` rather than being
+renormalized over freshness and experience alone.
 
 The fit score is a **heuristic ordering signal, not a probability of an
 interview**. Skills carry more weight than before because required coverage is

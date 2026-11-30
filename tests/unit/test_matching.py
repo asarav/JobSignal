@@ -5,6 +5,11 @@ from types import SimpleNamespace
 
 from app.domain.models.matching import MatchContext, ScoringConfig
 from app.domain.services.matching import (
+    BELOW_EXPERIENCE_FIT_CAP,
+    DEFAULT_WEIGHTS,
+    MISSING_JOB_EVIDENCE_FIT_CAP,
+    MISSING_JOB_SKILLS_FIT_CAP,
+    STALE_FIT_CAP,
     CompensationStrategy,
     ExperienceSeniorityStrategy,
     FreshnessStrategy,
@@ -12,6 +17,8 @@ from app.domain.services.matching import (
     ResponsibilitiesStrategy,
     SkillsResumeStrategy,
     WeightedScoringModel,
+    normalize_weights,
+    stated_min_years,
 )
 
 
@@ -61,3 +68,140 @@ def test_unavailable_dimension_handled():
     result = model.evaluate(profile, job, None, strategies, cfg)
     # responsibilities available=False (empty desc) -> score None, not crash
     assert result.dimensions[0].available is False
+
+
+def test_location_is_a_zero_weight_gate():
+    assert DEFAULT_WEIGHTS["location_workplace"] == 0.0
+    assert DEFAULT_WEIGHTS["skills_resume"] > DEFAULT_WEIGHTS["freshness"]
+    weights = normalize_weights(
+        {"skills_resume": 0.3, "freshness": 0.1, "location_workplace": 0.0}
+    )
+    assert weights["location_workplace"] == 0.0
+    assert abs(sum(weights.values()) - 1.0) < 1e-9
+
+
+def test_legacy_location_weight_resets_to_skills_first_defaults():
+    legacy = normalize_weights(
+        {
+            "skills_resume": 0.35,
+            "experience_seniority": 0.2,
+            "responsibilities": 0.2,
+            "location_workplace": 1.0,
+            "compensation": 0.1,
+            "freshness": 0.05,
+        }
+    )
+    assert legacy == DEFAULT_WEIGHTS
+
+
+def test_stated_minimum_years_is_extracted_from_requirement_phrases():
+    assert stated_min_years("You have 5+ years of experience with Python.") == 5
+    assert stated_min_years("Minimum of 3 years in backend engineering.") == 3
+    assert stated_min_years("Our company is 12 years old.") is None
+
+
+def test_below_minimum_experience_caps_fit():
+    profile = SimpleNamespace(
+        skills=["python"],
+        years_experience_total=2,
+        preferences={"seniority": "mid"},
+    )
+    job = {
+        "required_skills": ["python"],
+        "description_text": "Requirements: 8+ years of professional experience with Python.",
+        "seniority": "senior",
+    }
+    strategies = [
+        SkillsResumeStrategy(),
+        ExperienceSeniorityStrategy(),
+        LocationWorkplaceStrategy(),
+        FreshnessStrategy(),
+    ]
+    cfg = ScoringConfig(model_id="fit.weighted_v1", model_version="1.4.0", weights={})
+    result = WeightedScoringModel().evaluate(profile, job, None, strategies, cfg)
+    reasons = [
+        reason.code
+        for dimension in result.dimensions
+        for reason in (dimension.explanation.reasons if dimension.explanation else [])
+    ]
+    assert "experience.below_minimum" in reasons
+    assert result.fit_score <= BELOW_EXPERIENCE_FIT_CAP
+    assert result.fit_score < 0.35, "capped roles must lose an uncapped 0.35 tie"
+
+
+def test_clearly_stale_posting_caps_fit():
+    profile = SimpleNamespace(
+        skills=["python"],
+        years_experience_total=8,
+        preferences={"seniority": "senior"},
+    )
+    job = {
+        "required_skills": ["python"],
+        "description_text": "Build Python services. 3+ years of experience.",
+        "seniority": "senior",
+        "posted_at": "2020-01-01T00:00:00Z",
+    }
+    strategies = [
+        SkillsResumeStrategy(),
+        ExperienceSeniorityStrategy(),
+        LocationWorkplaceStrategy(),
+        FreshnessStrategy(),
+    ]
+    cfg = ScoringConfig(model_id="fit.weighted_v1", model_version="1.4.0", weights={})
+    result = WeightedScoringModel().evaluate(profile, job, None, strategies, cfg)
+    reasons = [
+        reason.code
+        for dimension in result.dimensions
+        for reason in (dimension.explanation.reasons if dimension.explanation else [])
+    ]
+    assert "freshness.stale" in reasons
+    assert result.fit_score <= STALE_FIT_CAP
+    assert result.fit_score < 0.35, "capped roles must lose an uncapped 0.35 tie"
+
+
+def test_posting_with_no_job_evidence_cannot_lead_on_freshness():
+    profile = SimpleNamespace(
+        skills=["python"],
+        years_experience_total=8,
+        preferences={"seniority": "mid"},
+    )
+    job = {
+        "required_skills": [],
+        "preferred_skills": [],
+        "description_text": "",
+        "seniority": "mid",
+        "posted_at": "2026-11-29T00:00:00Z",
+    }
+    strategies = [
+        SkillsResumeStrategy(),
+        ExperienceSeniorityStrategy(),
+        FreshnessStrategy(),
+    ]
+    cfg = ScoringConfig(model_id="fit.weighted_v1", model_version="1.6.0", weights={})
+    result = WeightedScoringModel().evaluate(profile, job, None, strategies, cfg)
+    assert result.dimension_coverage < 0.6
+    assert result.fit_score <= MISSING_JOB_EVIDENCE_FIT_CAP
+
+
+def test_posting_without_extracted_skills_cannot_lead_on_text_overlap():
+    profile = SimpleNamespace(
+        skills=["python", "sql"],
+        years_experience_total=8,
+        preferences={"seniority": "mid"},
+    )
+    job = {
+        "required_skills": [],
+        "preferred_skills": [],
+        "description_text": "python sql data engineer build pipeline",
+        "seniority": "mid",
+        "posted_at": "2026-11-29T00:00:00Z",
+    }
+    strategies = [
+        SkillsResumeStrategy(),
+        ExperienceSeniorityStrategy(),
+        FreshnessStrategy(),
+    ]
+    cfg = ScoringConfig(model_id="fit.weighted_v1", model_version="1.6.0", weights={})
+    result = WeightedScoringModel().evaluate(profile, job, None, strategies, cfg)
+    assert result.dimension_coverage > 0.2
+    assert result.fit_score == MISSING_JOB_SKILLS_FIT_CAP

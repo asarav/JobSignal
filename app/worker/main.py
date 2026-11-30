@@ -52,6 +52,7 @@ from app.infrastructure.http import PolicyHttpClient
 from app.infrastructure.http.policy_client import RateLimiter
 from app.infrastructure.ids import UlidGenerator
 from app.infrastructure.persistence.sqlite.adoption import adopt_previous_install
+from app.infrastructure.persistence.sqlite.connections import SqliteConnections, reserved_read
 from app.infrastructure.persistence.sqlite.uow import SqliteUnitOfWorkFactory
 from app.plugins.registry import PluginRegistry
 from app.worker.composition_root import build_container
@@ -72,15 +73,30 @@ from app.worker.ipc.handlers.tasks import TasksHandlers
 from app.worker.ipc.transport import NdjsonTransport
 from app.worker.metrics import LoopLagMonitor, rss_bytes
 
+#: Background work (crawl, discovery, maintenance and writes).
 MAX_CONCURRENT_REQUESTS = 8
+
+#: One UI execution slot is reserved for the reads that make the shell usable:
+#: health/status, the profile, source counts and settings. Heavy reads and
+#: background work have separate gates, so a ranked query, crawl or
+#: recalculation cannot occupy this slot while the user is trying to interact.
+MAX_ESSENTIAL_REQUESTS = 8
+
+#: Reader leases reserved for the shell.  Essential request slots are cheap
+#: (cached status/sources, small settings/profile reads); the database still
+#: keeps a small number of reserved leases so crawler readers cannot take them
+#: all, without leaving the writer with no normal slot.
+MAX_RESERVED_READERS = 2
 
 #: Requests a user is waiting on.  They get their own small lane so a crawl,
 #: a discovery pass or a recalculation can never occupy every slot and leave
 #: the UI waiting until its timeout (spec §17.2: background work never starves
-#: user-initiated requests).
-MAX_INTERACTIVE_REQUESTS = 4
+#: user-initiated requests).  The fourth UI slot is the reserved essential
+#: lane above; heavy UI reads share the remaining three.
+MAX_INTERACTIVE_REQUESTS = 3
 
-#: Read-only/cheap methods the UI calls while rendering.
+#: UI-facing methods that must not queue behind background work. Essential
+#: reads are routed to their own reserved gate before this set is consulted.
 INTERACTIVE_METHODS = frozenset(
     {
         "system.hello",
@@ -112,6 +128,7 @@ INTERACTIVE_METHODS = frozenset(
         "search_profiles.list",
         "resume.list_versions",
         "resume.get_profile",
+        "matching.run",
         "matching.get_results",
         "matching.get_weight_proposals",
         "matching.get_weight_history",
@@ -124,6 +141,45 @@ INTERACTIVE_METHODS = frozenset(
         "posting_intelligence.get_calibration",
     }
 )
+
+#: The smallest set of reads that must stay answerable while the worker is
+#: busy. These never do a ranked scan or invoke matching, so they can use a
+#: dedicated slot without competing with heavy interactive work.
+ESSENTIAL_METHODS = frozenset(
+    {
+        "system.hello",
+        "system.health",
+        "tasks.list",
+        "settings.get",
+        "plugins.list",
+        "plugins.get_capabilities",
+        "sources.list",
+        "discovery.get_status",
+        "resume.list_versions",
+        "resume.get_profile",
+    }
+)
+
+
+def _request_lane(
+    method: str | None,
+    *,
+    essential: asyncio.Semaphore,
+    interactive: asyncio.Semaphore,
+    background: asyncio.Semaphore,
+) -> asyncio.Semaphore:
+    """Pick a gate without giving background work the reserved UI slot.
+
+    Essential reads are checked first: they are deliberately also members of
+    ``INTERACTIVE_METHODS`` for classification, but must use the reserved gate
+    even when all heavy interactive permits are busy.
+    """
+    if method in ESSENTIAL_METHODS:
+        return essential
+    if method in INTERACTIVE_METHODS:
+        return interactive
+    return background
+
 
 #: Per-source scheduler tasks the worker keeps alive.  The full seed can hold
 #: tens of thousands of boards; passes cover anything beyond this cap, so the
@@ -768,7 +824,13 @@ async def main() -> int:
     clock = SystemClock()
     ids = UlidGenerator()
     db_path = data_dir / AppConfig().paths.db_name
-    uow_factory = SqliteUnitOfWorkFactory(db_path=db_path, clock_now=clock.now)
+    uow_factory = SqliteUnitOfWorkFactory(
+        db_path=db_path,
+        clock_now=clock.now,
+        connections=SqliteConnections(
+            db_path, reserved_readers=MAX_RESERVED_READERS
+        ),
+    )
     schema_version = await uow_factory.initialize()
 
     # Tasks and crawl runs left running by a previous process are closed on startup.
@@ -1022,6 +1084,7 @@ async def main() -> int:
     writer_task = asyncio.create_task(event_writer(publisher.queue, transport.write))
     semaphore = asyncio.Semaphore(MAX_CONCURRENT_REQUESTS)
     interactive = asyncio.Semaphore(MAX_INTERACTIVE_REQUESTS)
+    essential = asyncio.Semaphore(MAX_ESSENTIAL_REQUESTS)
     inflight: set[asyncio.Task[None]] = set()
 
     ready = event_envelope(
@@ -1046,12 +1109,27 @@ async def main() -> int:
     async def handle(envelope: dict[str, Any]) -> None:
         started_at = time.perf_counter()
         method = envelope.get("method")
-        # The UI's own reads never queue behind a crawl or a recalculation.
-        lane = interactive if method in INTERACTIVE_METHODS else semaphore
+        # The UI's own reads never queue behind a crawl or a recalculation;
+        # status/profile reads have a slot that heavy UI work cannot consume.
+        lane = _request_lane(
+            method,
+            essential=essential,
+            interactive=interactive,
+            background=semaphore,
+        )
         async with lane:
+            # Essential reads also get the reserved reader lease.  Without it
+            # eight crawl units can hold every normal pool connection while
+            # the request itself has already won its lane.
+            read_scope = (
+                reserved_read()
+                if method in ESSENTIAL_METHODS
+                else contextlib.nullcontext()
+            )
             try:
-                validate_request(envelope)
-                response = await dispatcher.handle_request(envelope)
+                with read_scope:
+                    validate_request(envelope)
+                    response = await dispatcher.handle_request(envelope)
             except PortError as exc:
                 response = error_envelope(
                     envelope.get("id") if isinstance(envelope.get("id"), str) else None,

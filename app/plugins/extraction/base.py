@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.application.cpu import CRAWL_EXECUTOR, run_cpu
 from app.domain.models.common import Err, Ok, PortError, Result
 from app.domain.models.context import ExecutionContext
 from app.domain.models.extraction import ExtractionResult, ExtractionTarget
@@ -32,7 +33,10 @@ class StrategyBase:
     async def extract(
         self, target: ExtractionTarget, ctx: ExecutionContext
     ) -> Result[ExtractionResult, PortError]:
-        fields = self.fields(target)
+        # Every strategy's ``fields`` is synchronous.  Static-HTML regexes and
+        # DOM parsing over a full posting can hold the event loop for hundreds
+        # of milliseconds; run them in the bounded worker pool instead.
+        fields = await run_cpu(CRAWL_EXECUTOR, self.fields, target)
         if not fields:
             return Err(
                 PortError(

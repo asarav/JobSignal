@@ -247,12 +247,12 @@ class PreviewBridge implements WorkerBridge {
   private mergeRecords: Array<Record<string, unknown>> = [];
   private overrides: Record<string, unknown> = {};
   private weights: Record<string, number> = {
-    skills_resume: 0.35,
-    experience_seniority: 0.2,
-    responsibilities: 0.2,
-    location_workplace: 0.1,
-    compensation: 0.1,
-    freshness: 0.05,
+    skills_resume: 0.6,
+    experience_seniority: 0.15,
+    responsibilities: 0.05,
+    location_workplace: 0.0,
+    compensation: 0.05,
+    freshness: 0.15,
   };
 
   async request(method: string, params: Record<string, unknown>): Promise<Envelope> {
@@ -886,7 +886,11 @@ class PreviewBridge implements WorkerBridge {
         return response({ results: this.matchResults, weights: this.weights });
       case "matching.update_weights": {
         const requested = (params.weights as Record<string, number>) ?? {};
-        const merged = { ...this.weights, ...requested };
+        const legacyLocation = Number(requested.location_workplace ?? 0) > 0;
+        const merged = legacyLocation
+          ? { ...this.weights }
+          : { ...this.weights, ...requested };
+        merged.location_workplace = 0;
         const total = Object.values(merged).reduce((sum, value) => sum + value, 0) || 1;
         this.weights = Object.fromEntries(
           Object.entries(merged).map(([key, value]) => [key, value / total]),
@@ -1105,12 +1109,12 @@ function previewMatchResults(): Array<Record<string, unknown>> {
       fit_score: 0.78,
       dimension_coverage: 0.9,
       dimensions: [
-        dimension("skills_resume", 0.82, 0.35),
-        dimension("experience_seniority", 0.7, 0.2),
-        dimension("responsibilities", 0.65, 0.2),
-        dimension("location_workplace", 1, 0.1),
-        dimension("compensation", null, 0.1),
-        dimension("freshness", 0.9, 0.05),
+        dimension("skills_resume", 0.82, 0.6),
+        dimension("experience_seniority", 0.7, 0.15),
+        dimension("responsibilities", 0.65, 0.05),
+        dimension("location_workplace", 1, 0.0),
+        dimension("compensation", null, 0.05),
+        dimension("freshness", 0.9, 0.15),
       ],
       explanations: [
         { reason_code: "skills.missing", message: "missing required: kubernetes" },
@@ -1124,7 +1128,7 @@ function previewMatchResults(): Array<Record<string, unknown>> {
       company_name: "Gamma",
       fit_score: 0.42,
       dimension_coverage: 0.8,
-      dimensions: [dimension("skills_resume", 0.4, 0.35)],
+      dimensions: [dimension("skills_resume", 0.4, 0.6)],
       explanations: [],
     },
   ];

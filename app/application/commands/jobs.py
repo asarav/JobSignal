@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 from app.application.container import Container
+from app.application.cpu import UI_EXECUTOR, run_cpu
 from app.application.dto import (
     JobDetailResult,
     JobFilter,
@@ -158,6 +159,10 @@ class JobsUseCase:
                 limit=params.window,
                 offset=0,
                 exclude_job_ids=hidden,
+                # Rank recent *postings*, not rows most recently re-seen by a
+                # crawl.  A bulk discovery sweep can otherwise push a strong
+                # fresh match out of the window without changing its date.
+                order_by_posted=True,
             )
             rows = [await ensure_requirements(uow, row) for row in rows]
             candidate_profile = await uow.resumes.get_profile("default")
@@ -183,7 +188,9 @@ class JobsUseCase:
                 skills=base_skills,
                 skill_status=dict(await uow.resumes.get_skill_status("default")),
             )
-            summaries = [_summary(row) for row in rows]
+            summaries = await run_cpu(
+                UI_EXECUTOR, lambda: [_summary(row) for row in rows]
+            )
             await _enrich(uow, summaries)
             await _attach_fit(uow, summaries, profile_id)
             await uow.commit()
@@ -236,7 +243,7 @@ class JobsUseCase:
             allowed_risk = set(params.risk_classes)
             visible = [item for item in visible if item.risk_class in allowed_risk]
 
-        # Area is a visibility rule, not only a score: relocation is a hard
+        # Area is a visibility rule, never a fit input: relocation is a hard
         # preference.  An explicit location filter already narrows the page, and
         # unknown/missing locations are never treated as a mismatch.
         outside_area = 0

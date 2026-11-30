@@ -130,8 +130,8 @@ async def test_workday_lists_and_fetches_postings():
     assert result.value.body_text == "<p>Own the models</p>"
 
 
-def test_workday_board_url_drops_the_locale_segment():
-    """The locale is not part of the tenant, in either case."""
+def test_workday_board_url_uses_host_tenant_and_path_site():
+    """The locale is not the tenant; the host subdomain is."""
     from app.plugins.ats.workday import _board_from_url
 
     for locale in ("en-US", "en-us", "fr-CA"):
@@ -139,8 +139,50 @@ def test_workday_board_url_drops_the_locale_segment():
             f"https://acme.wd5.myworkdayjobs.com/{locale}/AcmeCareers"
         )
         assert host == "acme.wd5.myworkdayjobs.com"
-        assert tenant == "AcmeCareers"
+        assert tenant == "acme"
         assert site == "AcmeCareers"
+
+    # A site suffix picked up from an indexed URL must not reach CxS as
+    # whitespace; both forms resolve to the same board.
+    assert _board_from_url(
+        "https://cdpqfiliales.wd10.myworkdayjobs.com/"
+        "en-US/CDPQ-Infra%20"
+    ) == ("cdpqfiliales.wd10.myworkdayjobs.com", "cdpqfiliales", "CDPQ-Infra")
+
+
+@pytest.mark.asyncio
+async def test_workday_list_preserves_the_upstream_failure():
+    """A 429 is reported as rate limiting, not an opaque connector failure."""
+    from app.domain.models.common import Err
+
+    class _RateLimitedHttp:
+        async def send(self, req):  # noqa: ANN001, ANN202 - test double
+            return Err(
+                PortError(
+                    code="http.rate_limited",
+                    message="HTTP 429 from acme.wd5.myworkdayjobs.com",
+                    retryable=True,
+                    details={"status": 429, "host": "acme.wd5.myworkdayjobs.com"},
+                )
+            )
+
+    source = SourceConfig(
+        id="s1",
+        url="https://acme.wd5.myworkdayjobs.com/en-US/AcmeCareers",
+        kind="ats",
+        connector_id="ats.workday",
+        ats_tenant_key="acme",
+    )
+    with pytest.raises(PortError) as caught:
+        async for _ in await WorkdayConnector().list_jobs(source, _ctx(_RateLimitedHttp())):
+            pass
+
+    assert caught.value.code == "http.rate_limited"
+    assert "workday list failed" in caught.value.message
+    assert "429" in caught.value.message
+    assert caught.value.retryable is True
+    assert caught.value.details["status"] == 429
+    assert caught.value.details["url"].endswith("/wday/cxs/acme/AcmeCareers/jobs")
 
 
 @pytest.mark.asyncio

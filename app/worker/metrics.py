@@ -10,6 +10,9 @@ from __future__ import annotations
 
 import asyncio
 import sys
+import threading
+import time
+import traceback
 from typing import Any
 
 
@@ -21,10 +24,22 @@ class LoopLagMonitor:
         self.latest_ms = 0.0
         self.max_ms = 0.0
         self._task: asyncio.Task[None] | None = None
+        self._stop = threading.Event()
+        self._heartbeat = time.monotonic()
+        self._watchdog: threading.Thread | None = None
 
     def start(self, logger: Any = None, warn_ms: float = 250.0) -> None:
         if self._task is not None:
             return
+        self._stop.clear()
+        self._heartbeat = time.monotonic()
+        self._watchdog = threading.Thread(
+            target=self._watch,
+            args=(logger, max(500.0, warn_ms * 2)),
+            name="lodestar-loop-watchdog",
+            daemon=True,
+        )
+        self._watchdog.start()
         self._task = asyncio.create_task(self._run(logger, warn_ms))
 
     async def _run(self, logger: Any, warn_ms: float) -> None:
@@ -32,6 +47,7 @@ class LoopLagMonitor:
         while True:
             before = loop.time()
             await asyncio.sleep(self._sample_s)
+            self._heartbeat = time.monotonic()
             lag_ms = (loop.time() - before - self._sample_s) * 1000.0
             self.latest_ms = max(0.0, lag_ms)
             self.max_ms = max(self.max_ms, self.latest_ms)
@@ -47,6 +63,35 @@ class LoopLagMonitor:
         except asyncio.CancelledError:
             pass
         self._task = None
+        self._stop.set()
+        if self._watchdog is not None:
+            self._watchdog.join(timeout=1.0)
+            self._watchdog = None
+
+    def _watch(self, logger: Any = None, warn_ms: float = 500.0) -> None:
+        """Capture the main-thread stack when the event loop stops moving.
+
+        The async sampler cannot report a stack while the loop is blocked,
+        which is exactly when that stack is useful.  This daemon thread only
+        reads the heartbeat and formats the main thread's frames; it never
+        touches application state.
+        """
+        while not self._stop.wait(0.5):
+            blocked_ms = (time.monotonic() - self._heartbeat) * 1000.0
+            if blocked_ms < warn_ms:
+                continue
+            frame = sys._current_frames().get(threading.main_thread().ident or -1)
+            stack = "".join(traceback.format_stack(frame, limit=16)) if frame else ""
+            if logger is not None:
+                logger.warning(
+                    "worker.loop_blocked",
+                    blocked_ms=round(blocked_ms),
+                    stack=stack[-4000:],
+                )
+            # One report per stall; wait for the loop heartbeat to move again.
+            while not self._stop.wait(0.25):
+                if (time.monotonic() - self._heartbeat) * 1000.0 < warn_ms:
+                    break
 
     def snapshot(self) -> dict[str, float]:
         return {

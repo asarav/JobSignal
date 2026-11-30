@@ -6,10 +6,16 @@ import asyncio
 import json
 from typing import Any, TextIO
 
+from app.application.cpu import TRANSPORT_EXECUTOR, run_cpu
 from app.domain.models.common import PortError
 from app.worker.ipc.envelope import PROTOCOL_VERSION
 
 MAX_LINE_BYTES = 8 * 1024 * 1024
+
+
+def _encode_envelope(obj: dict[str, Any]) -> tuple[str, bytes]:
+    line = json.dumps(obj, separators=(",", ":")) + "\n"
+    return line, line.encode("utf-8")
 
 
 class NdjsonTransport:
@@ -44,8 +50,9 @@ class NdjsonTransport:
     async def write(self, obj: dict[str, Any]) -> None:
         if "v" not in obj:
             obj = {"v": PROTOCOL_VERSION, **obj}
-        line = json.dumps(obj, separators=(",", ":")) + "\n"
-        encoded = line.encode("utf-8")
+        # A sources page or ranked window can be megabytes; JSON encoding on
+        # the loop delayed unrelated health/profile responses.
+        line, encoded = await run_cpu(TRANSPORT_EXECUTOR, _encode_envelope, obj)
         if len(encoded) > MAX_LINE_BYTES:
             raise PortError(
                 code="internal.unexpected",

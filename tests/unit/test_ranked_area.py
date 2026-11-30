@@ -71,7 +71,9 @@ async def test_ranked_withholds_known_out_of_area_roles_by_default(tmp_path: Pat
                 original_urls=[],
                 department=None,
                 seniority=Seniority.SENIOR,
-                required_skills=["python"],
+                                    # This test isolates the location gate; no candidate
+                    # skills are seeded, so leave job-level skills out of it.
+                    required_skills=[],
                 preferred_skills=[],
                 extraction_status=ExtractionStatus.COMPLETE,
                 extraction_confidence=1.0,

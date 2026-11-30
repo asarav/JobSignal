@@ -133,7 +133,7 @@ async def test_coverage_compares_scope_with_profile_skills() -> None:
     await _seed(container, _twelve_jobs())
     await RiskEvaluationService(container).evaluate(scope="all")
     async with container.uow_factory() as uow:
-        await uow.resumes.set_skill_status("default", "python", "have")
+        await uow.resumes.set_skill_status("default", "python", "have_experience")
         await uow.commit()
 
     payload = await KeywordInsightsService(container).coverage()
@@ -142,6 +142,30 @@ async def test_coverage_compares_scope_with_profile_skills() -> None:
     assert [row["keyword_id"] for row in payload["covered"]] == ["python"]
     assert [row["keyword_id"] for row in payload["missing"]] == ["sql"]
     assert payload["coverage_ratio"] == pytest.approx(0.5)
+
+
+@pytest.mark.asyncio
+async def test_coverage_counts_the_expert_and_learning_answers() -> None:
+    """The coverage view must speak the same five-value status domain."""
+    container = build_test_container()
+    await _seed(container, _twelve_jobs())
+    await RiskEvaluationService(container).evaluate(scope="all")
+    async with container.uow_factory() as uow:
+        await uow.resumes.set_skill_status(
+            "default", "python", "extensive_experience"
+        )
+        await uow.resumes.set_skill_status("default", "sql", "learning")
+        await uow.commit()
+
+    payload = await KeywordInsightsService(container).coverage()
+
+    assert payload["candidate_skills"] == 2
+    assert {row["keyword_id"] for row in payload["covered"]} == {
+        "python",
+        "sql",
+    }
+    assert payload["missing"] == []
+    assert payload["coverage_ratio"] == pytest.approx(1.0)
 
 
 @pytest.mark.asyncio

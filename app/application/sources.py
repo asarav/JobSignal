@@ -23,6 +23,7 @@ from datetime import datetime
 from typing import Any, cast
 
 from app.application import suppression as suppression_glue
+from app.application.cpu import CRAWL_EXECUTOR, run_cpu
 from app.application.dedup import (
     build_fingerprint,
     record_fingerprint,
@@ -310,6 +311,23 @@ async def _record_crawl_event(
         return
 
 
+def _normalize_job_and_hash(
+    raw: Any,
+    source: SourceConfig,
+    company_name: str,
+    now: datetime,
+) -> tuple[Any, str]:
+    """CPU-heavy normalization outside the event loop.
+
+    ``normalize_job`` runs requirement extraction over the whole description
+    and ``content_hash_for`` hashes it.  Eight crawl tasks doing that on the
+    loop held the IPC reader for hundreds of milliseconds per posting, which
+    is the stall the interactive lane cannot fix by itself.
+    """
+    job = normalize_job(raw, source, company_name=company_name, now=now)
+    return job, content_hash_for(job.title, job.description_text)
+
+
 async def run_crawl(
     *,
     source: SourceConfig,
@@ -464,8 +482,14 @@ async def run_crawl(
             # The page may name the company more precisely than the board URL.
             company_name = str(merged.value("company_name") or default_company)
             company_id = company_id_for(company_name)
-            job = normalize_job(merged.raw, source, company_name=company_name, now=clock_now())
-            content_hash = content_hash_for(job.title, job.description_text)
+            job, content_hash = await run_cpu(
+                CRAWL_EXECUTOR,
+                _normalize_job_and_hash,
+                merged.raw,
+                source,
+                company_name,
+                clock_now(),
+            )
             job_id, outcome = await _persist_job(
                 uow_factory=uow_factory,
                 job=job,
@@ -616,10 +640,14 @@ async def verify_posting(
             merged.value("company_name") or company_name_for_source(source)
         )
         company_id = company_id_for(company_name)
-        job = normalize_job(
-            merged.raw, source, company_name=company_name, now=now
+        job, content_hash = await run_cpu(
+            CRAWL_EXECUTOR,
+            _normalize_job_and_hash,
+            merged.raw,
+            source,
+            company_name,
+            now,
         )
-        content_hash = content_hash_for(job.title, job.description_text)
         provenance = Provenance(
             source_id=source.id,
             strategy_id=FUNNEL_STRATEGY_ID,
@@ -709,7 +737,9 @@ async def _persist_job(
     waits for.  ``via_index`` marks the funnel's own verification pass, which
     must not clear it.
     """
-    fingerprint = build_fingerprint(
+    fingerprint = await run_cpu(
+        CRAWL_EXECUTOR,
+        build_fingerprint,
         job,
         company_id=company_id,
         ats_id=source.connector_id,

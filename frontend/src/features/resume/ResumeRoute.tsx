@@ -31,19 +31,29 @@ const DIMENSION_LABELS: Record<string, string> = {
   skills_resume: "Skills",
   experience_seniority: "Experience",
   responsibilities: "Responsibilities",
-  location_workplace: "Location",
+  location_workplace: "Location (hard filter)",
   compensation: "Compensation",
   freshness: "Freshness",
 };
 
 const DEFAULT_WEIGHTS: Record<string, number> = {
-  skills_resume: 0.35,
-  experience_seniority: 0.2,
-  responsibilities: 0.2,
-  location_workplace: 0.1,
-  compensation: 0.1,
-  freshness: 0.05,
+  skills_resume: 0.6,
+  experience_seniority: 0.15,
+  responsibilities: 0.05,
+  location_workplace: 0.0,
+  compensation: 0.05,
+  freshness: 0.15,
 };
+
+// Location is an eligibility gate, not a tradeable weight.  The backend also
+// enforces this, but the editor must not invite the user to "buy" relocation.
+const FIT_WEIGHT_KEYS = [
+  "skills_resume",
+  "experience_seniority",
+  "responsibilities",
+  "compensation",
+  "freshness",
+] as const;
 
 type Dimension = {
   dimension: string;
@@ -586,7 +596,7 @@ export function ResumeRoute() {
     try {
       const response = await workerClient.updateMatchingWeights({
         profile_id: "default",
-        weights,
+        weights: Object.fromEntries(fitWeightEntries),
       });
       setWeights({ ...DEFAULT_WEIGHTS, ...(response.weights ?? {}) });
       await workerClient.runMatching({ profile_id: "default" });
@@ -765,7 +775,11 @@ export function ResumeRoute() {
     );
   };
 
-  const totalWeight = Object.values(weights).reduce((sum, value) => sum + value, 0) || 1;
+  const fitWeightEntries = FIT_WEIGHT_KEYS.map(
+    (dimension) => [dimension, weights[dimension] ?? 0] as const,
+  );
+  const totalWeight =
+    fitWeightEntries.reduce((sum, [, value]) => sum + value, 0) || 1;
 
   return (
     <div className="space-y-6">
@@ -1189,8 +1203,8 @@ export function ResumeRoute() {
           <InfoTip label="Job preferences">{Copy.tooltips.preferences}</InfoTip>
         </h2>
         <p className="mt-1 text-xs text-slate-500">
-          Used by the location and compensation parts of the fit score. Separate multiple
-          values with commas.
+          Used by the location eligibility gate and the compensation part of the fit
+          score. Separate multiple values with commas.
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <label className="text-sm text-slate-700">
@@ -1314,8 +1328,16 @@ export function ResumeRoute() {
           Each dimension's share of the fit score. Saving normalizes the weights to 100%
           and recomputes matches.
         </p>
+        <p className="mt-2 rounded border border-slate-200 bg-slate-50 p-2 text-xs text-slate-600">
+          <strong className="font-medium text-slate-700">Location is a hard filter.</strong>{" "}
+          Roles outside your area, or remote roles limited to another country, are
+          removed before scoring; they are not traded against skills. A role that
+          states more years than you have, was posted more than 180 days ago, or
+          has no description or extracted skills is capped at 35–40% fit, so a strong
+          fresh role you are qualified for ranks above it.
+        </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {Object.entries(weights).map(([dimension, value]) => (
+          {fitWeightEntries.map(([dimension, value]) => (
             <label key={dimension} className="text-sm text-slate-700">
               <span className="flex items-center justify-between">
                 <span>{DIMENSION_LABELS[dimension] ?? dimension}</span>
@@ -1533,12 +1555,13 @@ export function ResumeRoute() {
                     excluded, not scored zero. This is not a probability of an interview.
                   </p>
                   <ul className="mt-1 list-disc pl-5">
-                    {Object.entries(weights).map(([dimension, value]) => (
+                    {fitWeightEntries.map(([dimension, value]) => (
                       <li key={dimension}>
                         {DIMENSION_LABELS[dimension] ?? dimension}:{" "}
                         {Math.round((value / totalWeight) * 100)}%
                       </li>
                     ))}
+                    <li>Location: hard filter (not weighted)</li>
                   </ul>
                 </details>
                 <dl className="mt-3 space-y-1">

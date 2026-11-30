@@ -69,3 +69,24 @@ def test_chicago_profile_hides_india_remote_but_keeps_us_and_unknown() -> None:
         job_in_area("Remote - India", "remote", {**preferences, "relocation": True}, india)
         is True
     )
+
+
+def test_structured_country_overrides_a_misread_global_scope() -> None:
+    """A generic "remote" phrase must not turn "Estonia" into worldwide."""
+    preferences = {
+        "locations": ["Chicago, IL"],
+        "home_location": "Chicago, IL",
+        "remote_ok": True,
+        "relocation": False,
+    }
+    stored = {
+        "location_scope": {
+            "remote_scope": "global",
+            "eligible_countries": [],
+            "restriction_text": "",
+            "confidence": 0.8,
+        }
+    }
+    assert job_in_area("Estonia", "remote", preferences, stored) is False
+    assert job_in_area("Remote (US)", "remote", preferences, stored) is True
+    assert job_in_area("Remote", "remote", preferences, stored) is True

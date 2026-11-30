@@ -186,12 +186,12 @@ class MatchingConfig(StrictModel):
     model: str = "fit.weighted_v1"
     weights: dict[str, float] = Field(
         default_factory=lambda: {
-            "skills_resume": 0.35,
-            "experience_seniority": 0.20,
-            "responsibilities": 0.20,
-            "location_workplace": 0.10,
-            "compensation": 0.10,
-            "freshness": 0.05,
+            "skills_resume": 0.60,
+            "experience_seniority": 0.15,
+            "responsibilities": 0.05,
+            "location_workplace": 0.00,
+            "compensation": 0.05,
+            "freshness": 0.15,
         }
     )
     freshness_half_life_days: int = 14

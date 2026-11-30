@@ -612,7 +612,7 @@ class RankedJobParams(DTO):
     limit: int = Field(default=50, ge=1, le=200)
     offset: int = Field(default=0, ge=0)
     #: How many recent matches are considered before ranking.
-    window: int = Field(default=500, ge=1, le=2000)
+    window: int = Field(default=2000, ge=1, le=5000)
     #: ISO timestamp of the previous visit, for the whole-corpus "new" count.
     seen_since: str | None = None
 

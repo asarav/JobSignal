@@ -14,6 +14,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from app.domain.models.common import PortError
+from app.domain.models.enums import UserSkillStatus
 from app.domain.models.job_keyword import (
     JobKeywordRecord,
     JobKeywordRevisionRecord,
@@ -400,9 +401,13 @@ class KeywordInsightsService:
             for keyword_id, status in (
                 await uow.resumes.get_skill_status(profile_id)
             ).items():
-                if status in {"dismissed", "not_interested"}:
+                if status == UserSkillStatus.NOT_RELEVANT:
                     skills.discard(keyword_id)
-                elif status in {"have", "learning"}:
+                elif status in {
+                    UserSkillStatus.EXTENSIVE_EXPERIENCE,
+                    UserSkillStatus.HAVE_EXPERIENCE,
+                    UserSkillStatus.LEARNING,
+                }:
                     skills.add(keyword_id)
             await uow.commit()
         top = [row for row in payload["keywords"] if isinstance(row, Mapping)]

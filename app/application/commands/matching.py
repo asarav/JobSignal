@@ -51,9 +51,11 @@ MATCHING_JOB_WINDOW = 200
 MATCHING_COMMIT_EVERY = 25
 
 #: CPU-bound scoring runs off the event loop (spec §17.2), bounded to the
-#: machine's cores minus one so the worker still serves IPC.
+#: machine's cores minus one so the worker still serves IPC. Keep at least two
+#: workers even on a small machine: one background evaluation must not occupy
+#: the only scoring thread while a user-initiated ranked refresh is waiting.
 _CPU_POOL = ThreadPoolExecutor(
-    max_workers=max(1, min(4, (os.cpu_count() or 2) - 1)),
+    max_workers=max(2, min(4, (os.cpu_count() or 2) - 1)),
     thread_name_prefix="matching-cpu",
 )
 

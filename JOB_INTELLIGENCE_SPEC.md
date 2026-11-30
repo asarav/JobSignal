@@ -675,7 +675,7 @@ The structure MAY evolve; the dependency direction MUST NOT.
 | `SuppressionState` | `active`, `expired`, `restored` |
 | `SuppressionReason` | `exact_repost_of_applied`, `similar_role_cooldown`, `company_wide_cooldown` |
 | `SkillEvidence` | `explicit_with_experience`, `explicit`, `inferred`, `limited` |
-| `UserSkillStatus` | `have_experience`, `learning`, `no_experience`, `not_relevant` |
+| `UserSkillStatus` | `extensive_experience`, `have_experience`, `learning`, `no_experience`, `not_relevant` |
 | `RequirementLevel` | `required`, `preferred`, `mentioned` |
 | `CrawlRunStatus` | `queued`, `running`, `completed`, `completed_with_errors`, `cancelled`, `failed`, `interrupted` |
 | `EndpointState` | `ok`, `closed_message`, `form_unavailable`, `gone_404_410`, `generic_redirect`, `timeout`, `blocked`, `auth_required`, `error` |
@@ -1342,20 +1342,44 @@ Each filter returns `FilterVerdict(pass|fail|unknown, reason)`; `unknown` follow
 
 | Dimension | Strategy ID | Default weight |
 |---|---|---:|
-| Skills & resume alignment | `match.skills_resume` | 0.35 |
-| Experience & seniority | `match.experience_seniority` | 0.20 |
-| Responsibilities alignment | `match.responsibilities` | 0.20 |
-| Location & workplace | `match.location_workplace` | 0.10 |
-| Compensation | `match.compensation` | 0.10 |
-| Freshness | `match.freshness` | 0.05 |
+| Skills & resume alignment | `match.skills_resume` | 0.60 |
+| Experience & seniority | `match.experience_seniority` | 0.15 |
+| Responsibilities alignment | `match.responsibilities` | 0.05 |
+| Location & workplace | `match.location_workplace` | 0.00 (hard filter) |
+| Compensation | `match.compensation` | 0.05 |
+| Freshness | `match.freshness` | 0.15 |
 
-Weights are user-editable (`matching.update_weights`), must sum to 1 after normalization, and are stored with every result.
+Location is **not** a tradeable weight. When the candidate has a home area,
+authorization countries, or relocation is off, a known out-of-area or
+foreign-restricted posting is removed by the hard-filter stage before scoring.
+The location strategy still records its evidence for explanations, but its
+weight is always zero. This keeps relocation from being “bought” with a larger
+weight and concentrates ranking on the dimensions that can vary among eligible
+roles.
+
+Skills carry the largest share. Freshness is a material ranking signal because
+older postings are less likely to yield a response. A role that explicitly asks
+for more years than the candidate reports is capped at `0.35` fit; it remains
+inspectable, but a strong role the candidate is qualified for ranks above it.
+A posting older than `180` days is capped at `0.35` fit for the same reason, so
+a stale role cannot outrank a fresh role on skills alone. A posting with neither
+a description nor extracted required/preferred skills has no skill evidence;
+it is capped at `0.35` too, so a fresh timestamp and missing dimensions cannot
+renormalize an empty title to the top of the feed. A posting with text but no
+extracted required/preferred skills is capped at `0.40`, because lexical overlap
+alone is weaker than a posting that states the skills it needs.
+
+Weights are user-editable for the five non-gate dimensions
+(`matching.update_weights`), must sum to 1 after normalization, and are stored
+with every result. A legacy saved weight for location resets ranking to the
+skills-first defaults, because the old model expressed a constraint as a
+preference.
 
 **Dimension definitions** (initial; each returns `score ∈ [0,1]`, `available: bool`, `reasons[]`):
 
 1. **Skills & resume alignment**
    - For each job skill `s` with level `required` (weight 1.0) / `preferred` (0.4) / `mentioned` (0.15), and `idf_weight(s)` (rarer skills count more; bounded 0.5–1.5):
-     `evidence_strength(s)`: `explicit_with_experience=1.0`, `explicit=0.8`, `inferred=0.5`, `limited=0.3`; user status override: `have_experience → 1.0`, `learning → 0.4`, `no_experience → 0`, `not_relevant → skill excluded from both numerator and denominator`.
+     `evidence_strength(s)`: `explicit_with_experience=1.0`, `explicit=0.8`, `inferred=0.5`, `limited=0.3`; user status override: `extensive_experience → 1.0`, `have_experience → 0.9`, `learning → 0.4`, `no_experience → 0`, `not_relevant → skill excluded from both numerator and denominator`.
    - `coverage_req = Σ w_s·idf_s·strength_s / Σ w_s·idf_s` over required; same for preferred.
    - `lexical = cosine(tfidf(resume_text_weighted), tfidf(job_text))`, calibrated by percentile against the user's recent job pool.
    - `score = 0.70·(0.80·coverage_req + 0.20·coverage_pref) + 0.30·lexical` (if no preferred skills: `0.70·coverage_req + 0.30·lexical`). Missing-skill list returned in reasons.
@@ -1364,11 +1388,15 @@ Weights are user-editable (`matching.update_weights`), must sum to 1 after norma
    - `years_fit`: if job states min years `m` and candidate `y`: `1.0` if `y ≥ m`; else `max(0, y/m)^1.5`; unavailable if no stated requirement.
    - `title_fit`: similarity between job `title_family`/title and candidate's past/target titles.
 3. **Responsibilities alignment:** split job responsibilities into sentences; for each, max cosine similarity to candidate bullets (TF-IDF baseline; embeddings if enabled); `score` = mean of the top-`k` (k=8) per-sentence maxima, calibrated by percentile; reasons cite best-matching bullet pairs.
-4. **Location & workplace:** compare candidate preferences (acceptable workplace types, locations, radius, relocation willingness) with job; remote-eligibility respected; `unknown` job location → unavailable.
+4. **Location & workplace (gate, weight 0):** compares candidate preferences (acceptable workplace types, locations, radius, relocation willingness) with the job and remote eligibility. Known conflicts are removed by the hard-filter stage; unknown stays visible. The dimension is retained only to explain eligibility.
 5. **Compensation:** if job salary available: ratio vs. user's desired minimum/target: `≥ target → 1.0`; between min and target linear 0.6→1.0; `< min → max(0, 0.6·(job_max/min))`; unavailable if no salary.
 6. **Freshness:** `exp(−ln2 · age_days/half_life)` with `half_life = 14` d, using `max(first_seen, posted_at if plausible)`; unavailable if unknown.
 
-**Aggregation:** `fit = Σ w_d·s_d / Σ w_d` over **available** dimensions; report `dimension_coverage = Σ w_d(available)`; if coverage < 0.6, show a "limited data" badge. Missing dimensions never score zero.
+**Aggregation:** `fit = Σ w_d·s_d / Σ w_d` over **available**, **positively
+weighted** dimensions; zero-weight gate dimensions never enter the numerator or
+denominator. Report `dimension_coverage = Σ w_d(available) / Σ w_d(positive)`;
+if coverage < 0.6, show a "limited data" badge. Missing dimensions never score
+zero. Apply the `0.35` below-minimum-experience cap after aggregation.
 
 ### 11.4 Persistence and explanation
 
@@ -1405,7 +1433,7 @@ Versioned data file (`keyword_taxonomy` table seeded from `data/taxonomy/vN.json
 
 ### 12.4 Resume coverage
 
-For each keyword in the cohort, classify: **covered** (`explicit_with_experience`/`explicit`), **weak evidence** (`inferred`/`limited`), **not mentioned in resume** (absence of mention ≠ absence of ability), **user-declared** status (`have_experience`, `learning`, `no_experience`, `not_relevant`). Missing-skill ranking: `gap_score = prevalence × (required_share + 0.4×preferred_share) × (1 − strength)`, excluding `not_relevant`.
+For each keyword in the cohort, classify: **covered** (`explicit_with_experience`/`explicit`), **weak evidence** (`inferred`/`limited`), **not mentioned in resume** (absence of mention ≠ absence of ability), **user-declared** status (`extensive_experience`, `have_experience`, `learning`, `no_experience`, `not_relevant`). Missing-skill ranking: `gap_score = prevalence × (required_share + 0.4×preferred_share) × (1 − strength)`, excluding `not_relevant`.
 
 Constraints: the app MUST NOT fabricate experience or modify resumes automatically. Suggestions are phrased as "Often requested; not found in your resume — add it only if it reflects real experience." Users may mark each skill's status; these statuses feed matching (§11.3).
 
@@ -1786,7 +1814,7 @@ CREATE TABLE profile_items (                     -- certifications, projects
 
 CREATE TABLE user_skill_status (
   candidate_profile_id TEXT NOT NULL REFERENCES candidate_profiles(id), keyword_id TEXT NOT NULL REFERENCES keyword_taxonomy(id),
-  status TEXT NOT NULL CHECK (status IN ('have_experience','learning','no_experience','not_relevant')), updated_at TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('extensive_experience','have_experience','learning','no_experience','not_relevant')), updated_at TEXT NOT NULL,
   PRIMARY KEY (candidate_profile_id, keyword_id)
 ) STRICT;
 
@@ -2223,11 +2251,11 @@ All methods below MUST exist by their milestone (§21). "LR" = long-running (ret
 
 ### 17.2 Concurrency and resource control
 
-- Asyncio throughout the worker; global concurrency cap (default 8 requests), per-origin cap 2, per-origin token bucket (1 req/s default), per-source run budgets (requests, bytes, wall-time).
+- Asyncio throughout the worker; global background concurrency cap (default 8 requests) plus four UI request slots, per-origin cap 2, per-origin token bucket (1 req/s default), per-source run budgets (requests, bytes, wall-time). One UI slot is reserved for health/status/profile/settings/source-count reads, so a ranked query, crawl or recalculation cannot consume every slot the shell needs; heavy UI reads share the other three.
 - One shared crawl gate (`crawl.global_concurrency`) bounds **concurrent source crawls**, whether they come from a per-source schedule or from the automatic discovery pass. The pass additionally caps how many sources it registers and crawls (`discovery.max_*_per_run`), so background work never starves user-initiated requests or the UI.
 - Background priorities: user-initiated (`1`) > on-demand verify (`2`) > discovery (`5`) > analytics/maintenance (`8`). Lower-priority tasks yield (cooperative `await sleep(0)` checkpoints) and pause when the UI window is focused and heavy interaction is detected (optional "quiet mode").
 - Playwright is started lazily, limited to 1 browser with ≤ 2 pages for extraction, closed after idle timeout (60 s).
-- CPU-bound work (fingerprinting, TF-IDF, parsing) offloaded to a bounded executor; large batches chunked.
+- CPU-bound work (fingerprinting, TF-IDF, parsing) offloaded to a bounded executor; large batches chunked. The matching executor keeps at least two scorer threads so one background evaluation cannot occupy the only thread a user-initiated ranked refresh needs.
 
 ### 17.3 Incremental processing and caching
 
@@ -2431,8 +2459,8 @@ suppression:
   company_wide_cooldown_days: 90
 matching:
   model: fit.weighted_v1
-  weights: {skills_resume: 0.35, experience_seniority: 0.20, responsibilities: 0.20,
-            location_workplace: 0.10, compensation: 0.10, freshness: 0.05}
+  weights: {skills_resume: 0.60, experience_seniority: 0.15, responsibilities: 0.05,
+            location_workplace: 0.00, compensation: 0.05, freshness: 0.15}
   freshness_half_life_days: 14
   min_dimension_coverage_warning: 0.6
 posting_intelligence:

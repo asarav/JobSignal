@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from app.application.cpu import UI_EXECUTOR, run_cpu
 from app.domain.services.job_requirements import (
     REQUIREMENTS_VERSION,
     analysis_hash_for,
@@ -51,24 +52,41 @@ async def ensure_requirements(
         job["requirements"] = requirements
         return job
 
-    analysis = analyze_job(
+    # ``analyze_job`` is a CPU/regex pass.  Ranking touches a bounded window
+    # of up to 2,000 rows; doing that synchronously on the event loop starved
+    # the IPC reader long enough that status/profile polls timed out under a
+    # crawl.  Keep the analysis bounded but off the loop.
+    analysis = await run_cpu(
+        UI_EXECUTOR,
+        analyze_job,
         title,
         description,
         location_text=location,
         workplace_type=workplace,
     )
+    # A connector can provide explicit required skills even when the body has
+    # no section labels for the analyzer to read.  Do not erase that stronger
+    # evidence just because the heuristic returned an empty list.
+    required_skills = list(analysis.required_skills) or [
+        str(value) for value in (job.get("required_skills") or []) if value
+    ]
+    preferred_skills = list(analysis.preferred_skills) or [
+        str(value) for value in (job.get("preferred_skills") or []) if value
+    ]
     payload = analysis.to_dict()
+    payload["required_skills"] = required_skills
+    payload["preferred_skills"] = preferred_skills
     await uow.jobs.update_requirements(
         str(job.get("id")),
         payload,
         analysis.analysis_hash,
-        required_skills=analysis.required_skills,
-        preferred_skills=analysis.preferred_skills,
+        required_skills=required_skills,
+        preferred_skills=preferred_skills,
     )
     job["requirements"] = payload
     job["requirements_hash"] = analysis.analysis_hash
-    job["required_skills"] = list(analysis.required_skills)
-    job["preferred_skills"] = list(analysis.preferred_skills)
+    job["required_skills"] = required_skills
+    job["preferred_skills"] = preferred_skills
     return job
 
 
