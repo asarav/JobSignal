@@ -8,11 +8,13 @@ mapping, task persistence/cancellation, and graceful shutdown.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import os
 import site
 import sqlite3
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -122,6 +124,176 @@ async def spawn_worker(
     assert ready["v"] == 1
     assert ready["data"]["protocol_versions"] == [1]
     return worker
+
+
+#: The intelligence pass is the write load the shell used to queue behind.
+SEEDED_JOBS = 800
+_STAMP = "2026-11-20T12:00:00Z"
+#: A request that takes longer than this did not use the reserved lane.
+ESSENTIAL_LATENCY_S = 5.0
+
+
+async def seed_postings(path: Path, jobs: int = SEEDED_JOBS) -> None:
+    """Create the schema and enough postings for a multi-second write pass."""
+    await migrate(path)
+    conn = sqlite3.connect(path)
+    try:
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.executemany(
+            "INSERT INTO companies(id, canonical_name, normalized_name, created_at) "
+            "VALUES (?, ?, ?, ?)",
+            [(f"co_{index}", f"Company {index}", f"company {index}", _STAMP) for index in range(2)],
+        )
+        conn.execute(
+            "INSERT INTO sources(id, url, kind, created_at, updated_at) "
+            "VALUES ('src_1', 'https://acme.test/careers', 'ats', ?, ?)",
+            (_STAMP, _STAMP),
+        )
+        conn.executemany(
+            "INSERT INTO jobs(id, company_id, title, normalized_title, description_text, "
+            "source_id, canonical_url, posting_status, content_hash, posted_at, "
+            "first_seen_at, last_seen_at, fetched_at, created_at, updated_at) "
+            "VALUES (?, ?, 'Senior Data Engineer', 'senior data engineer', "
+            "'Own ingestion pipelines with python and sql. Kubernetes.', "
+            "'src_1', ?, 'active', ?, ?, ?, ?, ?, ?, ?)",
+            [
+                (
+                    f"job_{index}",
+                    f"co_{index % 2}",
+                    f"https://acme.test/jobs/{index}",
+                    f"hash-{index}",
+                    _STAMP,
+                    _STAMP,
+                    _STAMP,
+                    _STAMP,
+                    _STAMP,
+                    _STAMP,
+                )
+                for index in range(jobs)
+            ],
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+class Pump:
+    """One reader for NDJSON, so several requests can be in flight at once."""
+
+    def __init__(self, worker: WorkerProcess) -> None:
+        self.worker = worker
+        self.pending: dict[str, asyncio.Future[dict[str, Any]]] = {}
+        self.reader = asyncio.create_task(self._read())
+
+    async def _read(self) -> None:
+        while True:
+            try:
+                message = await self.worker.read()
+            except TimeoutError:
+                continue
+            if message.get("type") == "event":
+                self.worker.events.append(message)
+                continue
+            future = self.pending.pop(str(message.get("id")), None)
+            if future is not None and not future.done():
+                future.set_result(message)
+
+    async def request(
+        self, method: str, params: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        self.worker._sequence += 1
+        request_id = f"it-{self.worker._sequence}"
+        future: asyncio.Future[dict[str, Any]] = asyncio.get_running_loop().create_future()
+        self.pending[request_id] = future
+        await self.worker.send(
+            {
+                "v": 1,
+                "type": "request",
+                "id": request_id,
+                "method": method,
+                "params": params or {},
+                "meta": {},
+            }
+        )
+        return await asyncio.wait_for(future, timeout=TIMEOUT)
+
+    async def close(self) -> None:
+        self.reader.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await self.reader
+
+
+@pytest.mark.asyncio
+async def test_essential_reads_answer_while_background_work_runs(tmp_path):
+    """The shell's reads keep the reserved lane: no ``task.timeout`` under load.
+
+    This is the live symptom end to end: a write pass and heavy list reads were
+    running, ``discovery.get_status`` and ``resume.get_profile`` queued behind
+    them and hit the 60 s task timeout, and the UI showed "Status unavailable".
+    """
+    data = tmp_path / "data"
+    data.mkdir()
+    await seed_postings(data / "lodestar.sqlite")
+    worker = await spawn_worker(data)
+    pump = Pump(worker)
+    try:
+        queued = await pump.request(
+            "posting_intelligence.evaluate",
+            {"job_ids": [f"job_{index}" for index in range(SEEDED_JOBS)], "force": True},
+        )
+        assert "error" not in queued, queued.get("error")
+        load_task_id = queued["result"]["task_id"]
+
+        # Three heavy ranked windows in flight, on top of the running write pass.
+        heavy = asyncio.gather(
+            pump.request("jobs.ranked", {}),
+            pump.request("jobs.ranked", {}),
+            pump.request("jobs.ranked", {}),
+        )
+        await asyncio.sleep(0)
+
+        essential = (
+            ("discovery.get_status", {}),
+            ("resume.get_profile", {"profile_id": "default"}),
+            ("sources.list", {}),
+        )
+        latencies: dict[str, float] = {}
+        load_running = False
+        for method, params in essential:
+            started = time.perf_counter()
+            response = await pump.request(method, params)
+            latencies[method] = time.perf_counter() - started
+            assert "error" not in response, response.get("error")
+            tasks = await pump.request("tasks.list", {})
+            load_running = load_running or any(
+                row.get("id") == load_task_id and row.get("status") == "running"
+                for row in tasks["result"]["tasks"]
+            )
+
+        for response in await heavy:
+            assert "error" not in response, response.get("error")
+
+        assert load_running, "the write pass finished before the reads were timed"
+        assert max(latencies.values()) < ESSENTIAL_LATENCY_S, latencies
+
+        # The load was real work, not a task that died on its first row: it
+        # completes cleanly after the reads were timed.
+        deadline = time.perf_counter() + 60.0
+        clock = time.perf_counter()
+        while True:
+            tasks = await pump.request("tasks.list", {})
+            row = next(
+                row for row in tasks["result"]["tasks"] if row["id"] == load_task_id
+            )
+            if row["status"] not in ("queued", "running"):
+                break
+            assert time.perf_counter() - clock < deadline, row
+            await asyncio.sleep(0.05)
+        assert row["status"] == "completed", row
+        assert row.get("error") is None, row
+    finally:
+        await pump.close()
+        await worker.close()
 
 
 @pytest.mark.asyncio

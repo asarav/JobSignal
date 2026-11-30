@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Awaitable, Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from statistics import median
 from typing import Any
 
@@ -87,6 +87,10 @@ class Measurement:
     baseline_ms: float | None = None
     within_budget: bool = True
     within_baseline: bool = True
+    #: Samples that were proven to hit the store rather than a cache.  Zero for
+    #: the plain scenarios; the catalogue scenarios must equal their repeats or
+    #: the measurement timed a stale-while-revalidate return.
+    cold_samples: int = 0
 
 
 def baseline_limit_ms(baseline_ms: float) -> float:
@@ -104,16 +108,32 @@ async def _measure(
     work: Callable[[], Awaitable[Any]],
     *,
     repeats: int,
+    reset: Callable[[], None] | None = None,
+    acquired: Callable[[], int] | None = None,
 ) -> Measurement:
     samples: list[float] = []
+    cold_samples = 0
     # One untimed warm-up: the first read of a scenario pays lazy imports and
     # first-query setup that are not part of steady-state cost.
     await work()
     for _ in range(max(1, repeats)):
+        if reset is not None:
+            reset()
+        before = acquired() if acquired is not None else 0
         started = time.perf_counter()
         await work()
         samples.append((time.perf_counter() - started) * 1000.0)
+        if acquired is not None:
+            if acquired() <= before:
+                raise AssertionError(
+                    f"{name}: sample {len(samples)} never touched the store -- it "
+                    "was answered from a cache, so this benchmark would prove "
+                    "nothing"
+                )
+            cold_samples += 1
     value = round(median(samples), 2)
+    if acquired is not None and value <= 0.0:
+        raise AssertionError(f"{name} measured {value} ms with the path forced cold")
     budget = BUDGETS_MS.get(name, 1000.0)
     return Measurement(
         scenario=name,
@@ -121,6 +141,7 @@ async def _measure(
         samples_ms=[round(sample, 2) for sample in samples],
         budget_ms=budget,
         within_budget=value <= budget,
+        cold_samples=cold_samples,
     )
 
 
@@ -176,6 +197,7 @@ def summarize(results: Sequence[Measurement]) -> dict[str, Any]:
                 "baseline_ms": item.baseline_ms,
                 "within_budget": item.within_budget,
                 "within_baseline": item.within_baseline,
+                "cold_samples": item.cold_samples,
             }
             for item in results
         },
@@ -215,6 +237,26 @@ async def seed_catalogue(db_path: Any, *, rows: int = CATALOGUE_ROWS) -> None:
         await conn.commit()
 
 
+class _CountingFactory:
+    """The real unit-of-work factory, with a count of acquisitions.
+
+    A catalogue read that returns from its stale-while-revalidate cache opens no
+    unit of work, so an unchanged count is the benchmark's proof that a sample
+    never reached the store.
+    """
+
+    def __init__(self, factory: Any) -> None:
+        self._factory = factory
+        self.acquired = 0
+
+    def __call__(self, *args: Any, **kwargs: Any) -> Any:
+        self.acquired += 1
+        return self._factory(*args, **kwargs)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._factory, name)
+
+
 async def run_catalogue_scenarios(
     container: Any,
     *,
@@ -223,7 +265,13 @@ async def run_catalogue_scenarios(
     baseline: Mapping[str, Any] | None = None,
     seed: bool = True,
 ) -> list[Measurement]:
-    """Measure the registry reads with the catalogue at production scale."""
+    """Measure the registry reads with the catalogue at production scale.
+
+    Both reads answer from a stale-while-revalidate cache once warm, so each
+    sample clears the caches first and must open a unit of work: timing the
+    cached return would report ~0 ms and prove nothing about the SQL path the
+    59k-source gates are about.
+    """
     from app.application.auto_discover import AutoDiscoverUseCase
     from app.application.commands.sources import SourcesUseCase
     from app.application.sources import SourceRegistry
@@ -236,17 +284,35 @@ async def run_catalogue_scenarios(
         raise RuntimeError("the catalogue benchmark needs the SQLite store")
     if seed:
         await seed_catalogue(db_path, rows=rows)
-    registry = SourceRegistry(container.uow_factory, [])
-    discovery = AutoDiscoverUseCase(container, registry, container.http)
-    sources = SourcesUseCase(container, registry)
+    counter = _CountingFactory(container.uow_factory)
+    wired = replace(container, uow_factory=counter)
+    registry = SourceRegistry(counter, [])
+    discovery = AutoDiscoverUseCase(wired, registry, container.http)
+    sources = SourcesUseCase(wired, registry)
+
+    async def status_cold() -> dict[str, Any]:
+        # Stale-while-revalidate would otherwise answer instantly.
+        discovery._status_cache = None
+        discovery._snapshot_cache = None
+        return await discovery.status()
+
+    async def list_cold() -> Any:
+        sources._list_cache = None
+        return await sources.list()
+
     work: dict[str, Callable[[], Awaitable[Any]]] = {
-        "discovery.status_59k": discovery.status,
-        "sources.list_59k": sources.list,
+        "discovery.status_59k": status_cold,
+        "sources.list_59k": list_cold,
     }
     recorded = dict((baseline or {}).get("scenarios") or {})
     results: list[Measurement] = []
     for name in CATALOGUE_SCENARIOS:
-        measured = await _measure(name, work[name], repeats=repeats)
+        measured = await _measure(
+            name,
+            work[name],
+            repeats=repeats,
+            acquired=lambda: counter.acquired,
+        )
         measured.budget_ms = CATALOGUE_BUDGETS_MS[name]
         measured.within_budget = measured.median_ms <= measured.budget_ms
         entry = recorded.get(name)
@@ -256,6 +322,24 @@ async def run_catalogue_scenarios(
                 measured.baseline_ms
             )
         results.append(measured)
+
+    # A cold call must also report the seeded catalogue: a path that runs but
+    # reads the wrong table would otherwise be fast and meaningless.  The
+    # dataset may carry extra rows (the hot-path seed adds one source of its
+    # own), so the check is the seeded floor plus agreement between the reads.
+    payload = await status_cold()
+    status_total = int(payload.get("sources", -1))
+    if status_total < rows:
+        raise AssertionError(
+            f"cold status reported {status_total} sources, expected at least {rows}"
+        )
+    listing = await list_cold()
+    list_total = int(getattr(listing, "total", -1))
+    if list_total != status_total:
+        raise AssertionError(
+            "cold status and Sources page disagree about the registry: "
+            f"{status_total} vs {list_total}"
+        )
     return results
 
 

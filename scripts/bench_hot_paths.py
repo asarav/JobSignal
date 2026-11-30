@@ -135,21 +135,24 @@ def _load_baseline() -> dict:
 async def main(args: argparse.Namespace) -> int:
     with tempfile.TemporaryDirectory(prefix="jobsignal-bench-") as tmp:
         container = await _build(Path(tmp))
-        await _seed(container)
-        baseline = None if args.write else _load_baseline()
-        results = await run_scenarios(container, repeats=args.repeats, baseline=baseline)
-        summary = summarize(results)
-        catalogue_baseline = (baseline or {}).get("catalogue")
-        catalogue = await run_catalogue_scenarios(
-            container,
-            rows=args.catalogue_rows,
-            repeats=args.repeats,
-            baseline=catalogue_baseline,
-        )
-        catalogue_summary = summarize(catalogue)
-        # Windows refuses to remove the temp directory while the pooled
-        # connections still hold the file open.
-        await container.uow_factory.aclose()
+        try:
+            await _seed(container)
+            baseline = None if args.write else _load_baseline()
+            results = await run_scenarios(container, repeats=args.repeats, baseline=baseline)
+            summary = summarize(results)
+            catalogue_baseline = (baseline or {}).get("catalogue")
+            catalogue = await run_catalogue_scenarios(
+                container,
+                rows=args.catalogue_rows,
+                repeats=args.repeats,
+                baseline=catalogue_baseline,
+            )
+            catalogue_summary = summarize(catalogue)
+        finally:
+            # Windows refuses to remove the temp directory while the pooled
+            # connections still hold the file open, and that cleanup error would
+            # otherwise hide the gate failure that caused it.
+            await container.uow_factory.aclose()
     print(json.dumps(summary, indent=2))
     print(json.dumps({"catalogue": catalogue_summary}, indent=2))
     if args.write:

@@ -17,15 +17,18 @@ import math
 import statistics
 import time
 from collections.abc import Awaitable, Callable, Iterator, Sequence
-from datetime import UTC, datetime
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import aiosqlite
 import pytest
-from app.application.auto_discover import AutoDiscoverUseCase
+from app.application.auto_discover import AUTO_DISCOVER_STATE_KEY, AutoDiscoverUseCase
 from app.application.commands.sources import SourcesUseCase
+from app.application.intelligence import RiskEvaluationService
 from app.application.sources import SourceRegistry
+from app.application.tiers import TierService
 from app.infrastructure.persistence.sqlite.connections import reserved_read
 from app.infrastructure.persistence.sqlite.migrator import migrate
 from app.infrastructure.persistence.sqlite.repositories import (
@@ -40,6 +43,8 @@ from tests.support.containers import build_test_container
 
 TOTAL_SOURCES = 58_870
 ACTIVE_SOURCES = 2_000
+#: The posting-intelligence pass writes its assessments in batches of this size.
+SEEDED_JOBS = 200
 NOW = datetime(2026, 11, 20, 12, 0, tzinfo=UTC)
 
 #: A warm ``SELECT * FROM sources`` on the real 59k install took 294 ms; these
@@ -82,10 +87,56 @@ async def _seed(path: Path, total: int, active: int) -> None:
         await conn.commit()
 
 
+_COMPANY_INSERT = """
+INSERT INTO companies(id, canonical_name, normalized_name, created_at)
+VALUES (?, ?, ?, ?)
+"""
+
+_JOB_INSERT = """
+INSERT INTO jobs(id, company_id, title, normalized_title, description_text,
+  source_id, canonical_url, posting_status, content_hash, posted_at,
+  first_seen_at, last_seen_at, fetched_at, created_at, updated_at)
+VALUES (?, ?, 'Senior Data Engineer', 'senior data engineer',
+  'Own ingestion pipelines with python and sql. Work with kubernetes.',
+  'src_000000', ?, 'active', ?, ?, ?, ?, ?, ?, ?)
+"""
+
+
+async def _seed_jobs(path: Path, count: int) -> None:
+    """Postings for the intelligence pass: it writes assessments per job."""
+    stamp = NOW.isoformat()
+    posted = (NOW - timedelta(days=3)).isoformat()
+    async with aiosqlite.connect(path) as conn:
+        await conn.executemany(
+            _COMPANY_INSERT,
+            [(f"co_{index}", f"Company {index}", f"company {index}", stamp) for index in range(2)],
+        )
+        await conn.executemany(
+            _JOB_INSERT,
+            [
+                (
+                    f"job_{index}",
+                    f"co_{index % 2}",
+                    f"https://acme.test/jobs/{index}",
+                    f"hash-{index}",
+                    posted,
+                    posted,
+                    posted,
+                    posted,
+                    stamp,
+                    stamp,
+                )
+                for index in range(count)
+            ],
+        )
+        await conn.commit()
+
+
 @pytest.fixture(scope="module")
 def scale_db(tmp_path_factory: pytest.TempPathFactory) -> Path:
     path = tmp_path_factory.mktemp("scale") / "catalogue.sqlite"
     asyncio.run(_seed(path, TOTAL_SOURCES, ACTIVE_SOURCES))
+    asyncio.run(_seed_jobs(path, SEEDED_JOBS))
     return path
 
 
@@ -177,16 +228,21 @@ async def test_status_list_and_is_due_stay_indexed_at_59k(scale_db: Path) -> Non
                 assert "COVERING INDEX" in line, line
 
         async def status() -> dict[str, Any]:
-            # A poll reaches the SQL aggregates whenever the snapshot cache has
-            # expired (the UI polls every 2 s, the cache lives 5 s), so the
-            # gate times that path rather than the cached one.
+            # Both caches are stale-while-revalidate, so a warm call returns
+            # instantly and would time nothing.  The gate is the cold path: the
+            # SQL aggregates a first poll (or a post-mutation poll) runs.
+            wire.discovery._status_cache = None
             wire.discovery._snapshot_cache = None
             return await wire.discovery.status()
 
         status_ms = await _timed(status)
         assert p95(status_ms) <= STATUS_P95_MS, measured("status", status_ms)
 
-        list_ms = await _timed(wire.sources.list)
+        async def list_page() -> Any:
+            wire.sources._list_cache = None
+            return await wire.sources.list()
+
+        list_ms = await _timed(list_page)
         assert p95(list_ms) <= LIST_P95_MS, measured("list", list_ms)
 
         result = await wire.sources.list()
@@ -256,8 +312,20 @@ async def test_read_paths_never_materialise_the_whole_registry(
     monkeypatch.setattr(SqliteSourceRepository, "list", forbidden)
     monkeypatch.setattr(SqliteSourceRepository, "identities", forbidden)
     try:
+        # Cold caches: a warm snapshot would answer without touching the store,
+        # which would let a whole-table read slip past this guard.
+        wire.discovery._status_cache = None
+        wire.discovery._snapshot_cache = None
+        wire.sources._list_cache = None
         status = await wire.discovery.status()
         listing = await wire.sources.list()
+        # The due batch a crawl pass pulls is a page of active boards too; it
+        # must come from the scheduling index, not a catalogue rebuild.
+        batch = await wire.discovery._due_sources(200)
+        assert batch
+        assert len(batch) <= 200
+        assert all(not source.catalog for source in batch)
+        assert isinstance(await wire.discovery.is_due(batch[0]), bool)
     finally:
         await wire.close()
 
@@ -317,6 +385,24 @@ async def test_concurrent_writers_and_pollers_never_lock(scale_db: Path) -> None
         except Exception as exc:  # noqa: BLE001 - collected and asserted below
             errors.append(f"writer {index}: {exc}")
 
+    state_writes = 0
+
+    async def discovery_state() -> None:
+        """The pass-state write a discovery run performs between batches."""
+        nonlocal state_writes
+        try:
+            for turn in range(8):
+                async with factory() as uow:
+                    await uow.settings.put(
+                        AUTO_DISCOVER_STATE_KEY,
+                        {"last_run_at": NOW.isoformat(), "turn": turn},
+                    )
+                    await uow.commit()
+                state_writes += 1
+                await asyncio.sleep(0.05)
+        except Exception as exc:  # noqa: BLE001 - collected and asserted below
+            errors.append(f"discovery state: {exc}")
+
     async def poller() -> None:
         while not stop.is_set():
             started = time.perf_counter()
@@ -326,14 +412,105 @@ async def test_concurrent_writers_and_pollers_never_lock(scale_db: Path) -> None
 
     poll = asyncio.create_task(poller())
     try:
-        await asyncio.gather(*(writer(index) for index in range(8)))
+        await asyncio.gather(
+            *(writer(index) for index in range(8)),
+            discovery_state(),
+        )
     finally:
         stop.set()
         await poll
         await wire.close()
 
     assert errors == []
+    assert state_writes == 8
     # Phase 4's gate: even while eight writers hold the pool, a status poll
     # stays well inside the interactive budget.
     assert len(status_ms) >= 10
     assert p95(status_ms) <= 100.0, f"status under load p95 {p95(status_ms):.1f} ms"
+
+
+@pytest.mark.asyncio
+async def test_tiering_and_intelligence_writes_never_lock(scale_db: Path) -> None:
+    """The other writers in the pass: a 500-row tier batch and 200 assessments.
+
+    The live log failed all of them the same way as the crawls --
+    ``discovery.tiering_failed`` and ``intelligence.pass_failed`` were
+    ``database is locked`` -- so they run against the same eight crawl writers
+    rather than being asserted from the crawl result alone.
+    """
+    factory = SqliteUnitOfWorkFactory(db_path=scale_db, clock_now=lambda: NOW)
+    wire = _Wire(factory)
+    errors: list[str] = []
+    written = {"tiers": 0, "assessments": 0}
+    stop = asyncio.Event()
+
+    async def crawl_writer(index: int) -> None:
+        source_id = f"src_{index:06d}"
+        try:
+            for turn in range(12):
+                async with factory() as uow:
+                    run_id = f"run_other_{index}_{turn}"
+                    await uow.crawl_runs.create(run_id, source_id, started_at=NOW)
+                    await uow.crawl_runs.finish(
+                        run_id,
+                        status="completed",
+                        finished_at=NOW,
+                        stats={"new": 2, "updated": 0},
+                    )
+                    await uow.commit()
+                await asyncio.sleep(0.05)
+        except Exception as exc:  # noqa: BLE001 - collected and asserted below
+            errors.append(f"crawl {index}: {exc}")
+
+    async def tierer() -> None:
+        try:
+            for _ in range(3):
+                async with factory() as uow:
+                    candidates = await uow.sources.due_page(500)
+                sources = [
+                    replace(source, schedule={**source.schedule, "tier": "core"})
+                    for source, _ in candidates
+                ]
+                async with factory() as uow:
+                    await uow.sources.save_many(sources)
+                    await uow.commit()
+                # A pass now re-decides the tier in one batch transaction; with
+                # no profile signals it clears the tier it just wrote.
+                cleared = await TierService(wire.container).assign(sources)
+                written["tiers"] += len(cleared)
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"tiering: {exc}")
+
+    async def intelligence() -> None:
+        try:
+            for _ in range(2):
+                result = await RiskEvaluationService(wire.container).evaluate(
+                    job_ids=[f"job_{index}" for index in range(SEEDED_JOBS)],
+                    force=True,
+                )
+                written["assessments"] += int(result["evaluated"])
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"intelligence: {exc}")
+
+    async def poller() -> None:
+        while not stop.is_set():
+            await wire.discovery.status()
+            await asyncio.sleep(0.02)
+
+    poll = asyncio.create_task(poller())
+    try:
+        await asyncio.gather(
+            *(crawl_writer(index) for index in range(8)),
+            tierer(),
+            intelligence(),
+        )
+    finally:
+        stop.set()
+        await poll
+        await wire.close()
+
+    assert errors == []
+    # The writes really happened, so "no lock error" is about contention and
+    # not about the batch silently doing nothing.
+    assert written["tiers"] >= 500, written
+    assert written["assessments"] >= SEEDED_JOBS, written

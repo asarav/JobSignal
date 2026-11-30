@@ -116,6 +116,10 @@ async def test_the_catalogue_scenarios_measure_the_59k_registry_reads(
     for name, item in measured.items():
         assert item.budget_ms == CATALOGUE_BUDGETS_MS[name]
         assert item.within_budget, f"{name} took {item.median_ms} ms"
+        # Every sample must have cleared the stale-while-revalidate caches and
+        # opened a unit of work; a cached return would be ~0 ms and prove nothing.
+        assert item.cold_samples == 2, f"{name} timed {item.cold_samples} cold samples"
+        assert item.median_ms > 0, f"{name} measured {item.median_ms} ms"
 
 
 def test_the_baseline_records_the_catalogue_dataset() -> None:
