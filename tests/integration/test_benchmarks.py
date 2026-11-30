@@ -9,11 +9,13 @@ import pytest
 from app.application.benchmarks import (
     BASELINE_SLACK_MS,
     BUDGETS_MS,
+    CATALOGUE_SCENARIOS,
     NAMED_HOT_PATHS,
     SCENARIOS,
     baseline_limit_ms,
     run_scenarios,
     summarize,
+    warm_baseline_entries,
     warm_samples,
 )
 from app.application.keywords import KeywordPersistenceService
@@ -89,6 +91,43 @@ def test_the_plan_named_paths_are_all_measured_and_baselined() -> None:
         assert baseline["scenarios"][name]["median_ms"] > 0
     for entry in baseline["scenarios"].values():
         assert entry["median_ms"] > 0
+
+
+def _baseline_path() -> Path:
+    return Path(__file__).resolve().parents[2] / "benchmarks" / "hot_paths_baseline.json"
+
+
+def test_the_committed_baseline_is_cold_sourced() -> None:
+    """Every committed limit must name a run that actually reached the store."""
+    baseline = json.loads(_baseline_path().read_text(encoding="utf-8"))
+    assert baseline["cold_samples_required"] >= 1
+    assert warm_baseline_entries(baseline) == []
+    for group in ("scenarios", "catalogue"):
+        entries = baseline[group] if group == "scenarios" else baseline[group]["scenarios"]
+        assert set(entries) == (
+            set(SCENARIOS) if group == "scenarios" else set(CATALOGUE_SCENARIOS)
+        )
+        for name, entry in entries.items():
+            assert entry["cold_samples"] >= baseline["cold_samples_required"], name
+            assert entry["median_ms"] > 0, name
+            assert entry["samples_ms"], name
+
+
+def test_a_baseline_entry_short_of_its_cold_run_is_rejected() -> None:
+    short = {
+        "cold_samples_required": 3,
+        "scenarios": {"jobs.list": {"median_ms": 2.0, "cold_samples": 2}},
+        "catalogue": {
+            "scenarios": {
+                "discovery.status_59k": {"median_ms": 3.0, "cold_samples": 3}
+            }
+        },
+    }
+    assert warm_baseline_entries(short) == ["scenarios.jobs.list (2 of 3 cold)"]
+    # A file with no provenance at all cannot demonstrate a cold number.
+    assert warm_baseline_entries(
+        {"scenarios": {"jobs.list": {"median_ms": 2.0}}}
+    ) == ["scenarios.jobs.list (0 of 1 cold)"]
 
 
 def test_the_bench_script_loads_the_committed_baseline() -> None:

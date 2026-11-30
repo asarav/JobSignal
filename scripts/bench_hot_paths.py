@@ -181,8 +181,16 @@ async def main(args: argparse.Namespace) -> int:
                     },
                     "tolerance": 1.25,
                     "absolute_slack_ms": BASELINE_SLACK_MS,
+                    # Provenance: every entry below was measured with this many
+                    # samples that each opened a unit of work.  A reader (and
+                    # the test suite) can tell a cold baseline from a warm one.
+                    "cold_samples_required": max(1, args.repeats),
                     "scenarios": {
-                        name: {"median_ms": entry["median_ms"]}
+                        name: {
+                            "median_ms": entry["median_ms"],
+                            "cold_samples": entry["cold_samples"],
+                            "samples_ms": entry["samples_ms"],
+                        }
                         for name, entry in summary["scenarios"].items()
                     },
                     "catalogue": {
@@ -190,8 +198,13 @@ async def main(args: argparse.Namespace) -> int:
                             "sources": args.catalogue_rows,
                             "active_working_set": CATALOGUE_ACTIVE_ROWS,
                         },
+                        "cold_samples_required": max(1, args.repeats),
                         "scenarios": {
-                            name: {"median_ms": entry["median_ms"]}
+                            name: {
+                                "median_ms": entry["median_ms"],
+                                "cold_samples": entry["cold_samples"],
+                                "samples_ms": entry["samples_ms"],
+                            }
                             for name, entry in catalogue_summary["scenarios"].items()
                         },
                     },

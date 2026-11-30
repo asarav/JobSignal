@@ -7,30 +7,79 @@
   },
   "tolerance": 1.25,
   "absolute_slack_ms": 5.0,
+  "cold_samples_required": 3,
   "scenarios": {
     "jobs.list": {
-      "median_ms": 5.79
+      "median_ms": 2.0,
+      "cold_samples": 3,
+      "samples_ms": [
+        2.03,
+        1.87,
+        2.0
+      ]
     },
     "jobs.ranked": {
-      "median_ms": 10.1
+      "median_ms": 3.43,
+      "cold_samples": 3,
+      "samples_ms": [
+        3.39,
+        3.54,
+        3.43
+      ]
     },
     "applications.get_analytics": {
-      "median_ms": 48.23
+      "median_ms": 4.32,
+      "cold_samples": 3,
+      "samples_ms": [
+        4.33,
+        4.32,
+        4.22
+      ]
     },
     "keywords.prevalence": {
-      "median_ms": 3.99
+      "median_ms": 0.82,
+      "cold_samples": 3,
+      "samples_ms": [
+        0.84,
+        0.82,
+        0.76
+      ]
     },
     "keywords.trends": {
-      "median_ms": 5.19
+      "median_ms": 0.55,
+      "cold_samples": 3,
+      "samples_ms": [
+        0.62,
+        0.55,
+        0.52
+      ]
     },
     "jobs.search": {
-      "median_ms": 9.67
+      "median_ms": 1.44,
+      "cold_samples": 3,
+      "samples_ms": [
+        1.52,
+        1.44,
+        1.39
+      ]
     },
     "jobs.get_detail": {
-      "median_ms": 6.76
+      "median_ms": 0.83,
+      "cold_samples": 3,
+      "samples_ms": [
+        0.83,
+        0.75,
+        0.89
+      ]
     },
     "companies.get_detail": {
-      "median_ms": 30.53
+      "median_ms": 14.48,
+      "cold_samples": 3,
+      "samples_ms": [
+        15.24,
+        14.48,
+        13.63
+      ]
     }
   },
   "catalogue": {
@@ -38,12 +87,25 @@
       "sources": 58870,
       "active_working_set": 2000
     },
+    "cold_samples_required": 3,
     "scenarios": {
       "discovery.status_59k": {
-        "median_ms": 3.99
+        "median_ms": 3.99,
+        "cold_samples": 3,
+        "samples_ms": [
+          4.11,
+          3.99,
+          2.63
+        ]
       },
       "sources.list_59k": {
-        "median_ms": 3.62
+        "median_ms": 3.62,
+        "cold_samples": 3,
+        "samples_ms": [
+          3.67,
+          3.47,
+          3.62
+        ]
       }
     }
   }

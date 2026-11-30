@@ -214,6 +214,28 @@ def warm_samples(summary: Mapping[str, Any], repeats: int) -> list[str]:
     ]
 
 
+def warm_baseline_entries(baseline: Mapping[str, Any]) -> list[str]:
+    """Entries in a recorded baseline that do not prove a full cold run.
+
+    Each recorded entry keeps the number of samples that reached the store.
+    Anything below ``cold_samples_required`` is warm-sourced: it cannot be
+    trusted as a regression limit, and a file from before this field existed
+    proves nothing at all.
+    """
+    required = max(1, int(baseline.get("cold_samples_required") or 0))
+    groups = {
+        "scenarios": baseline.get("scenarios") or {},
+        "catalogue": (baseline.get("catalogue") or {}).get("scenarios") or {},
+    }
+    gaps: list[str] = []
+    for group, entries in groups.items():
+        for name, entry in entries.items():
+            recorded = int((entry or {}).get("cold_samples") or 0)
+            if recorded < required:
+                gaps.append(f"{group}.{name} ({recorded} of {required} cold)")
+    return gaps
+
+
 def summarize(results: Sequence[Measurement]) -> dict[str, Any]:
     return {
         "scenarios": {
@@ -385,5 +407,6 @@ __all__ = [
     "run_scenarios",
     "seed_catalogue",
     "summarize",
+    "warm_baseline_entries",
     "warm_samples",
 ]
