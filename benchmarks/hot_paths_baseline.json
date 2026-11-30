@@ -40,10 +40,10 @@
     },
     "scenarios": {
       "discovery.status_59k": {
-        "median_ms": 2.07
+        "median_ms": 3.99
       },
       "sources.list_59k": {
-        "median_ms": 17.49
+        "median_ms": 3.62
       }
     }
   }
