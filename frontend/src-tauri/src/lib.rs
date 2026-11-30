@@ -144,6 +144,19 @@ fn startup_failure_from_line(line: &str) -> Option<Value> {
     }))
 }
 
+/// What a caller sees when the worker is not serving: the cause if it said
+/// one, the historical generic answer if not.
+fn unavailable_envelope_for(request_id: Option<&str>, failure: Option<&Value>) -> Value {
+    match failure {
+        Some(failure) => startup_failure_envelope(request_id, failure),
+        None => error_envelope(
+            request_id,
+            "internal.unexpected",
+            "worker is not available",
+        ),
+    }
+}
+
 /// An error envelope carrying the worker's own startup failure.
 fn startup_failure_envelope(request_id: Option<&str>, failure: &Value) -> Value {
     let code = failure
@@ -504,10 +517,7 @@ impl Supervisor {
             .lock()
             .ok()
             .and_then(|slot| slot.clone());
-        match failure {
-            Some(failure) => startup_failure_envelope(request_id, &failure),
-            None => error_envelope(request_id, "internal.unexpected", "worker is not available"),
-        }
+        unavailable_envelope_for(request_id, failure.as_ref())
     }
 
     async fn shutdown(&self) {
@@ -924,6 +934,14 @@ mod tests {
         let message = envelope["error"]["message"].as_str().unwrap();
         assert!(message.contains("migration checksum mismatch"));
         assert!(message.contains("repair_migration_checksums.py"));
+    }
+
+    #[test]
+    fn a_caller_without_a_reported_failure_gets_the_generic_answer() {
+        let envelope = unavailable_envelope_for(Some("req-2"), None);
+        assert_eq!(envelope["ok"], false);
+        assert_eq!(envelope["error"]["code"], "internal.unexpected");
+        assert_eq!(envelope["error"]["message"], "worker is not available");
     }
 
     #[test]
