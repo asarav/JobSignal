@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -169,3 +170,63 @@ async def test_lexical_pool_excludes_stale_postings() -> None:
     assert texts == ["python sql aws"]
     assert "cobol" not in weights
     assert "python" in weights
+
+
+@pytest.mark.asyncio
+async def test_matching_uses_recent_corpus_for_lexical_idf() -> None:
+    """The real use case weights a rare overlapping token above a common one."""
+    container = build_test_container()
+    recent = datetime.now(UTC).isoformat()
+    for index in range(10):
+        container.uow_factory.jobs[f"job_filler_{index}"] = {
+            **_job(f"job_filler_{index}", "Software Engineer", ("sql",)),
+            "description_text": "python sql aws",
+            "first_seen_at": recent,
+        }
+    container.uow_factory.jobs["job_common"] = {
+        **_job("job_common", "Software Engineer", ("sql",)),
+        "description_text": "python sql aws",
+        "first_seen_at": recent,
+    }
+    container.uow_factory.jobs["job_rare"] = {
+        **_job("job_rare", "Software Engineer", ("sql",)),
+        "description_text": "rust sql aws",
+        "first_seen_at": recent,
+    }
+    async with container.uow_factory() as uow:
+        await uow.resumes.add_profile("default", "Default")
+        await uow.resumes.add_resume_version(
+            "rv_lex",
+            "default",
+            None,
+            "lexical",
+            "parser",
+            "1",
+            "hash_lex",
+            json.dumps({"text": "python rust"}),
+        )
+        await uow.resumes.set_active("default", "rv_lex")
+        await uow.resumes.save_skills(
+            "rv_lex", [{"keyword_id": "sql", "evidence": "explicit"}]
+        )
+        await uow.resumes.update_overrides(
+            "default", {"titles": ["Software Engineer"]}
+        )
+        await uow.commit()
+
+    await MatchingUseCase(container).run(
+        "default", ["job_common", "job_rare"]
+    )
+    payload = await MatchingUseCase(container).get_results("default", limit=10)
+    rows = {row["job_id"]: row for row in payload["results"]}
+    scores = {
+        job_id: {
+            dimension["dimension"]: dimension["score"]
+            for dimension in row["dimensions"]
+        }
+        for job_id, row in rows.items()
+    }
+
+    assert scores["job_rare"]["responsibilities"] > scores["job_common"]["responsibilities"]
+    assert rows["job_rare"]["fit_score"] > rows["job_common"]["fit_score"]
+    assert payload["results"][0]["job_id"] == "job_rare"
