@@ -327,7 +327,13 @@ class JobsUseCase:
         visible = gated
 
         if params.sort == "fit":
-            visible.sort(key=lambda item: (-(item.fit_score or -1), item.title))
+            visible.sort(
+                key=lambda item: (
+                    -(item.fit_score or -1),
+                    -(item.dimension_coverage or 0.0),
+                    item.title,
+                )
+            )
         elif params.sort == "credibility":
             visible.sort(key=lambda item: (-(item.credibility or -1), item.title))
         elif params.sort == "freshness":
@@ -343,6 +349,7 @@ class JobsUseCase:
                     tiers.get(item.job_id, 1),
                     item.rank_score is None,
                     -(item.rank_score or 0.0),
+                    -(item.dimension_coverage or 0.0),
                     item.title,
                 )
             )
@@ -396,6 +403,7 @@ class JobsUseCase:
                     key=lambda item: (
                         role_tier(item.title, families),
                         -(item.fit_score or -1.0),
+                        -(item.dimension_coverage or 0.0),
                         item.title,
                     )
                 )
@@ -631,7 +639,12 @@ async def _attach_fit(
     families = await load_role_families(uow, profile_id)
     for item in summaries:
         row = rows.get(item.job_id)
-        if row is not None and row.get("fit_score") is not None:
+        if row is None:
+            continue
+        coverage = row.get("dimension_coverage")
+        if isinstance(coverage, (int, float)):
+            item.dimension_coverage = round(float(coverage), 4)
+        if row.get("fit_score") is not None:
             fit = round(float(row["fit_score"]), 4)
             item.fit_score = gated_fit(fit, item.title, families)
 

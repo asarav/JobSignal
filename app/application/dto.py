@@ -484,6 +484,9 @@ class JobSummary(DTO):
     preferred_skills: list[str] = Field(default_factory=list)
     missing_required_skills: list[str] = Field(default_factory=list)
     required_skill_coverage: float | None = None
+    #: Share of the positive-weight fit budget backed by real evidence. Used to
+    #: break equal-fit ties toward the better-corroborated posting.
+    dimension_coverage: float | None = None
     #: Parsed country/region eligibility and its human-readable restriction.
     location_scope: dict[str, Any] = Field(default_factory=dict)
 

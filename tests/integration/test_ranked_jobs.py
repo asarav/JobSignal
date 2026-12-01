@@ -295,3 +295,34 @@ async def test_saved_by_rank_cannot_put_an_unrelated_role_first() -> None:
 
     assert [job.job_id for job in result.jobs] == ["job_sw", "job_guard"]
     assert result.jobs[1].fit_score == pytest.approx(0.10)
+
+
+@pytest.mark.asyncio
+async def test_equal_fit_ranks_the_better_evidenced_role_first() -> None:
+    """Fit ties use dimension coverage, not the alphabetical title fallback."""
+    container = build_test_container()
+    container.uow_factory.jobs["job_thin"] = _job("job_thin", "Software Engineer")
+    container.uow_factory.jobs["job_rich"] = _job("job_rich", "Software Engineer")
+    async with container.uow_factory() as uow:
+        await uow.resumes.add_profile("default", "Default")
+        await uow.resumes.update_overrides("default", {"titles": ["Software Engineer"]})
+        for job_id, coverage in (("job_thin", 0.3), ("job_rich", 1.0)):
+            await uow.matches.save_result(
+                f"match_{job_id}",
+                job_id,
+                "default",
+                "resume_1",
+                "fit.weighted_v1",
+                "1.9.0",
+                {},
+                f"hash_{job_id}",
+                0.6,
+                coverage,
+                [],
+                NOW,
+            )
+        await uow.commit()
+
+    result = await JobsUseCase(container).ranked(RankedJobParams(limit=10))
+
+    assert [job.job_id for job in result.jobs] == ["job_rich", "job_thin"]
