@@ -58,11 +58,17 @@ policy-matrix unit test, so the UI cannot drift from the API.
 
 Ranking reads the most recent 2,000 postings that pass the filters (configurable
 up to 5000 per request), ordered by posting date rather than by the last crawl
-that re-saw them. The response reports `window` and `window_truncated`, and
-Discover states it. This keeps the query bounded on a large database; a job
-outside the window is still reachable through search. Moving to a fully indexed
-SQL ranking query is a benchmark-driven follow-up, recorded in ADR-0011's
-"no read model yet" decision.
+that re-saw them. A full matching run scores the same 2,000-posting window
+(explicit `job_ids` still bound a targeted run); the response reports `window`
+and `window_truncated`, and Discover states it. This keeps the query bounded on
+a large database; a job outside the window is still reachable through search.
+Moving to a fully indexed SQL ranking query is a benchmark-driven follow-up,
+recorded in ADR-0011's "no read model yet" decision.
+
+Search itself is FTS5 with the porter tokenizer, a prefix index and bm25 column
+weights (title and company above body text). A strict AND query retries as OR
+only when it returns nothing, quoted phrases stay phrases, and a term is
+expanded through the taxonomy's aliases ("js" also finds "javascript").
 
 ## Fit is computed lazily
 
@@ -86,6 +92,8 @@ input hash, so recomputing over unchanged inputs is cheap.
 - `tests/unit/test_ranking.py` — the policy matrix, factor maths and explanations.
 - `tests/integration/test_ranked_jobs.py` — ordering, hiding, `include_hidden`
   and the reported window over a real in-memory unit of work.
+- `scripts/eval_quality.py` — the committed gold corpus: matching NDCG@10,
+  precision@3, skill extraction F1, search MRR/NDCG and calibration error.
 - `frontend/src/components/RiskBadge.test.tsx` — the badge names the class and
   the confidence, renders nothing without evidence, and never shows a bare
   percentage.

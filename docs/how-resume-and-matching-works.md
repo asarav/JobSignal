@@ -24,7 +24,7 @@ of the same resume against the copy imported before it.
 | Certifications and projects | One entry per line or heading, with its bullet lines kept as details |
 | Years of experience | Derived from merged, non-overlapping employment ranges; `Present` counts up to today; overlaps are counted once. Marked *inferred* |
 | Contact | Name, email, phone, LinkedIn, GitHub and website. **Stored only** — contact details are never used in matching |
-| Skills | Taxonomy v1 mentions, each labelled with an evidence level, the character spans that back it, and the time spent in roles that mention it (`duration_years` / `recency_years`) |
+| Skills | Taxonomy v2 mentions (300+ skills across languages, frameworks, cloud, data, ML, testing, security and enterprise tools), each labelled with an evidence level, the character spans that back it, and the time spent in roles that mention it (`duration_years` / `recency_years`) |
 
 Dates are only recognised from month names with a year, numeric month/year, or a
 bare year. Text such as "Python 3 - 5 years" is not treated as a date range.
@@ -110,6 +110,14 @@ pool, so sharing boilerplate counts far less than sharing a distinguishing
 term. Scores are shares of each job sentence's own weight, not raw token
 counts, so they are comparable across postings of different lengths.
 
+Tokens are lightly stemmed (`testing` and `test` meet) and keep adjacent
+bigrams, so "machine learning" is not reduced to two unrelated words. The
+fallback overlap is an IDF-weighted cosine rather than a share of the smaller
+token set, and each resume sentence can satisfy only one job sentence. Text
+under benefits, perks or about-the-company headings is excluded from the
+responsibility comparison, and a skill written in a negated clause ("No Java
+required") is not treated as a requirement.
+
 Location is a hard gate with weight `0`: a role outside the saved home area or
 restricted to another country is excluded before ranking. It is shown as a
 dimension for explanation only and is not editable.
@@ -122,6 +130,12 @@ The fit score is a **heuristic ordering signal, not a probability of an
 interview**. Skills carry more weight than before because required coverage is
 the part of a posting that cannot be inferred from adjacent prose; the lexical
 term overlap contributes at most 10% when requirements exist.
+
+A matching run scores the newest 2,000 postings by default (the same window the
+Discover feed ranks), and the summary reports when the corpus is larger. The
+committed `benchmarks/quality` gold set measures ordering (NDCG@10, precision@3),
+skill extraction (precision/recall/F1) and calibration error; `scripts/eval_quality.py
+--check` fails CI when any of them regresses.
 
 ## Requirements and ATS keywords
 
