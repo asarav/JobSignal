@@ -50,11 +50,11 @@ _MODEL = WeightedScoringModel()
 
 #: Jobs one unbounded run scores, newest first.  The corpus can be much larger;
 #: the summary reports the truncation instead of implying full coverage.
-MATCHING_JOB_WINDOW = 200
+MATCHING_JOB_WINDOW = 2_000
 
 #: Lexical IDF is calibrated against the postings a candidate is actually
-#: competing against, not the whole archive. The 90-day window and the same
-#: 200-posting bound as the scoring window keep the description scan cheap;
+#: competing against, not the whole archive. The 90-day window and a bounded
+#: sample keep the description scan cheap;
 #: reading thousands of full descriptions took seconds per run.
 RECENT_LEXICAL_WINDOW_DAYS = 90
 RECENT_LEXICAL_TEXT_LIMIT = 200
