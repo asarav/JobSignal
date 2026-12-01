@@ -1490,12 +1490,27 @@ class SqliteDedupRepository:
         snapshot_id: str | None,
         created_at: datetime,
     ) -> None:
+        # (job_id, created_at) is the primary key and created_at has second
+        # resolution, so a job that reaches the writer twice in one second - two
+        # sources in the same batch, or a board listing a posting twice - used to
+        # fail the whole crawl with a UNIQUE violation. Keep the newest set for
+        # that second instead of aborting.
         await self._conn.execute(
             """
             INSERT INTO job_fingerprints(
               job_id, snapshot_id, desc_exact_hash, desc_simhash64, desc_minhash,
               title_key, location_key, algo_version, created_at, ats_key, url_key
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(job_id, created_at) DO UPDATE SET
+              snapshot_id = excluded.snapshot_id,
+              desc_exact_hash = excluded.desc_exact_hash,
+              desc_simhash64 = excluded.desc_simhash64,
+              desc_minhash = excluded.desc_minhash,
+              title_key = excluded.title_key,
+              location_key = excluded.location_key,
+              algo_version = excluded.algo_version,
+              ats_key = excluded.ats_key,
+              url_key = excluded.url_key
             """,
             (
                 job_id,
