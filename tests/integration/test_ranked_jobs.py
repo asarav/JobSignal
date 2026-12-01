@@ -326,3 +326,52 @@ async def test_equal_fit_ranks_the_better_evidenced_role_first() -> None:
     result = await JobsUseCase(container).ranked(RankedJobParams(limit=10))
 
     assert [job.job_id for job in result.jobs] == ["job_rich", "job_thin"]
+
+
+@pytest.mark.asyncio
+async def test_recommended_feed_interleaves_employers() -> None:
+    """No employer takes more than two of the first slots when others exist."""
+    container = build_test_container()
+    seeded = (
+        ("job_a1", "co_a", 0.90),
+        ("job_a2", "co_a", 0.89),
+        ("job_a3", "co_a", 0.88),
+        ("job_b1", "co_b", 0.50),
+        ("job_b2", "co_b", 0.49),
+        ("job_c1", "co_c", 0.40),
+    )
+    for job_id, company_id, _fit in seeded:
+        job = _job(job_id, "Software Engineer")
+        job["company_id"] = company_id
+        container.uow_factory.jobs[job_id] = job
+    async with container.uow_factory() as uow:
+        await uow.resumes.add_profile("default", "Default")
+        await uow.resumes.update_overrides("default", {"titles": ["Software Engineer"]})
+        for job_id, _company, fit in seeded:
+            await uow.matches.save_result(
+                f"match_{job_id}",
+                job_id,
+                "default",
+                "resume_1",
+                "fit.weighted_v1",
+                "1.10.0",
+                {},
+                f"hash_{job_id}",
+                fit,
+                0.8,
+                [],
+                NOW,
+            )
+        await uow.commit()
+
+    result = await JobsUseCase(container).ranked(RankedJobParams(limit=6))
+
+    assert [job.job_id for job in result.jobs] == [
+        "job_a1",
+        "job_a2",
+        "job_b1",
+        "job_b2",
+        "job_c1",
+        "job_a3",
+    ]
+    assert result.total == 6

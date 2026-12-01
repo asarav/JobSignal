@@ -39,6 +39,31 @@ from app.domain.services.role_family import (
 )
 from app.shared.cpu import UI_EXECUTOR, run_cpu
 
+#: Keep the recommended feed from reading as one employer's job board. The
+#: cap is soft: once every employer has had its first slots, remaining roles
+#: fill the page so a small market still returns a full list.
+MAX_POSTINGS_PER_COMPANY = 2
+
+
+def _diversify_by_company(
+    items: Sequence[JobSummary],
+    cap: int = MAX_POSTINGS_PER_COMPANY,
+) -> list[JobSummary]:
+    """Interleave employers in the top slots without shortening the page."""
+    if cap <= 0:
+        return list(items)
+    primary: list[JobSummary] = []
+    overflow: list[JobSummary] = []
+    counts: dict[str, int] = {}
+    for item in items:
+        key = item.company_id or item.company_name or item.job_id
+        if counts.get(key, 0) < cap:
+            primary.append(item)
+            counts[key] = counts.get(key, 0) + 1
+        else:
+            overflow.append(item)
+    return primary + overflow
+
 
 class JobsUseCase:
     def __init__(self, container: Container) -> None:
@@ -353,6 +378,7 @@ class JobsUseCase:
                     item.title,
                 )
             )
+            visible = _diversify_by_company(visible)
         total = len(visible)
         page = visible[params.offset : params.offset + params.limit]
         return RankedJobListResult(
