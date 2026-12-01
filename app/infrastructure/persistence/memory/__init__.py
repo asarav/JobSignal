@@ -4,7 +4,7 @@ import copy
 import json
 from collections.abc import Mapping, Sequence
 from dataclasses import replace as dataclasses_replace
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from app.domain.models.candidate import SearchProfile
@@ -667,6 +667,26 @@ class InMemoryJobRepository:
             for skill in seen:
                 counts[skill] = counts.get(skill, 0) + 1
         return counts
+
+    async def recent_description_texts(
+        self, *, since: datetime, limit: int = 2000
+    ) -> list[str]:
+        cutoff = since.strftime("%Y-%m-%dT%H:%M:%SZ")
+        rows: list[tuple[str, str, str]] = []
+        for job_id, job in self._store.items():
+            seen = job.get("first_seen_at")
+            seen_text = (
+                seen.strftime("%Y-%m-%dT%H:%M:%SZ")
+                if hasattr(seen, "strftime")
+                else str(seen or "")
+            )
+            text = job.get("description_text")
+            if seen_text < cutoff or not isinstance(text, str) or not text.strip():
+                continue
+            rows.append((seen_text, str(job_id), text))
+        # The SQL query orders by rowid (insertion order); a dict preserves that.
+        rows.reverse()
+        return [row[2] for row in rows[: max(1, int(limit))]]
 
     async def mark_not_seen(self, source_id, seen_ids, cutoff, threshold=2, min_spacing_hours=24):
         from datetime import datetime

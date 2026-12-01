@@ -99,11 +99,16 @@ replaced rather than shown with the new weights.
 
 | Dimension | Weight | What it does |
 |---|---:|---|
-| Skills & resume alignment | 0.60 | 80% required coverage + 20% preferred coverage when both exist, with lexical overlap capped at 10%; missing required skills are named |
+| Skills & resume alignment | 0.60 | 80% required coverage + 20% preferred coverage when both exist, with IDF-weighted lexical similarity capped at 10%; missing required skills are named |
 | Experience & seniority | 0.15 | Seniority ladder distance (50%), stated `N+ years` requirement (30%), title overlap (20%); missing parts are dropped and the rest renormalized; a posting that requires more years than the candidate reports is capped at 0.35 fit |
-| Responsibilities alignment | 0.05 | Term overlap between the job description and the resume text; unavailable without both |
+| Responsibilities alignment | 0.05 | IDF-weighted sentence alignment between the job description and the resume text; unavailable without both |
 | Compensation | 0.05 | Posted range against `desired_salary_min` / `desired_salary_target`; neutral when no target is set, unavailable without a salary |
 | Freshness | 0.15 | `exp(−ln2 · age_days / 14)` from `posted_at` (falling back to first seen); unavailable without a date; a posting older than 180 days is capped at 0.35 fit |
+
+Lexical terms are weighted by their percentile in the 90-day recent-posting
+pool, so sharing boilerplate counts far less than sharing a distinguishing
+term. Scores are shares of each job sentence's own weight, not raw token
+counts, so they are comparable across postings of different lengths.
 
 Location is a hard gate with weight `0`: a role outside the saved home area or
 restricted to another country is excluded before ranking. It is shown as a

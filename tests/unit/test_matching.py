@@ -20,6 +20,7 @@ from app.domain.services.matching import (
     normalize_weights,
     skill_idf_weights,
     stated_min_years,
+    token_idf_weights,
 )
 
 
@@ -92,6 +93,48 @@ def test_rarer_skills_get_higher_idf_weight_and_stay_bounded():
     # Deterministic for the same corpus, regardless of input order.
     assert weights == skill_idf_weights({"rust": 1, "python": 100, "sql": 40}, 100)
     assert skill_idf_weights({"python": 100}, 100) == {"python": 1.0}
+
+
+def test_rare_token_match_beats_common_token_match_at_equal_overlap():
+    # One shared token out of three in both descriptions: the nominal overlap
+    # is identical, but only the rare-token sentence is discriminating.
+    token_idf = {"python": 0.1, "sql": 0.1, "aws": 0.1, "rust": 1.0}
+    profile = SimpleNamespace(resume_text="python rust", token_idf=token_idf)
+    common = ResponsibilitiesStrategy().score(
+        profile, {"description_text": "python sql aws."}, MatchContext()
+    ).score
+    rare = ResponsibilitiesStrategy().score(
+        profile, {"description_text": "rust sql aws."}, MatchContext()
+    ).score
+    assert common is not None and rare is not None
+    assert rare > common + 0.4
+
+
+def test_token_weights_are_percentile_calibrated_and_repeatable():
+    pool = ["python sql aws", "python sql docker", "python kubernetes"]
+    weights = token_idf_weights(pool)
+    assert weights["python"] == 0.1
+    assert weights["kubernetes"] > weights["sql"]
+    assert weights == token_idf_weights(list(reversed(pool)))
+    assert token_idf_weights([]) == {}
+
+
+def test_repeated_lexical_scoring_is_identical():
+    profile = SimpleNamespace(
+        skills=[],
+        resume_text="python sql",
+        token_idf={"python": 0.1, "sql": 0.4},
+    )
+    job = {"description_text": "Build python sql services."}
+    cfg = ScoringConfig(model_id="fit.weighted_v1", model_version="1.10.0", weights={})
+    model = WeightedScoringModel()
+    strategies = [SkillsResumeStrategy(), ResponsibilitiesStrategy()]
+    first = model.evaluate(profile, job, None, strategies, cfg)
+    second = model.evaluate(profile, job, None, strategies, cfg)
+    assert first.fit_score == second.fit_score
+    assert [(d.dimension, d.score) for d in first.dimensions] == [
+        (d.dimension, d.score) for d in second.dimensions
+    ]
 
 
 def test_rare_skill_match_beats_common_skill_match_at_equal_count():

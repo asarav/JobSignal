@@ -50,6 +50,13 @@ SKILL_STATUS_STRENGTH = {
 #: skill still contributes.
 IDF_WEIGHT_MIN = 0.5
 IDF_WEIGHT_MAX = 1.5
+#: Lexical terms are weighted by their percentile in the recent posting pool.
+#: A ubiquitous token contributes a tenth of a distinguishing one, so sharing
+#: only boilerplate cannot look like sharing a real responsibility.
+TOKEN_IDF_WEIGHT_MIN = 0.1
+TOKEN_IDF_WEIGHT_MAX = 1.0
+#: A token absent from the recent pool has no rarity evidence either way.
+TOKEN_IDF_UNSEEN_WEIGHT = 0.55
 DEFAULT_WEIGHTS = {
     # Location is a gate, not a tradeable preference: an ineligible posting is
     # removed before scoring, so it must not consume part of the fit budget.
@@ -159,7 +166,11 @@ def _sentences(text: object) -> list[set[str]]:
     return sentences
 
 
-def _sentence_coverage(job_text: object, resume_text: object) -> float | None:
+def _sentence_coverage(
+    job_text: object,
+    resume_text: object,
+    token_idf: Mapping[str, float] | None = None,
+) -> float | None:
     """How much of each job sentence is found in the best resume sentence.
 
     Dividing whole-description overlap by the smaller token set (the old
@@ -167,15 +178,34 @@ def _sentence_coverage(job_text: object, resume_text: object) -> float | None:
     Scoring each job sentence by the share of its own terms covered by its best
     resume sentence, then averaging the strongest ``k`` sentences, rewards a
     posting whose actual responsibilities match and ignores boilerplate.
+
+    With ``token_idf`` the share is weighted by each term's percentile in the
+    recent posting pool. A sentence of ubiquitous boilerplate that matches
+    contributes far less than one sharing a distinguishing term, and dividing
+    by the job sentence's own weight keeps the result comparable across roles.
     """
     job_sentences = _sentences(job_text)
     resume_sentences = _sentences(resume_text)
     if not job_sentences or not resume_sentences:
         return None
-    scores = [
-        max(len(sentence & bullet) / len(sentence) for bullet in resume_sentences)
-        for sentence in job_sentences
-    ]
+
+    def weight(token: str) -> float:
+        if not token_idf:
+            return 1.0
+        value = token_idf.get(token)
+        return float(value) if isinstance(value, (int, float)) else TOKEN_IDF_UNSEEN_WEIGHT
+
+    scores: list[float] = []
+    for sentence in job_sentences:
+        total = sum(weight(token) for token in sentence)
+        if total <= 0:
+            continue
+        scores.append(
+            max(
+                sum(weight(token) for token in sentence & bullet) / total
+                for bullet in resume_sentences
+            )
+        )
     scores.sort(reverse=True)
     top = scores[:_SENTENCE_TOP_K]
     return sum(top) / len(top) if top else None
@@ -270,6 +300,48 @@ def skill_idf_weights(
     }
 
 
+def token_idf_weights(texts: Sequence[object]) -> dict[str, float]:
+    """Percentile-calibrated token weights from a recent posting pool.
+
+    Each token's raw ``log((N + 1) / (df + 1))`` is mapped to its percentile
+    among the pool's tokens: the most ubiquitous token gets 0.1 and the rarest
+    1.0. Ties share a weight, and the result depends only on the texts, so a
+    recompute produces identical scores.
+    """
+    document_frequencies: dict[str, int] = {}
+    documents = 0
+    for text in texts:
+        tokens = _tokens(text)
+        if not tokens:
+            continue
+        documents += 1
+        for token in tokens:
+            document_frequencies[token] = document_frequencies.get(token, 0) + 1
+    if not document_frequencies or documents == 0:
+        return {}
+    raw = {
+        token: math.log((documents + 1) / (count + 1))
+        for token, count in document_frequencies.items()
+    }
+    distinct = sorted(set(raw.values()))
+    if len(distinct) == 1:
+        return {token: TOKEN_IDF_WEIGHT_MAX for token in raw}
+    ranks = {value: index / (len(distinct) - 1) for index, value in enumerate(distinct)}
+    return {
+        token: round(
+            TOKEN_IDF_WEIGHT_MIN
+            + ranks[value] * (TOKEN_IDF_WEIGHT_MAX - TOKEN_IDF_WEIGHT_MIN),
+            6,
+        )
+        for token, value in raw.items()
+    }
+
+
+def _token_idf(profile: Any) -> Mapping[str, float]:
+    weights = getattr(profile, "token_idf", None)
+    return weights if isinstance(weights, Mapping) else {}
+
+
 def _skill_idf(profile: Any, skill: object) -> float:
     """The corpus weight for one skill; neutral when the corpus is unavailable."""
     weights = getattr(profile, "skill_idf", None) or {}
@@ -337,7 +409,7 @@ def required_skill_coverage(
 
 class SkillsResumeStrategy(MatchingStrategy):
     id = "match.skills_resume"
-    version = "1.4.0"
+    version = "1.5.0"
     dimension = "skills_resume"
 
     def score(  # type: ignore[override]
@@ -364,10 +436,16 @@ class SkillsResumeStrategy(MatchingStrategy):
 
         cov_req = coverage(req)
         cov_pref = coverage(pref)
-        lexical = _overlap(
-            _tokens(getattr(profile, "resume_text", "")),
-            _tokens(job.get("description_text")),
+        lexical = _sentence_coverage(
+            job.get("description_text"),
+            getattr(profile, "resume_text", ""),
+            _token_idf(profile),
         )
+        if lexical is None:
+            lexical = _overlap(
+                _tokens(getattr(profile, "resume_text", "")),
+                _tokens(job.get("description_text")),
+            )
         if req and pref:
             score = 0.90 * (0.80 * cov_req + 0.20 * cov_pref) + 0.10 * lexical
         elif req:
@@ -533,7 +611,7 @@ class ExperienceSeniorityStrategy(MatchingStrategy):
 
 class ResponsibilitiesStrategy(MatchingStrategy):
     id = "match.responsibilities"
-    version = "1.2.0"
+    version = "1.3.0"
     dimension = "responsibilities"
 
     def score(  # type: ignore[override]
@@ -552,7 +630,9 @@ class ResponsibilitiesStrategy(MatchingStrategy):
                 weight=0.05,
             )
         score = _sentence_coverage(
-            job.get("description_text"), getattr(profile, "resume_text", "")
+            job.get("description_text"),
+            getattr(profile, "resume_text", ""),
+            _token_idf(profile),
         )
         if score is None:
             score = _overlap(job_tokens, resume_tokens)
@@ -764,7 +844,7 @@ class FreshnessStrategy(MatchingStrategy):
 
 class WeightedScoringModel(ScoringModel):
     id = "fit.weighted_v1"
-    version = "1.9.0"
+    version = "1.10.0"
 
     def evaluate(  # type: ignore[override]
         self,

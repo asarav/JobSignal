@@ -8,6 +8,7 @@ import os
 import uuid
 from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
 
@@ -30,6 +31,7 @@ from app.domain.services.matching import (
     normalize_weights,
     required_skill_coverage,
     skill_idf_weights,
+    token_idf_weights,
 )
 from app.domain.services.role_family import (
     capped_fit,
@@ -49,6 +51,13 @@ _MODEL = WeightedScoringModel()
 #: Jobs one unbounded run scores, newest first.  The corpus can be much larger;
 #: the summary reports the truncation instead of implying full coverage.
 MATCHING_JOB_WINDOW = 200
+
+#: Lexical IDF is calibrated against the postings a candidate is actually
+#: competing against, not the whole archive. The 90-day window and the same
+#: 200-posting bound as the scoring window keep the description scan cheap;
+#: reading thousands of full descriptions took seconds per run.
+RECENT_LEXICAL_WINDOW_DAYS = 90
+RECENT_LEXICAL_TEXT_LIMIT = 200
 
 #: Jobs scored between commits.  A whole run in one transaction held the
 #: SQLite write lock long enough that a concurrent crawl gave up
@@ -131,6 +140,7 @@ class MatchingUseCase:
                 titles=titles,
                 preferences=preferences,
                 skill_idf=skill_idf,
+                token_idf={},
             )
             weights = normalize_weights(
                 dict(await uow.matches.get_weights(profile_id) or DEFAULT_WEIGHTS)
@@ -153,6 +163,16 @@ class MatchingUseCase:
                 jobs = await uow.jobs.list(limit=MATCHING_JOB_WINDOW)
                 available = corpus_total
                 truncated = available > len(jobs)
+
+            # One stable pool for explicit and windowed runs: a per-batch
+            # sample would make the same job score differently depending on
+            # which batch happened to include it.
+            lexical_pool = await uow.jobs.recent_description_texts(
+                since=datetime.now(UTC)
+                - timedelta(days=RECENT_LEXICAL_WINDOW_DAYS),
+                limit=RECENT_LEXICAL_TEXT_LIMIT,
+            )
+            cand.token_idf = token_idf_weights(lexical_pool)
 
             results: list[dict[str, Any]] = []
             scored = 0

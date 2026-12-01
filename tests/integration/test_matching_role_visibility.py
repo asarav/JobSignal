@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 from app.application.commands.matching import MatchingUseCase
+from app.domain.services.matching import token_idf_weights
 from tests.support.containers import build_test_container
 
 NOW = datetime(2026, 3, 1, tzinfo=UTC)
@@ -141,3 +142,30 @@ async def test_matching_derives_idf_from_the_stored_corpus() -> None:
     fits = {row["job_id"]: row["fit_score"] for row in payload["results"]}
     assert fits["job_rare"] > fits["job_common"]
     assert payload["results"][0]["job_id"] == "job_rare"
+
+
+@pytest.mark.asyncio
+async def test_lexical_pool_excludes_stale_postings() -> None:
+    container = build_test_container()
+    recent = datetime.now(UTC)
+    stale = recent - timedelta(days=120)
+    container.uow_factory.jobs["job_new"] = {
+        **_job("job_new", "Software Engineer", ("python",)),
+        "description_text": "python sql aws",
+        "first_seen_at": recent.isoformat(),
+    }
+    container.uow_factory.jobs["job_old"] = {
+        **_job("job_old", "Software Engineer", ("cobol",)),
+        "description_text": "cobol cobol cobol",
+        "first_seen_at": stale.isoformat(),
+    }
+
+    async with container.uow_factory() as uow:
+        texts = await uow.jobs.recent_description_texts(
+            since=recent - timedelta(days=90), limit=2000
+        )
+
+    weights = token_idf_weights(texts)
+    assert texts == ["python sql aws"]
+    assert "cobol" not in weights
+    assert "python" in weights

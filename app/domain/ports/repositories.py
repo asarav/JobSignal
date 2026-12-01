@@ -224,6 +224,17 @@ class JobRepository(Protocol):
         """
         ...
 
+    async def recent_description_texts(
+        self, *, since: datetime, limit: int = 2000
+    ) -> Sequence[str]:
+        """Descriptions from the recent-posting pool, newest first.
+
+        Lexical IDF is calibrated against the corpus the candidate is actually
+        competing against, not the whole historical archive. The window and
+        limit keep the scan bounded for a live recompute.
+        """
+        ...
+
     async def saved_page(
         self,
         *,

@@ -813,6 +813,27 @@ class SqliteJobRepository:
         rows = await cur.fetchall()
         return {str(row[0]): int(row[1]) for row in rows if row[0] is not None}
 
+    async def recent_description_texts(
+        self, *, since: datetime, limit: int = 2000
+    ) -> list[str]:
+        """Descriptions from the recent-posting pool, newest first."""
+        cutoff = since.strftime("%Y-%m-%dT%H:%M:%SZ")
+        cur = await self._conn.execute(
+            """
+            SELECT description_text
+            FROM jobs
+            WHERE first_seen_at >= ?
+              AND description_text IS NOT NULL
+              AND length(trim(description_text)) > 0
+            -- rowid is insertion order: newest postings without sorting 27k
+            -- rows, and the cutoff still enforces the recent window.
+            ORDER BY rowid DESC
+            LIMIT ?
+            """,
+            (cutoff, max(1, int(limit))),
+        )
+        return [str(row[0]) for row in await cur.fetchall() if row[0]]
+
     async def mark_not_seen(self, source_id, seen_ids, cutoff, threshold=2, min_spacing_hours=24):
 
         ts = cutoff.strftime("%Y-%m-%dT%H:%M:%SZ")
