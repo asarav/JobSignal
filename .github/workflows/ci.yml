@@ -58,6 +58,11 @@ jobs:
       - name: Coverage gates
         run: python scripts/check_coverage.py
 
+      # Offline gold set: matching NDCG, skill extraction and search quality
+      # may not regress against the committed baseline.
+      - name: Matching and search quality
+        run: python scripts/eval_quality.py --check
+
   node:
     name: Frontend (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

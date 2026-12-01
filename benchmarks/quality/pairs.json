@@ -1,0 +1,1006 @@
+{
+  "version": "quality.v1",
+  "label_rule": "2 when >=70% of required skills are present, 1 at >=30% or strong preferred overlap, else 0",
+  "pairs": [
+    {
+      "resume_id": "r_backend",
+      "job_id": "p01",
+      "label": 2
+    },
+    {
+      "resume_id": "r_backend",
+      "job_id": "p02",
+      "label": 0
+    },
+    {
+      "resume_id": "r_backend",
+      "job_id": "p03",
+      "label": 1
+    },
+    {
+      "resume_id": "r_backend",
+      "job_id": "p04",
+      "label": 0
+    },
+    {
+      "resume_id": "r_backend",
+      "job_id": "p05",
+      "label": 0
+    },
+    {
+      "resume_id": "r_backend",
+      "job_id": "p06",
+      "label": 0
+    },
+    {
+      "resume_id": "r_backend",
+      "job_id": "p07",
+      "label": 0
+    },
+    {
+      "resume_id": "r_backend",
+      "job_id": "p08",
+      "label": 0
+    },
+    {
+      "resume_id": "r_backend",
+      "job_id": "p09",
+      "label": 1
+    },
+    {
+      "resume_id": "r_backend",
+      "job_id": "p10",
+      "label": 1
+    },
+    {
+      "resume_id": "r_backend",
+      "job_id": "p11",
+      "label": 0
+    },
+    {
+      "resume_id": "r_backend",
+      "job_id": "p12",
+      "label": 0
+    },
+    {
+      "resume_id": "r_backend",
+      "job_id": "p13",
+      "label": 1
+    },
+    {
+      "resume_id": "r_backend",
+      "job_id": "p14",
+      "label": 0
+    },
+    {
+      "resume_id": "r_backend",
+      "job_id": "p15",
+      "label": 0
+    },
+    {
+      "resume_id": "r_backend",
+      "job_id": "p16",
+      "label": 0
+    },
+    {
+      "resume_id": "r_backend",
+      "job_id": "p17",
+      "label": 0
+    },
+    {
+      "resume_id": "r_backend",
+      "job_id": "p18",
+      "label": 0
+    },
+    {
+      "resume_id": "r_backend",
+      "job_id": "p19",
+      "label": 1
+    },
+    {
+      "resume_id": "r_backend",
+      "job_id": "p20",
+      "label": 0
+    },
+    {
+      "resume_id": "r_backend",
+      "job_id": "p21",
+      "label": 1
+    },
+    {
+      "resume_id": "r_backend",
+      "job_id": "p22",
+      "label": 1
+    },
+    {
+      "resume_id": "r_backend",
+      "job_id": "p23",
+      "label": 0
+    },
+    {
+      "resume_id": "r_backend",
+      "job_id": "p24",
+      "label": 1
+    },
+    {
+      "resume_id": "r_backend",
+      "job_id": "p25",
+      "label": 2
+    },
+    {
+      "resume_id": "r_frontend",
+      "job_id": "p01",
+      "label": 0
+    },
+    {
+      "resume_id": "r_frontend",
+      "job_id": "p02",
+      "label": 2
+    },
+    {
+      "resume_id": "r_frontend",
+      "job_id": "p03",
+      "label": 0
+    },
+    {
+      "resume_id": "r_frontend",
+      "job_id": "p04",
+      "label": 0
+    },
+    {
+      "resume_id": "r_frontend",
+      "job_id": "p05",
+      "label": 0
+    },
+    {
+      "resume_id": "r_frontend",
+      "job_id": "p06",
+      "label": 0
+    },
+    {
+      "resume_id": "r_frontend",
+      "job_id": "p07",
+      "label": 0
+    },
+    {
+      "resume_id": "r_frontend",
+      "job_id": "p08",
+      "label": 0
+    },
+    {
+      "resume_id": "r_frontend",
+      "job_id": "p09",
+      "label": 0
+    },
+    {
+      "resume_id": "r_frontend",
+      "job_id": "p10",
+      "label": 0
+    },
+    {
+      "resume_id": "r_frontend",
+      "job_id": "p11",
+      "label": 2
+    },
+    {
+      "resume_id": "r_frontend",
+      "job_id": "p12",
+      "label": 0
+    },
+    {
+      "resume_id": "r_frontend",
+      "job_id": "p13",
+      "label": 0
+    },
+    {
+      "resume_id": "r_frontend",
+      "job_id": "p14",
+      "label": 0
+    },
+    {
+      "resume_id": "r_frontend",
+      "job_id": "p15",
+      "label": 0
+    },
+    {
+      "resume_id": "r_frontend",
+      "job_id": "p16",
+      "label": 1
+    },
+    {
+      "resume_id": "r_frontend",
+      "job_id": "p17",
+      "label": 0
+    },
+    {
+      "resume_id": "r_frontend",
+      "job_id": "p18",
+      "label": 0
+    },
+    {
+      "resume_id": "r_frontend",
+      "job_id": "p19",
+      "label": 0
+    },
+    {
+      "resume_id": "r_frontend",
+      "job_id": "p20",
+      "label": 0
+    },
+    {
+      "resume_id": "r_frontend",
+      "job_id": "p21",
+      "label": 0
+    },
+    {
+      "resume_id": "r_frontend",
+      "job_id": "p22",
+      "label": 0
+    },
+    {
+      "resume_id": "r_frontend",
+      "job_id": "p23",
+      "label": 0
+    },
+    {
+      "resume_id": "r_frontend",
+      "job_id": "p24",
+      "label": 0
+    },
+    {
+      "resume_id": "r_frontend",
+      "job_id": "p25",
+      "label": 0
+    },
+    {
+      "resume_id": "r_data",
+      "job_id": "p01",
+      "label": 0
+    },
+    {
+      "resume_id": "r_data",
+      "job_id": "p02",
+      "label": 0
+    },
+    {
+      "resume_id": "r_data",
+      "job_id": "p03",
+      "label": 2
+    },
+    {
+      "resume_id": "r_data",
+      "job_id": "p04",
+      "label": 0
+    },
+    {
+      "resume_id": "r_data",
+      "job_id": "p05",
+      "label": 0
+    },
+    {
+      "resume_id": "r_data",
+      "job_id": "p06",
+      "label": 0
+    },
+    {
+      "resume_id": "r_data",
+      "job_id": "p07",
+      "label": 0
+    },
+    {
+      "resume_id": "r_data",
+      "job_id": "p08",
+      "label": 0
+    },
+    {
+      "resume_id": "r_data",
+      "job_id": "p09",
+      "label": 0
+    },
+    {
+      "resume_id": "r_data",
+      "job_id": "p10",
+      "label": 0
+    },
+    {
+      "resume_id": "r_data",
+      "job_id": "p11",
+      "label": 0
+    },
+    {
+      "resume_id": "r_data",
+      "job_id": "p12",
+      "label": 2
+    },
+    {
+      "resume_id": "r_data",
+      "job_id": "p13",
+      "label": 0
+    },
+    {
+      "resume_id": "r_data",
+      "job_id": "p14",
+      "label": 0
+    },
+    {
+      "resume_id": "r_data",
+      "job_id": "p15",
+      "label": 0
+    },
+    {
+      "resume_id": "r_data",
+      "job_id": "p16",
+      "label": 0
+    },
+    {
+      "resume_id": "r_data",
+      "job_id": "p17",
+      "label": 0
+    },
+    {
+      "resume_id": "r_data",
+      "job_id": "p18",
+      "label": 0
+    },
+    {
+      "resume_id": "r_data",
+      "job_id": "p19",
+      "label": 1
+    },
+    {
+      "resume_id": "r_data",
+      "job_id": "p20",
+      "label": 0
+    },
+    {
+      "resume_id": "r_data",
+      "job_id": "p21",
+      "label": 0
+    },
+    {
+      "resume_id": "r_data",
+      "job_id": "p22",
+      "label": 1
+    },
+    {
+      "resume_id": "r_data",
+      "job_id": "p23",
+      "label": 0
+    },
+    {
+      "resume_id": "r_data",
+      "job_id": "p24",
+      "label": 0
+    },
+    {
+      "resume_id": "r_data",
+      "job_id": "p25",
+      "label": 1
+    },
+    {
+      "resume_id": "r_devops",
+      "job_id": "p01",
+      "label": 1
+    },
+    {
+      "resume_id": "r_devops",
+      "job_id": "p02",
+      "label": 0
+    },
+    {
+      "resume_id": "r_devops",
+      "job_id": "p03",
+      "label": 0
+    },
+    {
+      "resume_id": "r_devops",
+      "job_id": "p04",
+      "label": 2
+    },
+    {
+      "resume_id": "r_devops",
+      "job_id": "p05",
+      "label": 0
+    },
+    {
+      "resume_id": "r_devops",
+      "job_id": "p06",
+      "label": 0
+    },
+    {
+      "resume_id": "r_devops",
+      "job_id": "p07",
+      "label": 0
+    },
+    {
+      "resume_id": "r_devops",
+      "job_id": "p08",
+      "label": 1
+    },
+    {
+      "resume_id": "r_devops",
+      "job_id": "p09",
+      "label": 1
+    },
+    {
+      "resume_id": "r_devops",
+      "job_id": "p10",
+      "label": 0
+    },
+    {
+      "resume_id": "r_devops",
+      "job_id": "p11",
+      "label": 0
+    },
+    {
+      "resume_id": "r_devops",
+      "job_id": "p12",
+      "label": 0
+    },
+    {
+      "resume_id": "r_devops",
+      "job_id": "p13",
+      "label": 2
+    },
+    {
+      "resume_id": "r_devops",
+      "job_id": "p14",
+      "label": 0
+    },
+    {
+      "resume_id": "r_devops",
+      "job_id": "p15",
+      "label": 0
+    },
+    {
+      "resume_id": "r_devops",
+      "job_id": "p16",
+      "label": 0
+    },
+    {
+      "resume_id": "r_devops",
+      "job_id": "p17",
+      "label": 0
+    },
+    {
+      "resume_id": "r_devops",
+      "job_id": "p18",
+      "label": 0
+    },
+    {
+      "resume_id": "r_devops",
+      "job_id": "p19",
+      "label": 0
+    },
+    {
+      "resume_id": "r_devops",
+      "job_id": "p20",
+      "label": 0
+    },
+    {
+      "resume_id": "r_devops",
+      "job_id": "p21",
+      "label": 1
+    },
+    {
+      "resume_id": "r_devops",
+      "job_id": "p22",
+      "label": 0
+    },
+    {
+      "resume_id": "r_devops",
+      "job_id": "p23",
+      "label": 0
+    },
+    {
+      "resume_id": "r_devops",
+      "job_id": "p24",
+      "label": 1
+    },
+    {
+      "resume_id": "r_devops",
+      "job_id": "p25",
+      "label": 0
+    },
+    {
+      "resume_id": "r_ml",
+      "job_id": "p01",
+      "label": 0
+    },
+    {
+      "resume_id": "r_ml",
+      "job_id": "p02",
+      "label": 0
+    },
+    {
+      "resume_id": "r_ml",
+      "job_id": "p03",
+      "label": 0
+    },
+    {
+      "resume_id": "r_ml",
+      "job_id": "p04",
+      "label": 0
+    },
+    {
+      "resume_id": "r_ml",
+      "job_id": "p05",
+      "label": 2
+    },
+    {
+      "resume_id": "r_ml",
+      "job_id": "p06",
+      "label": 0
+    },
+    {
+      "resume_id": "r_ml",
+      "job_id": "p07",
+      "label": 0
+    },
+    {
+      "resume_id": "r_ml",
+      "job_id": "p08",
+      "label": 0
+    },
+    {
+      "resume_id": "r_ml",
+      "job_id": "p09",
+      "label": 0
+    },
+    {
+      "resume_id": "r_ml",
+      "job_id": "p10",
+      "label": 0
+    },
+    {
+      "resume_id": "r_ml",
+      "job_id": "p11",
+      "label": 0
+    },
+    {
+      "resume_id": "r_ml",
+      "job_id": "p12",
+      "label": 0
+    },
+    {
+      "resume_id": "r_ml",
+      "job_id": "p13",
+      "label": 0
+    },
+    {
+      "resume_id": "r_ml",
+      "job_id": "p14",
+      "label": 0
+    },
+    {
+      "resume_id": "r_ml",
+      "job_id": "p15",
+      "label": 0
+    },
+    {
+      "resume_id": "r_ml",
+      "job_id": "p16",
+      "label": 0
+    },
+    {
+      "resume_id": "r_ml",
+      "job_id": "p17",
+      "label": 0
+    },
+    {
+      "resume_id": "r_ml",
+      "job_id": "p18",
+      "label": 0
+    },
+    {
+      "resume_id": "r_ml",
+      "job_id": "p19",
+      "label": 2
+    },
+    {
+      "resume_id": "r_ml",
+      "job_id": "p20",
+      "label": 0
+    },
+    {
+      "resume_id": "r_ml",
+      "job_id": "p21",
+      "label": 0
+    },
+    {
+      "resume_id": "r_ml",
+      "job_id": "p22",
+      "label": 0
+    },
+    {
+      "resume_id": "r_ml",
+      "job_id": "p23",
+      "label": 0
+    },
+    {
+      "resume_id": "r_ml",
+      "job_id": "p24",
+      "label": 0
+    },
+    {
+      "resume_id": "r_ml",
+      "job_id": "p25",
+      "label": 1
+    },
+    {
+      "resume_id": "r_mobile",
+      "job_id": "p01",
+      "label": 0
+    },
+    {
+      "resume_id": "r_mobile",
+      "job_id": "p02",
+      "label": 0
+    },
+    {
+      "resume_id": "r_mobile",
+      "job_id": "p03",
+      "label": 0
+    },
+    {
+      "resume_id": "r_mobile",
+      "job_id": "p04",
+      "label": 0
+    },
+    {
+      "resume_id": "r_mobile",
+      "job_id": "p05",
+      "label": 0
+    },
+    {
+      "resume_id": "r_mobile",
+      "job_id": "p06",
+      "label": 2
+    },
+    {
+      "resume_id": "r_mobile",
+      "job_id": "p07",
+      "label": 2
+    },
+    {
+      "resume_id": "r_mobile",
+      "job_id": "p08",
+      "label": 0
+    },
+    {
+      "resume_id": "r_mobile",
+      "job_id": "p09",
+      "label": 0
+    },
+    {
+      "resume_id": "r_mobile",
+      "job_id": "p10",
+      "label": 0
+    },
+    {
+      "resume_id": "r_mobile",
+      "job_id": "p11",
+      "label": 0
+    },
+    {
+      "resume_id": "r_mobile",
+      "job_id": "p12",
+      "label": 0
+    },
+    {
+      "resume_id": "r_mobile",
+      "job_id": "p13",
+      "label": 0
+    },
+    {
+      "resume_id": "r_mobile",
+      "job_id": "p14",
+      "label": 0
+    },
+    {
+      "resume_id": "r_mobile",
+      "job_id": "p15",
+      "label": 0
+    },
+    {
+      "resume_id": "r_mobile",
+      "job_id": "p16",
+      "label": 0
+    },
+    {
+      "resume_id": "r_mobile",
+      "job_id": "p17",
+      "label": 0
+    },
+    {
+      "resume_id": "r_mobile",
+      "job_id": "p18",
+      "label": 0
+    },
+    {
+      "resume_id": "r_mobile",
+      "job_id": "p19",
+      "label": 0
+    },
+    {
+      "resume_id": "r_mobile",
+      "job_id": "p20",
+      "label": 0
+    },
+    {
+      "resume_id": "r_mobile",
+      "job_id": "p21",
+      "label": 0
+    },
+    {
+      "resume_id": "r_mobile",
+      "job_id": "p22",
+      "label": 0
+    },
+    {
+      "resume_id": "r_mobile",
+      "job_id": "p23",
+      "label": 0
+    },
+    {
+      "resume_id": "r_mobile",
+      "job_id": "p24",
+      "label": 0
+    },
+    {
+      "resume_id": "r_mobile",
+      "job_id": "p25",
+      "label": 0
+    },
+    {
+      "resume_id": "r_manager",
+      "job_id": "p01",
+      "label": 0
+    },
+    {
+      "resume_id": "r_manager",
+      "job_id": "p02",
+      "label": 0
+    },
+    {
+      "resume_id": "r_manager",
+      "job_id": "p03",
+      "label": 0
+    },
+    {
+      "resume_id": "r_manager",
+      "job_id": "p04",
+      "label": 0
+    },
+    {
+      "resume_id": "r_manager",
+      "job_id": "p05",
+      "label": 0
+    },
+    {
+      "resume_id": "r_manager",
+      "job_id": "p06",
+      "label": 0
+    },
+    {
+      "resume_id": "r_manager",
+      "job_id": "p07",
+      "label": 0
+    },
+    {
+      "resume_id": "r_manager",
+      "job_id": "p08",
+      "label": 0
+    },
+    {
+      "resume_id": "r_manager",
+      "job_id": "p09",
+      "label": 0
+    },
+    {
+      "resume_id": "r_manager",
+      "job_id": "p10",
+      "label": 0
+    },
+    {
+      "resume_id": "r_manager",
+      "job_id": "p11",
+      "label": 0
+    },
+    {
+      "resume_id": "r_manager",
+      "job_id": "p12",
+      "label": 0
+    },
+    {
+      "resume_id": "r_manager",
+      "job_id": "p13",
+      "label": 0
+    },
+    {
+      "resume_id": "r_manager",
+      "job_id": "p14",
+      "label": 0
+    },
+    {
+      "resume_id": "r_manager",
+      "job_id": "p15",
+      "label": 0
+    },
+    {
+      "resume_id": "r_manager",
+      "job_id": "p16",
+      "label": 0
+    },
+    {
+      "resume_id": "r_manager",
+      "job_id": "p17",
+      "label": 0
+    },
+    {
+      "resume_id": "r_manager",
+      "job_id": "p18",
+      "label": 0
+    },
+    {
+      "resume_id": "r_manager",
+      "job_id": "p19",
+      "label": 0
+    },
+    {
+      "resume_id": "r_manager",
+      "job_id": "p20",
+      "label": 0
+    },
+    {
+      "resume_id": "r_manager",
+      "job_id": "p21",
+      "label": 0
+    },
+    {
+      "resume_id": "r_manager",
+      "job_id": "p22",
+      "label": 0
+    },
+    {
+      "resume_id": "r_manager",
+      "job_id": "p23",
+      "label": 0
+    },
+    {
+      "resume_id": "r_manager",
+      "job_id": "p24",
+      "label": 0
+    },
+    {
+      "resume_id": "r_manager",
+      "job_id": "p25",
+      "label": 0
+    },
+    {
+      "resume_id": "r_java",
+      "job_id": "p01",
+      "label": 1
+    },
+    {
+      "resume_id": "r_java",
+      "job_id": "p02",
+      "label": 0
+    },
+    {
+      "resume_id": "r_java",
+      "job_id": "p03",
+      "label": 0
+    },
+    {
+      "resume_id": "r_java",
+      "job_id": "p04",
+      "label": 0
+    },
+    {
+      "resume_id": "r_java",
+      "job_id": "p05",
+      "label": 0
+    },
+    {
+      "resume_id": "r_java",
+      "job_id": "p06",
+      "label": 0
+    },
+    {
+      "resume_id": "r_java",
+      "job_id": "p07",
+      "label": 0
+    },
+    {
+      "resume_id": "r_java",
+      "job_id": "p08",
+      "label": 0
+    },
+    {
+      "resume_id": "r_java",
+      "job_id": "p09",
+      "label": 0
+    },
+    {
+      "resume_id": "r_java",
+      "job_id": "p10",
+      "label": 2
+    },
+    {
+      "resume_id": "r_java",
+      "job_id": "p11",
+      "label": 0
+    },
+    {
+      "resume_id": "r_java",
+      "job_id": "p12",
+      "label": 0
+    },
+    {
+      "resume_id": "r_java",
+      "job_id": "p13",
+      "label": 0
+    },
+    {
+      "resume_id": "r_java",
+      "job_id": "p14",
+      "label": 0
+    },
+    {
+      "resume_id": "r_java",
+      "job_id": "p15",
+      "label": 0
+    },
+    {
+      "resume_id": "r_java",
+      "job_id": "p16",
+      "label": 0
+    },
+    {
+      "resume_id": "r_java",
+      "job_id": "p17",
+      "label": 0
+    },
+    {
+      "resume_id": "r_java",
+      "job_id": "p18",
+      "label": 0
+    },
+    {
+      "resume_id": "r_java",
+      "job_id": "p19",
+      "label": 0
+    },
+    {
+      "resume_id": "r_java",
+      "job_id": "p20",
+      "label": 0
+    },
+    {
+      "resume_id": "r_java",
+      "job_id": "p21",
+      "label": 0
+    },
+    {
+      "resume_id": "r_java",
+      "job_id": "p22",
+      "label": 1
+    },
+    {
+      "resume_id": "r_java",
+      "job_id": "p23",
+      "label": 0
+    },
+    {
+      "resume_id": "r_java",
+      "job_id": "p24",
+      "label": 0
+    },
+    {
+      "resume_id": "r_java",
+      "job_id": "p25",
+      "label": 1
+    }
+  ]
+}

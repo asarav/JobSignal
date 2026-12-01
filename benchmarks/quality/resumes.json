@@ -1,0 +1,213 @@
+{
+  "version": "quality.v1",
+  "resumes": [
+    {
+      "id": "r_backend",
+      "text": "Senior backend engineer. Python, PostgreSQL, Docker, AWS, Redis and SQL. Built APIs and data services on AWS for six years.",
+      "skills": [
+        "python",
+        "postgres",
+        "docker",
+        "aws",
+        "redis",
+        "sql",
+        "go",
+        "linux"
+      ],
+      "titles": [
+        "Senior Backend Engineer",
+        "Software Engineer"
+      ],
+      "years": 8,
+      "preferences": {
+        "locations": [
+          "Chicago, IL"
+        ],
+        "remote_ok": true,
+        "desired_salary_min": 140000,
+        "desired_salary_target": 170000
+      }
+    },
+    {
+      "id": "r_frontend",
+      "text": "Frontend engineer. JavaScript, TypeScript, React, CSS and Git. Built accessible dashboards and design systems for four years.",
+      "skills": [
+        "javascript",
+        "typescript",
+        "react",
+        "css",
+        "git",
+        "node",
+        "html"
+      ],
+      "titles": [
+        "Frontend Engineer",
+        "UI Developer"
+      ],
+      "years": 4,
+      "preferences": {
+        "locations": [
+          "Chicago, IL"
+        ],
+        "remote_ok": true,
+        "desired_salary_min": 110000,
+        "desired_salary_target": 135000
+      }
+    },
+    {
+      "id": "r_data",
+      "text": "Data engineer. Python, SQL, Apache Spark, Apache Airflow, Snowflake, Tableau and statistics. Owned batch pipelines and warehouse models for five years.",
+      "skills": [
+        "python",
+        "sql",
+        "spark",
+        "airflow",
+        "snowflake",
+        "tableau",
+        "statistics",
+        "data_warehouse",
+        "pandas"
+      ],
+      "titles": [
+        "Data Engineer",
+        "Analytics Engineer"
+      ],
+      "years": 5,
+      "preferences": {
+        "locations": [
+          "Toronto, Canada"
+        ],
+        "remote_ok": true,
+        "desired_salary_min": 120000,
+        "desired_salary_target": 145000
+      }
+    },
+    {
+      "id": "r_devops",
+      "text": "Platform and DevOps engineer. Kubernetes, Terraform, AWS, CI/CD, Linux, Prometheus and Docker. Ran production platforms and deploys for seven years.",
+      "skills": [
+        "kubernetes",
+        "terraform",
+        "aws",
+        "ci_cd",
+        "linux",
+        "prometheus",
+        "docker",
+        "go",
+        "ansible"
+      ],
+      "titles": [
+        "DevOps Engineer",
+        "Site Reliability Engineer",
+        "Platform Engineer"
+      ],
+      "years": 7,
+      "preferences": {
+        "locations": [
+          "Austin, TX"
+        ],
+        "remote_ok": true,
+        "desired_salary_min": 150000,
+        "desired_salary_target": 180000
+      }
+    },
+    {
+      "id": "r_ml",
+      "text": "Machine learning engineer and NLP researcher. Python, PyTorch, machine learning, NLP, embeddings and transformer models. Trained and deployed ranking models for five years.",
+      "skills": [
+        "python",
+        "pytorch",
+        "machine_learning",
+        "nlp",
+        "embeddings",
+        "transformer_models",
+        "huggingface",
+        "llm",
+        "statistics"
+      ],
+      "titles": [
+        "Machine Learning Engineer",
+        "NLP Engineer"
+      ],
+      "years": 5,
+      "preferences": {
+        "locations": [
+          "Chicago, IL"
+        ],
+        "remote_ok": true,
+        "desired_salary_min": 160000,
+        "desired_salary_target": 190000
+      }
+    },
+    {
+      "id": "r_mobile",
+      "text": "Mobile engineer. Swift, iOS, SwiftUI, Kotlin, Android and Jetpack Compose. Shipped consumer apps for six years.",
+      "skills": [
+        "swift",
+        "ios",
+        "swiftui",
+        "kotlin",
+        "android",
+        "jetpack_compose"
+      ],
+      "titles": [
+        "iOS Engineer",
+        "Mobile Engineer",
+        "Android Developer"
+      ],
+      "years": 6,
+      "preferences": {
+        "locations": [
+          "Remote"
+        ],
+        "remote_ok": true,
+        "desired_salary_min": 130000,
+        "desired_salary_target": 155000
+      }
+    },
+    {
+      "id": "r_manager",
+      "text": "Product manager with a background in data products, customer research and roadmap planning. Worked closely with engineering and design for nine years.",
+      "skills": [],
+      "titles": [
+        "Product Manager",
+        "Senior Product Manager"
+      ],
+      "years": 9,
+      "preferences": {
+        "locations": [
+          "Chicago, IL"
+        ],
+        "remote_ok": false,
+        "desired_salary_min": 150000,
+        "desired_salary_target": 175000
+      }
+    },
+    {
+      "id": "r_java",
+      "text": "Java backend developer. Java, Spring Boot, SQL, Apache Kafka, Docker and PostgreSQL. Built payment services for five years.",
+      "skills": [
+        "java",
+        "spring",
+        "sql",
+        "kafka",
+        "docker",
+        "postgres",
+        "junit"
+      ],
+      "titles": [
+        "Java Developer",
+        "Backend Engineer"
+      ],
+      "years": 5,
+      "preferences": {
+        "locations": [
+          "Charlotte, NC"
+        ],
+        "remote_ok": true,
+        "desired_salary_min": 125000,
+        "desired_salary_target": 150000
+      }
+    }
+  ]
+}
