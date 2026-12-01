@@ -359,6 +359,17 @@
           ],
           "default": null
         },
+        "dimension_coverage": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "location_scope": {
           "additionalProperties": true,
           "type": "object"

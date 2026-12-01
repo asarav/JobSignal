@@ -425,6 +425,7 @@ export interface CompaniesGetDetailResponseJobSummary {
   preferred_skills?: string[];
   missing_required_skills?: string[];
   required_skill_coverage?: number | null;
+  dimension_coverage?: number | null;
   location_scope?: {
     [k: string]: unknown;
   };
@@ -762,6 +763,7 @@ export interface JobsListDuplicatesResponseJobSummary {
   preferred_skills?: string[];
   missing_required_skills?: string[];
   required_skill_coverage?: number | null;
+  dimension_coverage?: number | null;
   location_scope?: {
     [k: string]: unknown;
   };
@@ -818,6 +820,7 @@ export interface JobsListResponseJobSummary {
   preferred_skills?: string[];
   missing_required_skills?: string[];
   required_skill_coverage?: number | null;
+  dimension_coverage?: number | null;
   location_scope?: {
     [k: string]: unknown;
   };
@@ -871,6 +874,7 @@ export interface JobsListSavedResponseJobSummary {
   preferred_skills?: string[];
   missing_required_skills?: string[];
   required_skill_coverage?: number | null;
+  dimension_coverage?: number | null;
   location_scope?: {
     [k: string]: unknown;
   };
@@ -918,6 +922,7 @@ export interface JobsListSeenResponseJobSummary {
   preferred_skills?: string[];
   missing_required_skills?: string[];
   required_skill_coverage?: number | null;
+  dimension_coverage?: number | null;
   location_scope?: {
     [k: string]: unknown;
   };
@@ -967,6 +972,8 @@ export interface JobsRankedResponse {
   hidden_by_policy?: number;
   outside_area?: number;
   hidden_missing_skills?: number;
+  hidden_unrelated_roles?: number;
+  hidden_unclassifiable_roles?: number;
   needs_attention?: number;
   new_since?: number | null;
 }
@@ -1004,6 +1011,7 @@ export interface JobsRankedResponseJobSummary {
   preferred_skills?: string[];
   missing_required_skills?: string[];
   required_skill_coverage?: number | null;
+  dimension_coverage?: number | null;
   location_scope?: {
     [k: string]: unknown;
   };
@@ -1054,6 +1062,7 @@ export interface JobsSearchResponseJobSummary {
   preferred_skills?: string[];
   missing_required_skills?: string[];
   required_skill_coverage?: number | null;
+  dimension_coverage?: number | null;
   location_scope?: {
     [k: string]: unknown;
   };

@@ -39,6 +39,14 @@
       "default": 0,
       "type": "integer"
     },
+    "hidden_unrelated_roles": {
+      "default": 0,
+      "type": "integer"
+    },
+    "hidden_unclassifiable_roles": {
+      "default": 0,
+      "type": "integer"
+    },
     "needs_attention": {
       "default": 0,
       "type": "integer"
@@ -312,6 +320,17 @@
           "type": "array"
         },
         "required_skill_coverage": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "dimension_coverage": {
           "anyOf": [
             {
               "type": "number"
