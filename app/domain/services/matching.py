@@ -95,6 +95,11 @@ SENIORITY_RANK = {
     "executive": 6,
 }
 _WORD_RE = re.compile(r"[a-z0-9][a-z0-9+#.]*")
+#: Sentence boundaries for responsibilities alignment.  Splitting on blank lines
+#: and sentence punctuation keeps a boilerplate sentence from being counted as
+#: several matches against one resume bullet.
+_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+|\n+")
+_SENTENCE_TOP_K = 8
 _MIN_YEARS_PATTERNS = (
     re.compile(
         r"(?:minimum|at least|min\.?|requires?|required)\s*(?:of\s*)?"
@@ -135,6 +140,40 @@ def _overlap(left: set[str], right: set[str]) -> float:
     if not left or not right:
         return 0.0
     return len(left & right) / min(len(left), len(right))
+
+
+def _sentences(text: object) -> list[set[str]]:
+    """Token sets per sentence, dropping empty fragments."""
+    if not isinstance(text, str) or not text:
+        return []
+    sentences: list[set[str]] = []
+    for part in _SENTENCE_SPLIT_RE.split(text):
+        tokens = _tokens(part)
+        if tokens:
+            sentences.append(tokens)
+    return sentences
+
+
+def _sentence_coverage(job_text: object, resume_text: object) -> float | None:
+    """How much of each job sentence is found in the best resume sentence.
+
+    Dividing whole-description overlap by the smaller token set (the old
+    behaviour) gave a short keyword-stuffed posting 1.0 against a long resume.
+    Scoring each job sentence by the share of its own terms covered by its best
+    resume sentence, then averaging the strongest ``k`` sentences, rewards a
+    posting whose actual responsibilities match and ignores boilerplate.
+    """
+    job_sentences = _sentences(job_text)
+    resume_sentences = _sentences(resume_text)
+    if not job_sentences or not resume_sentences:
+        return None
+    scores = [
+        max(len(sentence & bullet) / len(sentence) for bullet in resume_sentences)
+        for sentence in job_sentences
+    ]
+    scores.sort(reverse=True)
+    top = scores[:_SENTENCE_TOP_K]
+    return sum(top) / len(top) if top else None
 
 
 def _dimension(
@@ -440,7 +479,7 @@ class ExperienceSeniorityStrategy(MatchingStrategy):
 
 class ResponsibilitiesStrategy(MatchingStrategy):
     id = "match.responsibilities"
-    version = "1.1.0"
+    version = "1.2.0"
     dimension = "responsibilities"
 
     def score(  # type: ignore[override]
@@ -458,16 +497,23 @@ class ResponsibilitiesStrategy(MatchingStrategy):
                 reasons=[Reason(code="responsibilities.unavailable", message="missing text")],
                 weight=0.05,
             )
-        score = _overlap(job_tokens, resume_tokens)
+        score = _sentence_coverage(
+            job.get("description_text"), getattr(profile, "resume_text", "")
+        )
+        if score is None:
+            score = _overlap(job_tokens, resume_tokens)
         return _dimension(
             self,
             score=score,
             available=True,
-            summary="job text against resume text",
+            summary="best-matching responsibilities against resume",
             reasons=[
                 Reason(
                     code="responsibilities.overlap",
-                    message=f"{score:.0%} of job terms appear in the resume",
+                    message=(
+                        f"{score:.0%} of the strongest job sentences' terms "
+                        "appear in the resume"
+                    ),
                 )
             ],
             weight=0.05,
@@ -664,7 +710,7 @@ class FreshnessStrategy(MatchingStrategy):
 
 class WeightedScoringModel(ScoringModel):
     id = "fit.weighted_v1"
-    version = "1.7.0"
+    version = "1.8.0"
 
     def evaluate(  # type: ignore[override]
         self,

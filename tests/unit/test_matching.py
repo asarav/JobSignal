@@ -59,6 +59,31 @@ def test_skill_evidence_strength_changes_coverage():
     assert strong_score > weak_score
 
 
+def test_responsibilities_reward_relevant_sentences_not_keyword_stuffing():
+    profile = SimpleNamespace(resume_text="Python services, SQL, distributed systems.")
+    strategy = ResponsibilitiesStrategy()
+    relevant = strategy.score(
+        profile,
+        {"description_text": "Build python services with sql for distributed systems."},
+        MatchContext(),
+    ).score
+    stuffed = strategy.score(
+        profile,
+        {
+            "description_text": (
+                "Build python services. "
+                + " ".join(f"unrelated{index}" for index in range(80))
+            )
+        },
+        MatchContext(),
+    ).score
+    assert relevant is not None and stuffed is not None
+    # The old min()-denominator overlap scored this stuffing 1.0 against a
+    # three-term resume; sentence coverage must not.
+    assert relevant > stuffed
+    assert stuffed < 0.2
+
+
 def test_unavailable_dimension_handled():
     profile = SimpleNamespace(skills=[], years_experience_total=None)
     job = {"description_text": ""}
