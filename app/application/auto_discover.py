@@ -427,11 +427,11 @@ class AutoDiscoverUseCase:
             # (every two seconds while a crawl is active) and used to rebuild
             # tens of thousands of SourceConfig objects each time.
             counts, initial_done = await self._registry_snapshot(uow=uow)
-            # Status needs only the newest run; decoding 25 rows with their
-            # stats JSON on every poll was pure overhead.
-            runs = await uow.crawl_runs.list(limit=1)
-            active_crawls = await uow.crawl_runs.count_running()
-            last_error = await uow.crawl_runs.latest_error()
+            # One scalar row replaces three separate crawl-run reads; the
+            # status line is on the interactive path under writer contention.
+            latest_run, active_crawls, last_error = (
+                await uow.crawl_runs.status_snapshot()
+            )
             postings_found = await uow.jobs.count()
         last = _parse_ts(state.get("last_run_at"))
         now = _as_utc(self._container.clock.now())
@@ -441,9 +441,8 @@ class AutoDiscoverUseCase:
             else now + timedelta(seconds=AUTO_DISCOVER_STARTUP_DELAY_S)
         )
         last_crawl: str | None = None
-        if runs:
-            row = runs[0]
-            raw = row.get("finished_at") or row.get("started_at")
+        if latest_run is not None:
+            raw = latest_run.get("finished_at") or latest_run.get("started_at")
             last_crawl = raw if isinstance(raw, str) else None
         raw_summary = state.get("last_summary")
         initial_total = counts["active"]
@@ -1048,12 +1047,10 @@ class AutoDiscoverUseCase:
         if cached is not None and now - cached[0] < STATUS_SNAPSHOT_TTL_S:
             return cached[1], cached[2]
         if uow is not None:
-            counts = await uow.sources.counts()
-            started = await uow.sources.active_started()
+            counts, started = await uow.sources.status_totals()
         else:
             async with self._container.uow_factory() as owned:
-                counts = await owned.sources.counts()
-                started = await owned.sources.active_started()
+                counts, started = await owned.sources.status_totals()
         self._snapshot_cache = (now, counts, started)
         return counts, started
 

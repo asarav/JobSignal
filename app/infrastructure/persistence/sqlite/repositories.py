@@ -1078,6 +1078,30 @@ class SqliteCrawlRunRepository:
         row = await cur.fetchone()
         return str(row[0]) if row and row[0] is not None else None
 
+    async def status_snapshot(self):
+        """Latest run, running count and latest error in one read."""
+        cur = await self._conn.execute(
+            """
+            SELECT
+              (SELECT started_at FROM crawl_runs
+                ORDER BY started_at DESC LIMIT 1) AS started_at,
+              (SELECT finished_at FROM crawl_runs
+                ORDER BY started_at DESC LIMIT 1) AS finished_at,
+              (SELECT COUNT(*) FROM crawl_runs WHERE status = 'running') AS running,
+              (SELECT error FROM crawl_runs WHERE error IS NOT NULL
+                ORDER BY started_at DESC LIMIT 1) AS last_error
+            """
+        )
+        row = await cur.fetchone()
+        if row is None:
+            return None, 0, None
+        latest = (
+            {"started_at": row["started_at"], "finished_at": row["finished_at"]}
+            if row["started_at"] is not None
+            else None
+        )
+        return latest, int(row["running"]), row["last_error"]
+
     async def count_running(self) -> int:
         cur = await self._conn.execute(
             "SELECT COUNT(*) FROM crawl_runs WHERE status = 'running'"
@@ -1163,6 +1187,19 @@ SOURCE_COUNTS_SQL = """
         WHERE catalog = 0 AND enabled = 1 AND archived_at IS NULL) AS active,
       (SELECT COUNT(*) FROM sources
         WHERE catalog = 1 AND enabled = 1 AND archived_at IS NULL) AS catalogue
+"""
+#: Status needs the counts plus the "ever crawled" working-set figure; adding
+#: the fourth aggregate here avoids a second round trip on every cold poll.
+SOURCE_STATUS_SQL = """
+    SELECT
+      (SELECT COUNT(*) FROM sources) AS total,
+      (SELECT COUNT(*) FROM sources
+        WHERE catalog = 0 AND enabled = 1 AND archived_at IS NULL) AS active,
+      (SELECT COUNT(*) FROM sources
+        WHERE catalog = 1 AND enabled = 1 AND archived_at IS NULL) AS catalogue,
+      (SELECT COUNT(*) FROM sources s
+        WHERE s.archived_at IS NULL AND s.enabled = 1 AND s.catalog = 0
+          AND EXISTS (SELECT 1 FROM crawl_runs r WHERE r.source_id = s.id)) AS started
 """
 
 
@@ -1324,6 +1361,24 @@ class SqliteSourceRepository:
         row = await cur.fetchone()
         await cur.close()
         return int(row[0]) if row else 0
+
+    async def status_totals(self) -> tuple[dict[str, int], int]:
+        cur = await self._conn.execute(SOURCE_STATUS_SQL)
+        row = await cur.fetchone()
+        await cur.close()
+        if row is None:
+            return {"total": 0, "enabled": 0, "active": 0, "catalogue": 0}, 0
+        active = int(row["active"])
+        catalogue = int(row["catalogue"])
+        return (
+            {
+                "total": int(row["total"]),
+                "enabled": active + catalogue,
+                "active": active,
+                "catalogue": catalogue,
+            },
+            int(row["started"]),
+        )
 
     async def due_page(
         self, limit: int, *, never_started_only: bool = False

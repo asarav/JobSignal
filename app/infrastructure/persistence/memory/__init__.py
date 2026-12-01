@@ -220,6 +220,9 @@ class InMemorySourceRepository:
             and self._last_start(source.id) is not None
         )
 
+    async def status_totals(self) -> tuple[dict[str, int], int]:
+        return await self.counts(), await self.active_started()
+
     async def due_page(self, limit: int, *, never_started_only: bool = False):
         rows = [
             (source, self._last_start(source.id))
@@ -868,6 +871,21 @@ class InMemoryCrawlRunRepository:
             and (value := run.get("started_at")) is not None
         ]
         return max(stamps) if stamps else None
+
+    async def status_snapshot(self):
+        def stamp(run):
+            value = run.get("started_at")
+            return value.isoformat() if hasattr(value, "isoformat") else str(value or "")
+
+        ordered = sorted(self._store.values(), key=stamp, reverse=True)
+        latest = ordered[0] if ordered else None
+        running = sum(1 for run in self._store.values() if run.get("status") == "running")
+        errors = [run for run in ordered if run.get("error")]
+        return (
+            {"started_at": latest.get("started_at")} if latest else None,
+            running,
+            str(errors[0]["error"]) if errors else None,
+        )
 
     async def count_running(self) -> int:
         return sum(1 for run in self._store.values() if run.get("status") == "running")

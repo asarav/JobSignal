@@ -89,6 +89,10 @@ class SourceRepository(Protocol):
         """(id, schedule) of the enabled working set, manual boards first."""
         ...
 
+    async def status_totals(self) -> tuple[dict[str, int], int]:
+        """Registry counts plus active boards ever crawled, in one read."""
+        ...
+
     async def counts(self) -> dict[str, int]:
         """Registry totals (total/enabled/active/catalogue) in one query."""
         ...
@@ -393,6 +397,12 @@ class CrawlRunRepository(Protocol):
 
     async def latest_start(self, source_id: str) -> str | None:
         """One board's most recent attempt, indexed by source."""
+        ...
+
+    async def status_snapshot(
+        self,
+    ) -> tuple[Mapping[str, object] | None, int, str | None]:
+        """Latest run, in-flight count and latest error in one read."""
         ...
 
     async def count_running(self) -> int:
