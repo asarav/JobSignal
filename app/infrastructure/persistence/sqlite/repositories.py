@@ -1222,7 +1222,8 @@ SOURCE_STATUS_SQL = """
         WHERE catalog = 1 AND enabled = 1 AND archived_at IS NULL) AS catalogue,
       (SELECT COUNT(*) FROM sources s
         WHERE s.archived_at IS NULL AND s.enabled = 1 AND s.catalog = 0
-          AND EXISTS (SELECT 1 FROM crawl_runs r WHERE r.source_id = s.id)) AS started
+          AND EXISTS (SELECT 1 FROM crawl_runs r WHERE r.source_id = s.id)) AS started,
+      (SELECT COUNT(*) FROM jobs) AS postings
 """
 
 
@@ -1399,6 +1400,7 @@ class SqliteSourceRepository:
                 "enabled": active + catalogue,
                 "active": active,
                 "catalogue": catalogue,
+                "postings": int(row["postings"]),
             },
             int(row["started"]),
         )

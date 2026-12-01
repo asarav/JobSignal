@@ -432,7 +432,11 @@ class AutoDiscoverUseCase:
             latest_run, active_crawls, last_error = (
                 await uow.crawl_runs.status_snapshot()
             )
-            postings_found = await uow.jobs.count()
+            # The registry totals already count postings on the SQLite path;
+            # the memory adapter omits the key and falls back to its own count.
+            postings_found = counts.get("postings")
+            if postings_found is None:
+                postings_found = await uow.jobs.count()
         last = _parse_ts(state.get("last_run_at"))
         now = _as_utc(self._container.clock.now())
         next_at = (
