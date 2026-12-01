@@ -18,6 +18,14 @@ from app.domain.services.role_family import (
     capped_fit,
     role_verdict,
 )
+from app.domain.services.text import (
+    one_to_one_coverage,
+    sentence_units,
+    stem,
+    tokens_with_positions,
+    weighted_cosine,
+)
+from app.domain.services.text import tokens as text_tokens
 
 DIMENSIONS = [
     "skills_resume",
@@ -106,11 +114,9 @@ SENIORITY_RANK = {
     "director": 6,
     "executive": 6,
 }
-_WORD_RE = re.compile(r"[a-z0-9][a-z0-9+#.]*")
-#: Sentence boundaries for responsibilities alignment.  Splitting on blank lines
-#: and sentence punctuation keeps a boilerplate sentence from being counted as
-#: several matches against one resume bullet.
-_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+|\n+")
+#: Sentences considered by responsibilities alignment.  Each resume bullet is
+#: assigned at most once (see ``text.one_to_one_coverage``), so a long resume
+#: cannot satisfy every posting sentence it vaguely resembles.
 _SENTENCE_TOP_K = 8
 _MIN_YEARS_PATTERNS = (
     re.compile(
@@ -125,11 +131,6 @@ _MIN_YEARS_PATTERNS = (
         re.IGNORECASE,
     ),
 )
-_STOPWORDS = frozenset(
-    "the and for with you your our are will that this from have has can all any job role team work".split()
-)
-
-
 def _as_list(value: object) -> list[object]:
     if value is None:
         return []
@@ -139,31 +140,16 @@ def _as_list(value: object) -> list[object]:
 
 
 def _tokens(text: object) -> set[str]:
-    if not isinstance(text, str):
-        return set()
-    return {
-        token
-        for token in _WORD_RE.findall(text.lower())
-        if len(token) >= 2 and token not in _STOPWORDS
-    }
+    """Stemmed, stopword-filtered tokens (shared with the text pipeline)."""
+    return text_tokens(text)
 
 
-def _overlap(left: set[str], right: set[str]) -> float:
-    if not left or not right:
-        return 0.0
-    return len(left & right) / min(len(left), len(right))
-
-
-def _sentences(text: object) -> list[set[str]]:
-    """Token sets per sentence, dropping empty fragments."""
-    if not isinstance(text, str) or not text:
-        return []
-    sentences: list[set[str]] = []
-    for part in _SENTENCE_SPLIT_RE.split(text):
-        tokens = _tokens(part)
-        if tokens:
-            sentences.append(tokens)
-    return sentences
+def _overlap(
+    left: set[str],
+    right: set[str],
+    weights: Mapping[str, float] | None = None,
+) -> float:
+    return weighted_cosine(left, right, weights)
 
 
 def _sentence_coverage(
@@ -184,31 +170,32 @@ def _sentence_coverage(
     contributes far less than one sharing a distinguishing term, and dividing
     by the job sentence's own weight keeps the result comparable across roles.
     """
-    job_sentences = _sentences(job_text)
-    resume_sentences = _sentences(resume_text)
+    job_sentences = sentence_units(
+        job_text if isinstance(job_text, str) else "", responsibilities_only=True
+    )
+    resume_sentences = sentence_units(
+        resume_text if isinstance(resume_text, str) else ""
+    )
     if not job_sentences or not resume_sentences:
         return None
 
     def weight(token: str) -> float:
         if not token_idf:
             return 1.0
+        # A phrase is only as distinctive as its most common word: a bigram
+        # cannot smuggle a rare weight into a sentence made of boilerplate.
+        if " " in token:
+            parts = token.split()
+            return min(weight(part) for part in parts) if parts else 1.0
         value = token_idf.get(token)
         return float(value) if isinstance(value, (int, float)) else TOKEN_IDF_UNSEEN_WEIGHT
 
-    scores: list[float] = []
-    for sentence in job_sentences:
-        total = sum(weight(token) for token in sentence)
-        if total <= 0:
-            continue
-        scores.append(
-            max(
-                sum(weight(token) for token in sentence & bullet) / total
-                for bullet in resume_sentences
-            )
-        )
-    scores.sort(reverse=True)
-    top = scores[:_SENTENCE_TOP_K]
-    return sum(top) / len(top) if top else None
+    return one_to_one_coverage(
+        job_sentences,
+        resume_sentences,
+        weights={token: weight(token) for token in set().union(*job_sentences)},
+        top_k=_SENTENCE_TOP_K,
+    )
 
 
 def _dimension(
@@ -306,9 +293,11 @@ def token_idf_weights(texts: Sequence[object]) -> dict[str, float]:
     Each token's raw ``log((N + 1) / (df + 1))`` is mapped to its percentile
     among the pool's tokens: the most ubiquitous token gets 0.1 and the rarest
     1.0. Ties share a weight, and the result depends only on the texts, so a
-    recompute produces identical scores.
+    recompute produces identical scores.  Surface spellings are included as
+    aliases of their stem so a caller holding either form finds the weight.
     """
     document_frequencies: dict[str, int] = {}
+    surfaces: dict[str, set[str]] = {}
     documents = 0
     for text in texts:
         tokens = _tokens(text)
@@ -317,6 +306,9 @@ def token_idf_weights(texts: Sequence[object]) -> dict[str, float]:
         documents += 1
         for token in tokens:
             document_frequencies[token] = document_frequencies.get(token, 0) + 1
+        if isinstance(text, str):
+            for surface, _start, _end in tokens_with_positions(text):
+                surfaces.setdefault(stem(surface), set()).add(surface)
     if not document_frequencies or documents == 0:
         return {}
     raw = {
@@ -327,7 +319,7 @@ def token_idf_weights(texts: Sequence[object]) -> dict[str, float]:
     if len(distinct) == 1:
         return {token: TOKEN_IDF_WEIGHT_MAX for token in raw}
     ranks = {value: index / (len(distinct) - 1) for index, value in enumerate(distinct)}
-    return {
+    weights = {
         token: round(
             TOKEN_IDF_WEIGHT_MIN
             + ranks[value] * (TOKEN_IDF_WEIGHT_MAX - TOKEN_IDF_WEIGHT_MIN),
@@ -335,6 +327,13 @@ def token_idf_weights(texts: Sequence[object]) -> dict[str, float]:
         )
         for token, value in raw.items()
     }
+    for token, spellings in surfaces.items():
+        weight = weights.get(token)
+        if weight is None:
+            continue
+        for surface in spellings:
+            weights.setdefault(surface, weight)
+    return weights
 
 
 def _token_idf(profile: Any) -> Mapping[str, float]:
@@ -409,7 +408,7 @@ def required_skill_coverage(
 
 class SkillsResumeStrategy(MatchingStrategy):
     id = "match.skills_resume"
-    version = "1.5.0"
+    version = "1.6.0"
     dimension = "skills_resume"
 
     def score(  # type: ignore[override]
@@ -445,6 +444,7 @@ class SkillsResumeStrategy(MatchingStrategy):
             lexical = _overlap(
                 _tokens(getattr(profile, "resume_text", "")),
                 _tokens(job.get("description_text")),
+                _token_idf(profile),
             )
         if req and pref:
             score = 0.90 * (0.80 * cov_req + 0.20 * cov_pref) + 0.10 * lexical
@@ -611,7 +611,7 @@ class ExperienceSeniorityStrategy(MatchingStrategy):
 
 class ResponsibilitiesStrategy(MatchingStrategy):
     id = "match.responsibilities"
-    version = "1.3.0"
+    version = "1.4.0"
     dimension = "responsibilities"
 
     def score(  # type: ignore[override]
@@ -635,7 +635,7 @@ class ResponsibilitiesStrategy(MatchingStrategy):
             _token_idf(profile),
         )
         if score is None:
-            score = _overlap(job_tokens, resume_tokens)
+            score = _overlap(job_tokens, resume_tokens, _token_idf(profile))
         return _dimension(
             self,
             score=score,
@@ -844,7 +844,7 @@ class FreshnessStrategy(MatchingStrategy):
 
 class WeightedScoringModel(ScoringModel):
     id = "fit.weighted_v1"
-    version = "1.10.0"
+    version = "1.11.0"
 
     def evaluate(  # type: ignore[override]
         self,
