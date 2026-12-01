@@ -25,6 +25,7 @@ from typing import Any
 import aiosqlite
 import pytest
 from app.application.auto_discover import AUTO_DISCOVER_STATE_KEY, AutoDiscoverUseCase
+from app.application.commands.matching import MatchingUseCase
 from app.application.commands.sources import SourcesUseCase
 from app.application.intelligence import RiskEvaluationService
 from app.application.sources import SourceRegistry
@@ -107,6 +108,13 @@ async def _seed_jobs(path: Path, count: int) -> None:
     stamp = NOW.isoformat()
     posted = (NOW - timedelta(days=3)).isoformat()
     async with aiosqlite.connect(path) as conn:
+        # Matching writes results against the default profile; the id must exist
+        # or every scored row fails its foreign key.
+        await conn.execute(
+            "INSERT INTO candidate_profiles(id, display_name, created_at, updated_at) "
+            "VALUES ('default', 'Default', ?, ?)",
+            (stamp, stamp),
+        )
         await conn.executemany(
             _COMPANY_INSERT,
             [(f"co_{index}", f"Company {index}", f"company {index}", stamp) for index in range(2)],
@@ -357,17 +365,26 @@ async def test_reserved_reader_survives_a_saturated_normal_pool(scale_db: Path) 
 
 @pytest.mark.asyncio
 async def test_concurrent_writers_and_pollers_never_lock(scale_db: Path) -> None:
-    """Eight crawl-shaped writers + a status poller: zero lock errors."""
+    """Eight crawls + a matching run + status/list polls: zero lock errors.
+
+    The live failure was every crawl write timing out on ``database is locked``
+    while the status poll timed out behind them.  This reproduces the whole
+    shape at once and gates the interactive reads on their own budgets.
+    """
     factory = SqliteUnitOfWorkFactory(db_path=scale_db, clock_now=lambda: NOW)
     wire = _Wire(factory)
     errors: list[str] = []
     status_ms: list[float] = []
+    list_ms: list[float] = []
+    lag_ms: list[float] = []
     stop = asyncio.Event()
 
     async def writer(index: int) -> None:
         source_id = f"src_{index:06d}"
         try:
-            for turn in range(12):
+            # ~6 s of write load at a crawl-like cadence (a real board commits
+            # a few postings at a time, not 160 transactions a second).
+            for turn in range(60):
                 async with factory() as uow:
                     run_id = f"run_{index}_{turn}"
                     await uow.crawl_runs.create(run_id, source_id, started_at=NOW)
@@ -381,7 +398,7 @@ async def test_concurrent_writers_and_pollers_never_lock(scale_db: Path) -> None
                     streaks = await uow.crawl_runs.list(source_id=source_id, limit=1)
                     assert streaks
                     await uow.commit()
-                await asyncio.sleep(0.05)
+                await asyncio.sleep(0.1)
         except Exception as exc:  # noqa: BLE001 - collected and asserted below
             errors.append(f"writer {index}: {exc}")
 
@@ -403,30 +420,78 @@ async def test_concurrent_writers_and_pollers_never_lock(scale_db: Path) -> None
         except Exception as exc:  # noqa: BLE001 - collected and asserted below
             errors.append(f"discovery state: {exc}")
 
+    async def matching() -> None:
+        """The 200-job scoring run shares the same writer and reader pool."""
+        try:
+            await MatchingUseCase(wire.container).run_with_summary("default")
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"matching: {exc}")
+
     async def poller() -> None:
         while not stop.is_set():
+            # Cold caches: a warm snapshot would answer without the SQL the
+            # gate is about.  The reserved lease mirrors the essential lane the
+            # worker gives this method, so the poll cannot lose every pool slot
+            # to the writers.
+            wire.discovery._status_cache = None
+            wire.discovery._snapshot_cache = None
             started = time.perf_counter()
-            await wire.discovery.status()
+            with reserved_read():
+                await wire.discovery.status()
             status_ms.append(time.perf_counter() - started)
-            await asyncio.sleep(0.02)
+            await asyncio.sleep(0.1)
 
-    poll = asyncio.create_task(poller())
+    async def lister() -> None:
+        while not stop.is_set():
+            wire.sources._list_cache = None
+            started = time.perf_counter()
+            with reserved_read():
+                await wire.sources.list()
+            list_ms.append(time.perf_counter() - started)
+            await asyncio.sleep(0.1)
+
+    async def loop_lag() -> None:
+        """Drift on a 10 ms sleep: the loop must stay schedulable under load."""
+        while not stop.is_set():
+            started = time.perf_counter()
+            await asyncio.sleep(0.01)
+            lag_ms.append(max(0.0, time.perf_counter() - started - 0.01))
+
+    polls = [
+        asyncio.create_task(poller()),
+        asyncio.create_task(lister()),
+        asyncio.create_task(loop_lag()),
+    ]
     try:
         await asyncio.gather(
             *(writer(index) for index in range(8)),
             discovery_state(),
+            matching(),
         )
     finally:
         stop.set()
-        await poll
+        await asyncio.gather(*polls)
         await wire.close()
 
+    print(
+        "contention: "
+        f"status p95 {p95(status_ms):.1f} ms over {len(status_ms)}, "
+        f"sources.list p95 {p95(list_ms):.1f} ms over {len(list_ms)}, "
+        f"loop lag p95 {p95(lag_ms):.1f} ms max {max(lag_ms) * 1000:.1f} ms"
+    )
     assert errors == []
     assert state_writes == 8
-    # Phase 4's gate: even while eight writers hold the pool, a status poll
-    # stays well inside the interactive budget.
+    # The plan's interactive budgets hold while crawls, discovery state and a
+    # matching run all write through the same single-writer pool.
     assert len(status_ms) >= 10
-    assert p95(status_ms) <= 100.0, f"status under load p95 {p95(status_ms):.1f} ms"
+    assert p95(status_ms) <= STATUS_P95_MS, measured("status under load", status_ms)
+    # A single WAL checkpoint can land on one sample; p95 over a few dozen
+    # draws is the steady state, not "the second-worst of seventeen".
+    assert len(list_ms) >= 20
+    assert p95(list_ms) <= LIST_P95_MS, measured("sources.list under load", list_ms)
+    assert len(lag_ms) >= 10
+    assert p95(lag_ms) <= 50.0, f"event-loop lag p95 {p95(lag_ms):.1f} ms"
+    assert max(lag_ms) <= 250.0, f"event-loop lag max {max(lag_ms) * 1000:.1f} ms"
 
 
 @pytest.mark.asyncio
