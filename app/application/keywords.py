@@ -21,7 +21,7 @@ from app.domain.models.job_keyword import (
 )
 from app.domain.services.company_resolution import canonical_map
 from app.domain.services.job_requirements import analyze_job
-from app.domain.services.keywords import KeywordExtractor
+from app.domain.services.keywords import KeywordExtractor, normalize_skill_ids
 
 #: Below this many postings a prevalence or coverage row shows its count but no
 #: rate, so a handful of postings is never presented as a trend.
@@ -396,8 +396,7 @@ class KeywordInsightsService:
                 rows = await uow.resumes.get_skills(version_id)
                 skills = {str(row["keyword_id"]) for row in rows}
             overrides = await uow.resumes.get_overrides(profile_id)
-            for value in overrides.get("skills_added", []) or []:
-                skills.add(str(value))
+            skills.update(normalize_skill_ids(overrides.get("skills_added")))
             for keyword_id, status in (
                 await uow.resumes.get_skill_status(profile_id)
             ).items():

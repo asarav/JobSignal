@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-_TAXONOMY_PATH = Path(__file__).resolve().parents[3] / "data" / "taxonomy" / "v1.json"
+_TAXONOMY_PATH = Path(__file__).resolve().parents[3] / "data" / "taxonomy" / "v2.json"
 
 
 def load_taxonomy(path: Path | None = None) -> dict[str, Any]:
@@ -18,15 +18,56 @@ def normalize_token(tok: str) -> str:
     return tok.strip().lower()
 
 
+def _match_key(value: str) -> str:
+    """How a surface spelling (and an alias) is compared.
+
+    Hyphens and runs of whitespace are equivalent, so ``spring-boot``,
+    ``Spring Boot`` and ``spring  boot`` all reach the same skill.
+    """
+    return re.sub(r"[\s\-]+", " ", value.lower()).strip()
+
+
+def _alias_variant(alias: str) -> str:
+    """Regex for one alias: literal, but words may be joined by space/hyphen."""
+    return re.escape(alias).replace(r"\ ", r"[\s\-]+")
+
+
+def _compile_aliases(
+    alias_map: dict[str, str],
+) -> tuple[re.Pattern[str], dict[str, str]]:
+    """One alternation for the whole taxonomy.
+
+    Scanning 600+ aliases one at a time over every posting is quadratic in the
+    taxonomy size; one regex keeps extraction linear in the text.  Longest
+    aliases come first so ``react native`` wins over ``react``.
+    """
+    lookup: dict[str, str] = {}
+    variants: list[str] = []
+    for alias in sorted(alias_map, key=len, reverse=True):
+        lookup[_match_key(alias)] = alias_map[alias]
+        variants.append(_alias_variant(alias))
+    if not variants:
+        return re.compile(r"(?!)"), lookup
+    pattern = re.compile(
+        r"(?<![a-z0-9])(?:" + "|".join(variants) + r")(?![a-z0-9])",
+        re.IGNORECASE,
+    )
+    return pattern, lookup
+
+
 class KeywordNormalizer:
     def __init__(self, taxonomy: dict[str, Any] | None = None) -> None:
         self.taxonomy: dict[str, Any] = taxonomy or load_taxonomy()
         self._by_id: dict[str, dict[str, Any]] = {s["id"]: s for s in self.taxonomy["skills"]}
         self._alias_map: dict[str, str] = {}
         for s in self.taxonomy["skills"]:
-            self._alias_map[s["canonical"].lower()] = s["id"]
+            # A product name that is also an ordinary word (Chef, Workday,
+            # Windows) only matches through a qualified alias.
+            if s.get("match_canonical", True):
+                self._alias_map[s["canonical"].lower()] = s["id"]
             for a in s.get("aliases", []):
                 self._alias_map[a.lower()] = s["id"]
+        self._pattern, self._lookup = _compile_aliases(self._alias_map)
 
     def normalize(self, mention: str) -> str | None:
         key = mention.strip().lower()
@@ -65,15 +106,18 @@ class KeywordExtractor:
 
     def mentions_with_spans(self, text: str) -> list[tuple[str, int, int]]:
         """Skill mentions with character offsets, for evidence refs (spec sec 10.3)."""
-        text_lower = (text or "").lower()
+        body = text or ""
+        lowered = body.lower()
         found: list[tuple[str, int, int]] = []
-        for alias, sid in self.normalizer._alias_map.items():
-            # word-boundary-ish match
-            pattern = r"(?<![a-z0-9])" + re.escape(alias) + r"(?![a-z0-9])"
-            for match in re.finditer(pattern, text_lower):
-                if alias == "go" and _is_english_go(text_lower, match.start(), match.end()):
-                    continue
-                found.append((sid, match.start(), match.end()))
+        for match in self.normalizer._pattern.finditer(body):
+            sid = self.normalizer._lookup.get(_match_key(match.group(0)))
+            if sid is None:
+                continue
+            if sid == "go" and _is_english_go(
+                lowered, match.start(), match.end()
+            ):
+                continue
+            found.append((sid, match.start(), match.end()))
         found.sort(key=lambda item: (item[1], -(item[2] - item[1])))
         # One ref per span: the longest alias wins where aliases overlap.
         deduped: list[tuple[str, int, int]] = []

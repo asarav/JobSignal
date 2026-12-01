@@ -24,6 +24,7 @@ from app.domain.models.common import PortError
 from app.domain.models.enums import RiskClass
 from app.domain.services.company_resolution import canonical_map
 from app.domain.services.job_requirements import plain_description
+from app.domain.services.keywords import normalize_skill_ids
 from app.domain.services.location_prefs import job_in_area
 from app.domain.services.matching import required_skill_coverage
 from app.domain.services.ranking import (
@@ -209,11 +210,11 @@ class JobsUseCase:
                 if active_version
                 else []
             )
-            added = overrides.get("skills_added")
-            if isinstance(added, (list, tuple)):
-                for value in added:
-                    if str(value) not in base_skills:
-                        base_skills.append(str(value))
+            # A user-typed skill is matched against taxonomy ids, so it must
+            # be canonicalized the same way resume skills are.
+            for value in normalize_skill_ids(overrides.get("skills_added")):
+                if value not in base_skills:
+                    base_skills.append(value)
             candidate = SimpleNamespace(
                 skills=base_skills,
                 skill_status=dict(await uow.resumes.get_skill_status("default")),
