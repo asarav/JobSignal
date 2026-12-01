@@ -415,8 +415,24 @@ class AutoDiscoverUseCase:
 
     async def _status_payload(self) -> dict[str, Any]:
         """Report the background cadence without running or spending a pass."""
-        state = await self._state()
         interval_s = self._interval_seconds()
+        # One connection for the whole cold path: settings, registry aggregates
+        # and the four crawl/job reads used to open three separate units of
+        # work, which showed up as p95 latency under writer contention.
+        async with self._container.uow_factory() as uow:
+            state = dict(
+                await uow.settings.get(AUTO_DISCOVER_STATE_KEY) or {}
+            )
+            # SQL aggregates, not the whole registry: this runs on every poll
+            # (every two seconds while a crawl is active) and used to rebuild
+            # tens of thousands of SourceConfig objects each time.
+            counts, initial_done = await self._registry_snapshot(uow=uow)
+            # Status needs only the newest run; decoding 25 rows with their
+            # stats JSON on every poll was pure overhead.
+            runs = await uow.crawl_runs.list(limit=1)
+            active_crawls = await uow.crawl_runs.count_running()
+            last_error = await uow.crawl_runs.latest_error()
+            postings_found = await uow.jobs.count()
         last = _parse_ts(state.get("last_run_at"))
         now = _as_utc(self._container.clock.now())
         next_at = (
@@ -424,17 +440,6 @@ class AutoDiscoverUseCase:
             if last is not None
             else now + timedelta(seconds=AUTO_DISCOVER_STARTUP_DELAY_S)
         )
-        # SQL aggregates, not the whole registry: this runs on every poll
-        # (every two seconds while a crawl is active) and used to rebuild
-        # tens of thousands of SourceConfig objects each time.
-        counts, initial_done = await self._registry_snapshot()
-        async with self._container.uow_factory() as uow:
-            # Status needs only the newest run; decoding 25 rows with their
-            # stats JSON on every poll was pure overhead.
-            runs = await uow.crawl_runs.list(limit=1)
-            active_crawls = await uow.crawl_runs.count_running()
-            last_error = await uow.crawl_runs.latest_error()
-            postings_found = await uow.jobs.count()
         last_crawl: str | None = None
         if runs:
             row = runs[0]
@@ -1033,16 +1038,22 @@ class AutoDiscoverUseCase:
                 await uow.sources.save(replace(row, schedule=schedule))
                 await uow.commit()
 
-    async def _registry_snapshot(self) -> tuple[dict[str, int], int]:
+    async def _registry_snapshot(
+        self, *, uow: Any | None = None
+    ) -> tuple[dict[str, int], int]:
         """Registry totals and "active boards ever crawled", cached briefly."""
         loop = asyncio.get_running_loop()
         now = loop.time()
         cached = self._snapshot_cache
         if cached is not None and now - cached[0] < STATUS_SNAPSHOT_TTL_S:
             return cached[1], cached[2]
-        async with self._container.uow_factory() as uow:
+        if uow is not None:
             counts = await uow.sources.counts()
             started = await uow.sources.active_started()
+        else:
+            async with self._container.uow_factory() as owned:
+                counts = await owned.sources.counts()
+                started = await owned.sources.active_started()
         self._snapshot_cache = (now, counts, started)
         return counts, started
 
