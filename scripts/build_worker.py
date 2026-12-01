@@ -97,8 +97,13 @@ def main() -> int:
         str(ROOT),
         "--collect-all",
         "app",
-        "--add-data",
-        f"{TAXONOMY / 'v1.json'}:data/taxonomy",
+        # Every taxonomy version ships; the current loader reads v2, while an
+        # older data directory may still reference v1.
+        *[
+            argument
+            for path in sorted(TAXONOMY.glob("*.json"))
+            for argument in ("--add-data", f"{path}:data/taxonomy")
+        ],
         "--hidden-import",
         "aiosqlite",
         "--hidden-import",
