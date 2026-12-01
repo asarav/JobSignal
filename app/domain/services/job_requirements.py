@@ -20,8 +20,9 @@ from typing import Any
 
 from app.domain.services.keywords import KeywordExtractor, KeywordNormalizer
 from app.domain.services.location_scope import parse_location_scope
+from app.domain.services.text import STOPWORDS, is_negated
 
-REQUIREMENTS_VERSION = "requirements.v3"
+REQUIREMENTS_VERSION = "requirements.v4"
 
 _REQUIRED_HEADINGS = (
     "requirements",
@@ -41,6 +42,18 @@ _REQUIRED_HEADINGS = (
     "what you bring",
     "about you",
     "you have",
+    "you'll need",
+    "you will need",
+    "what we need",
+    "skills and experience",
+    "skills & experience",
+    "technical requirements",
+    "minimum requirements",
+    "key qualifications",
+    "required skills",
+    "must-have skills",
+    "your background",
+    "your experience",
     "qualifications",
     "skills",
     "experience",
@@ -63,6 +76,12 @@ _PREFERRED_HEADINGS = (
     "good to have",
     "good-to-have",
     "it's a bonus",
+    "preferred experience",
+    "preferred background",
+    "desirable",
+    "desirable skills",
+    "plus points",
+    "advantage",
 )
 _OTHER_HEADINGS = (
     "responsibilities",
@@ -76,6 +95,12 @@ _OTHER_HEADINGS = (
     "about us",
     "about the team",
     "compensation",
+    "compensation and benefits",
+    "perks and benefits",
+    "what we offer",
+    "our culture",
+    "the team",
+    "equal opportunity",
     "how to apply",
 )
 _REQUIRED_CUE = re.compile(
@@ -93,6 +118,9 @@ _PREFERRED_CUE = re.compile(
 _HEADING_RE = re.compile(r"^[#*\s]*(?P<heading>[A-Za-z][A-Za-z &'/’\-]{2,48})\s*:?\s*$")
 _BULLET_RE = re.compile(r"^\s*(?:[-*•·▪◦]|\d+[.)])\s*")
 _SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+|\s*[•·]\s*")
+_YEARS_RE = re.compile(r"(\d{1,2})\s*\+?\s*(?:years?|yrs?)\b", re.IGNORECASE)
+_PHRASE_WORD_RE = re.compile(r"[A-Za-z][A-Za-z+#.\-]*")
+_PHRASE_STOP = STOPWORDS | {"etc", "including", "strong", "excellent", "good"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -120,6 +148,12 @@ class JobRequirements:
     required_skills: tuple[str, ...] = ()
     preferred_skills: tuple[str, ...] = ()
     mentioned_skills: tuple[str, ...] = ()
+    #: Per-skill stated minimum years ("3+ years with Go"), when the posting
+    #: ties the number to the skill rather than to experience in general.
+    min_years: Mapping[str, int] = field(default_factory=dict)
+    #: Recurring noun phrases outside the taxonomy, so insight screens are not
+    #: limited to the skills the taxonomy happens to know.
+    phrases: tuple[str, ...] = ()
     ats_keywords: tuple[AtsKeyword, ...] = ()
     location_scope: Mapping[str, object] = field(default_factory=dict)
     analysis_hash: str = ""
@@ -133,6 +167,8 @@ class JobRequirements:
             "required_skills": list(self.required_skills),
             "preferred_skills": list(self.preferred_skills),
             "mentioned_skills": list(self.mentioned_skills),
+            "min_years": dict(self.min_years),
+            "phrases": list(self.phrases),
             "ats_keywords": [item.to_dict() for item in self.ats_keywords],
             "location_scope": dict(self.location_scope),
             "sections": list(self.sections),
@@ -279,6 +315,7 @@ def analyze_job(
     phrase_by_skill: dict[str, str] = {}
     frequency: dict[str, int] = {}
     section_by_skill: dict[str, str] = {}
+    min_years: dict[str, int] = {}
     sections_seen: list[str] = []
     section = "description"
 
@@ -289,9 +326,22 @@ def analyze_job(
             if not text:
                 continue
             importance, observed_section = _importance(text, section)
+            years = [
+                int(match.group(1))
+                for match in _YEARS_RE.finditer(text)
+                if 0 < int(match.group(1)) <= 40
+            ]
             for keyword_id, start, end in extractor.mentions_with_spans(text):
+                # "No Java required" is evidence against the requirement, not
+                # evidence for it.
+                if is_negated(text, start, end):
+                    continue
                 phrase = text[start:end]
                 frequency[keyword_id] = frequency.get(keyword_id, 0) + 1
+                if years:
+                    min_years[keyword_id] = max(
+                        min_years.get(keyword_id, 0), max(years)
+                    )
                 if keyword_id not in phrase_by_skill:
                     phrase_by_skill[keyword_id] = phrase
                 current = importance_by_skill.get(keyword_id)
@@ -359,6 +409,8 @@ def analyze_job(
         required_skills=tuple(required),
         preferred_skills=tuple(preferred),
         mentioned_skills=tuple(mentioned),
+        min_years=dict(sorted(min_years.items())),
+        phrases=_phrases(body),
         ats_keywords=ats_keywords,
         location_scope=scope,
         analysis_hash=digest,
@@ -367,6 +419,29 @@ def analyze_job(
 
 
 _IMPORTANCE_RANK = {"mentioned": 0, "preferred": 1, "required": 2}
+
+
+def _phrases(body: str, limit: int = 20) -> tuple[str, ...]:
+    """Recurring 2-3 word phrases, so insights cover non-taxonomy vocabulary.
+
+    This is deliberately frequency-based rather than a part-of-speech model:
+    it is deterministic, cheap, and honest about what it is (a repeated phrase,
+    not an extracted requirement).
+    """
+    counts: dict[str, int] = {}
+    for line in body.splitlines():
+        words = [
+            match.group(0).lower().rstrip(".")
+            for match in _PHRASE_WORD_RE.finditer(line)
+            if len(match.group(0)) >= 3
+            and match.group(0).lower() not in _PHRASE_STOP
+        ]
+        for size in (2, 3):
+            for index in range(len(words) - size + 1):
+                phrase = " ".join(words[index : index + size])
+                counts[phrase] = counts.get(phrase, 0) + 1
+    ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+    return tuple(phrase for phrase, count in ranked[:limit] if count >= 2)
 
 
 def analysis_hash_for(
