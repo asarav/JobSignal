@@ -429,7 +429,9 @@ class AutoDiscoverUseCase:
         # tens of thousands of SourceConfig objects each time.
         counts, initial_done = await self._registry_snapshot()
         async with self._container.uow_factory() as uow:
-            runs = await uow.crawl_runs.list(limit=25)
+            # Status needs only the newest run; decoding 25 rows with their
+            # stats JSON on every poll was pure overhead.
+            runs = await uow.crawl_runs.list(limit=1)
             active_crawls = await uow.crawl_runs.count_running()
             last_error = await uow.crawl_runs.latest_error()
             postings_found = await uow.jobs.count()
