@@ -13,7 +13,6 @@ from app.infrastructure.persistence.sqlite.migrator import (
     migration_checksum,
     repair_job_titles,
 )
-from app.infrastructure.persistence.sqlite.repositories import SqliteJobRepository
 
 
 def test_0001_has_checksum():
@@ -139,16 +138,23 @@ def test_0011_repair_is_wired_to_the_migration():
 
 def test_fts5_query_escapes_special_chars():
     """User input with FTS5 special chars must not cause syntax errors."""
-    # Comma stays attached to its term but is safely quoted (no syntax error)
-    assert SqliteJobRepository._fts5_query("python, developer") == '"python," AND "developer"'
-    assert SqliteJobRepository._fts5_query('senior "lead" engineer') == (
-        '"senior" AND """lead""" AND "engineer"'
-    )
+    from app.domain.services.search_query import match_expressions
+
+    strict, _ = match_expressions("python, developer", synonyms={})
+    assert '"python,"' in strict
+    assert "developer*" in strict
+    assert " AND " in strict
+    # A quoted phrase stays one phrase; a quote inside it is doubled.
+    strict, _ = match_expressions('senior "lead" engineer', synonyms={})
+    assert '"lead"' in strict
+    assert " AND " in strict
 
 
 def test_fts5_query_empty_and_whitespace():
-    assert SqliteJobRepository._fts5_query("") == ""
-    assert SqliteJobRepository._fts5_query("   ") == ""
+    from app.domain.services.search_query import match_expressions
+
+    assert match_expressions("", synonyms={}) == ("", "")
+    assert match_expressions("   ", synonyms={}) == ("", "")
 
 
 def test_pragmas_do_not_switch_the_journal_mode():

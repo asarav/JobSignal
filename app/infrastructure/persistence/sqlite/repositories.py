@@ -17,6 +17,7 @@ from app.domain.models.tasks import BackgroundTask
 from app.domain.services.fingerprints import to_signed64
 from app.domain.services.hard_filters import apply_hard_filters
 from app.domain.services.normalizer import normalize_title
+from app.domain.services.search_query import match_expressions
 from app.infrastructure.persistence.sqlite.job_filters import compile_hard_filters
 from app.shared.cpu import ESSENTIAL_EXECUTOR, UI_EXECUTOR, run_cpu
 
@@ -588,33 +589,35 @@ class SqliteJobRepository:
         )
         return True
 
-    @staticmethod
-    def _fts5_query(query: str) -> str:
-        """Escape a raw user query for safe use in FTS5 MATCH.
-
-        FTS5 treats characters like ``,()*:^[]~`` as query syntax. Raw user
-        input is split on whitespace and each term is wrapped in double quotes
-        (with inner quotes escaped) so the terms are ANDed together as literal
-        phrases instead of being parsed as FTS5 expressions.
-        """
-        terms = [t for t in query.split() if t]
-        if not terms:
-            return ""
-        return " AND ".join('"' + t.replace('"', '""') + '"' for t in terms)
-
-    async def search(self, query, *, limit=50, offset=0, exclude_job_ids=None):
-        self._conn.row_factory = aiosqlite.Row
-        fts_query = self._fts5_query(query)
-        if not fts_query:
-            return []
+    async def _search_with(self, fts_query, *, limit, offset, exclude_job_ids):
         exclusion, excluded = _exclusion("jobs.id", exclude_job_ids)
         where = "jobs_fts MATCH ?" + (f" AND {exclusion}" if exclusion else "")
         cur = await self._conn.execute(
             "SELECT jobs.* FROM jobs_fts JOIN jobs ON jobs.rowid = jobs_fts.rowid "
-            f"WHERE {where} ORDER BY rank, jobs.rowid LIMIT ? OFFSET ?",
+            f"WHERE {where} "
+            # Title and company decide relevance more than body prose; the
+            # fourth weight covers extracted requirements (FTS5 column order).
+            "ORDER BY bm25(jobs_fts, 8.0, 1.0, 4.0, 1.5), jobs.rowid "
+            "LIMIT ? OFFSET ?",
             (fts_query, *excluded, limit, offset),
         )
         return [self._row(r) for r in await cur.fetchall()]
+
+    async def search(self, query, *, limit=50, offset=0, exclude_job_ids=None):
+        self._conn.row_factory = aiosqlite.Row
+        strict, relaxed = match_expressions(query)
+        if not strict:
+            return []
+        rows = await self._search_with(
+            strict, limit=limit, offset=offset, exclude_job_ids=exclude_job_ids
+        )
+        # "python kafka" should still show python roles when no posting names
+        # both.  The fallback only runs when the strict query returned nothing.
+        if not rows and relaxed:
+            rows = await self._search_with(
+                relaxed, limit=limit, offset=offset, exclude_job_ids=exclude_job_ids
+            )
+        return rows
 
     async def filtered_page(
         self,
@@ -658,39 +661,59 @@ class SqliteJobRepository:
             conditions.append(exclusion)
             params.extend(excluded)
 
-        if query:
-            fts_query = self._fts5_query(query)
-            if not fts_query:
-                return [], 0
-            from_sql = "FROM jobs_fts JOIN jobs ON jobs.rowid = jobs_fts.rowid"
-            conditions.insert(0, "jobs_fts MATCH ?")
-            params.insert(0, fts_query)
-            order = "ORDER BY rank, jobs.rowid"
-        else:
-            from_sql = "FROM jobs"
-            order = (
-                "ORDER BY COALESCE(jobs.posted_at, jobs.first_seen_at) DESC, jobs.id"
-                if order_by_posted
-                else "ORDER BY jobs.last_seen_at DESC, jobs.id"
-            )
+        base_conditions = list(conditions)
+        base_params = list(params)
 
-        where = (" WHERE " + " AND ".join(conditions)) if conditions else ""
-        self._conn.row_factory = aiosqlite.Row
-        count_cur = await self._conn.execute(
-            f"SELECT COUNT(*) {from_sql}{where}", tuple(params)
-        )
-        count_row = await count_cur.fetchone()
-        total = int(count_row[0]) if count_row else 0
-        page_cur = await self._conn.execute(
-            f"SELECT jobs.* {from_sql}{where} {order} LIMIT ? OFFSET ?",
-            (*params, limit, offset),
-        )
-        # Decoding 2,000 job rows (each with several JSON columns) is CPU work;
-        # doing it inline held the IPC reader while the shell polled status.
-        raw_rows = await page_cur.fetchall()
-        return await run_cpu(
-            UI_EXECUTOR, lambda: [self._row(r) for r in raw_rows]
-        ), total
+        async def page_with(fts_query: str | None):
+            page_conditions = list(base_conditions)
+            page_params = list(base_params)
+            if fts_query is not None:
+                from_sql = "FROM jobs_fts JOIN jobs ON jobs.rowid = jobs_fts.rowid"
+                page_conditions.insert(0, "jobs_fts MATCH ?")
+                page_params.insert(0, fts_query)
+                order = (
+                    "ORDER BY bm25(jobs_fts, 8.0, 1.0, 4.0, 1.5), jobs.rowid"
+                )
+            else:
+                from_sql = "FROM jobs"
+                order = (
+                    "ORDER BY COALESCE(jobs.posted_at, jobs.first_seen_at) DESC, "
+                    "jobs.id"
+                    if order_by_posted
+                    else "ORDER BY jobs.last_seen_at DESC, jobs.id"
+                )
+            where = (
+                " WHERE " + " AND ".join(page_conditions)
+                if page_conditions
+                else ""
+            )
+            self._conn.row_factory = aiosqlite.Row
+            count_cur = await self._conn.execute(
+                f"SELECT COUNT(*) {from_sql}{where}", tuple(page_params)
+            )
+            count_row = await count_cur.fetchone()
+            total = int(count_row[0]) if count_row else 0
+            page_cur = await self._conn.execute(
+                f"SELECT jobs.* {from_sql}{where} {order} LIMIT ? OFFSET ?",
+                (*page_params, limit, offset),
+            )
+            # Decoding 2,000 job rows (each with several JSON columns) is CPU
+            # work; doing it inline held the IPC reader while the shell polled
+            # status.
+            raw_rows = await page_cur.fetchall()
+            return await run_cpu(
+                UI_EXECUTOR, lambda: [self._row(r) for r in raw_rows]
+            ), total
+
+        if query:
+            strict, relaxed = match_expressions(query)
+            if not strict:
+                return [], 0
+            rows, total = await page_with(strict)
+            if total == 0 and relaxed:
+                rows, total = await page_with(relaxed)
+            return rows, total
+        return await page_with(None)
 
     async def _filtered_scan(
         self,

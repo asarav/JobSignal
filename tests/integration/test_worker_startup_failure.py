@@ -26,9 +26,11 @@ def _drifted_data_dir(tmp_path: Path) -> Path:
     db = data / "lodestar.sqlite"
     asyncio.run(migrate(db))
     con = sqlite3.connect(db)
+    # 0023 is a data-only migration, so checksum drift is repairable.  The
+    # newest migration now changes the FTS schema, and the repair tool refuses
+    # to adopt a checksum for a schema-changing migration (by design).
     con.execute(
-        "UPDATE schema_migrations SET checksum = 'draft' "
-        "WHERE version = (SELECT MAX(version) FROM schema_migrations)"
+        "UPDATE schema_migrations SET checksum = 'draft' WHERE version = 23"
     )
     con.commit()
     con.close()

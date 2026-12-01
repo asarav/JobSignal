@@ -31,6 +31,8 @@ ALLOWED_TABLES = {
     "crawl_events",
     "source_health",
     "jobs_fts",
+    # FTS5 keeps its plain-table content here; the app never reads it directly.
+    "jobs_fts_content",
     "jobs_fts_config",
     "jobs_fts_data",
     "jobs_fts_docsize",
