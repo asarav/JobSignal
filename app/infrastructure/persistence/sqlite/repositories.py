@@ -797,6 +797,22 @@ class SqliteJobRepository:
         row = await cur.fetchone()
         return int(row[0]) if row else 0
 
+    async def skill_document_frequencies(self) -> dict[str, int]:
+        """Count distinct postings per skill across the stored corpus."""
+        cur = await self._conn.execute(
+            """
+            SELECT value AS skill, COUNT(DISTINCT job_id) AS documents
+            FROM (
+              SELECT id AS job_id, required_skills_json AS skills FROM jobs
+              UNION ALL
+              SELECT id AS job_id, preferred_skills_json AS skills FROM jobs
+            ), json_each(skills)
+            GROUP BY value
+            """
+        )
+        rows = await cur.fetchall()
+        return {str(row[0]): int(row[1]) for row in rows if row[0] is not None}
+
     async def mark_not_seen(self, source_id, seen_ids, cutoff, threshold=2, min_spacing_hours=24):
 
         ts = cutoff.strftime("%Y-%m-%dT%H:%M:%SZ")

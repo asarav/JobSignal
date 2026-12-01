@@ -29,6 +29,7 @@ from app.domain.services.matching import (
     WeightedScoringModel,
     normalize_weights,
     required_skill_coverage,
+    skill_idf_weights,
 )
 from app.domain.services.role_family import (
     capped_fit,
@@ -114,6 +115,13 @@ class MatchingUseCase:
             if not isinstance(preferences, dict):
                 preferences = overrides
             titles = _titles(overrides, parsed)
+            # Skills every posting asks for should not carry the same weight as
+            # a rare, discriminating one. Derive IDF from the stored corpus once
+            # per run; no hardcoded vocabulary.
+            corpus_total = await uow.jobs.count()
+            skill_idf = skill_idf_weights(
+                await uow.jobs.skill_document_frequencies(), corpus_total
+            )
             cand = SimpleNamespace(
                 skills=skills,
                 skill_evidence=skill_evidence,
@@ -122,6 +130,7 @@ class MatchingUseCase:
                 resume_text=str(parsed.get("text") or ""),
                 titles=titles,
                 preferences=preferences,
+                skill_idf=skill_idf,
             )
             weights = normalize_weights(
                 dict(await uow.matches.get_weights(profile_id) or DEFAULT_WEIGHTS)
@@ -142,7 +151,7 @@ class MatchingUseCase:
                 truncated = False
             else:
                 jobs = await uow.jobs.list(limit=MATCHING_JOB_WINDOW)
-                available = await uow.jobs.count()
+                available = corpus_total
                 truncated = available > len(jobs)
 
             results: list[dict[str, Any]] = []
@@ -340,6 +349,7 @@ class MatchingUseCase:
                 key=lambda row: (
                     tiers.get(str(row.get("job_id")), 1),
                     -(row.get("fit_score") or -1.0),
+                    -(row.get("dimension_coverage") or 0.0),
                     str(row.get("job_title") or ""),
                 )
             )

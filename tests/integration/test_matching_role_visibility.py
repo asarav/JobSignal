@@ -12,7 +12,7 @@ from tests.support.containers import build_test_container
 NOW = datetime(2026, 3, 1, tzinfo=UTC)
 
 
-def _job(job_id: str, title: str) -> dict[str, Any]:
+def _job(job_id: str, title: str, skills: tuple[str, ...] = ()) -> dict[str, Any]:
     return {
         "id": job_id,
         "company_id": "co_1",
@@ -20,7 +20,9 @@ def _job(job_id: str, title: str) -> dict[str, Any]:
         "title": title,
         "posting_status": "active",
         "canonical_url": f"https://acme.test/jobs/{job_id}",
-        "description_text": "Build python services.",
+        "description_text": "Build reliable systems.",
+        "required_skills": list(skills),
+        "preferred_skills": [],
         "first_seen_at": NOW.isoformat(),
         "fetched_at": NOW.isoformat(),
     }
@@ -65,3 +67,77 @@ async def test_resume_matches_hide_unrelated_roles_and_cap_adjacent_ones() -> No
     ]
     assert payload["hidden_unrelated_roles"] == 1
     assert payload["results"][1]["fit_score"] == pytest.approx(0.45)
+
+
+@pytest.mark.asyncio
+async def test_equal_fit_ranks_the_better_evidenced_match_first() -> None:
+    container = build_test_container()
+    for job_id in ("job_thin", "job_rich"):
+        container.uow_factory.jobs[job_id] = _job(job_id, "Software Engineer")
+    async with container.uow_factory() as uow:
+        await uow.resumes.add_profile("default", "Default")
+        await uow.resumes.update_overrides(
+            "default", {"titles": ["Software Engineer"]}
+        )
+        for job_id, coverage in (("job_thin", 0.3), ("job_rich", 1.0)):
+            await uow.matches.save_result(
+                f"match_{job_id}",
+                job_id,
+                "default",
+                None,
+                "fit.weighted_v1",
+                "1.9.0",
+                {},
+                f"hash_{job_id}",
+                0.6,
+                coverage,
+                [],
+                NOW,
+            )
+        await uow.commit()
+
+    payload = await MatchingUseCase(container).get_results("default", limit=10)
+
+    assert [row["job_id"] for row in payload["results"]] == [
+        "job_rich",
+        "job_thin",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_matching_derives_idf_from_the_stored_corpus() -> None:
+    """A rare skill outranks a ubiquitous one at the same nominal coverage."""
+    container = build_test_container()
+    for index in range(10):
+        container.uow_factory.jobs[f"job_filler_{index}"] = _job(
+            f"job_filler_{index}", "Software Engineer", ("python", "sql")
+        )
+    container.uow_factory.jobs["job_common"] = _job(
+        "job_common", "Software Engineer", ("python", "sql")
+    )
+    container.uow_factory.jobs["job_rare"] = _job(
+        "job_rare", "Software Engineer", ("rust", "sql")
+    )
+    # Keep freshness out of the comparison: stale postings hit a 0.3499 cap.
+    recent = datetime.now(UTC).isoformat()
+    for job in container.uow_factory.jobs.values():
+        job["posted_at"] = recent
+        job["first_seen_at"] = recent
+        job["fetched_at"] = recent
+    async with container.uow_factory() as uow:
+        await uow.resumes.add_profile("default", "Default")
+        await uow.resumes.update_overrides(
+            "default",
+            {
+                "titles": ["Software Engineer"],
+                "skills_added": ["python", "rust"],
+            },
+        )
+        await uow.commit()
+
+    await MatchingUseCase(container).run("default", ["job_common", "job_rare"])
+    payload = await MatchingUseCase(container).get_results("default", limit=10)
+
+    fits = {row["job_id"]: row["fit_score"] for row in payload["results"]}
+    assert fits["job_rare"] > fits["job_common"]
+    assert payload["results"][0]["job_id"] == "job_rare"

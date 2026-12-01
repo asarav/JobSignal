@@ -656,6 +656,18 @@ class InMemoryJobRepository:
             total += 1
         return total
 
+    async def skill_document_frequencies(self) -> dict[str, int]:
+        counts: dict[str, int] = {}
+        for job in self._store.values():
+            seen = {
+                str(skill)
+                for key in ("required_skills", "preferred_skills")
+                for skill in (job.get(key) or [])
+            }
+            for skill in seen:
+                counts[skill] = counts.get(skill, 0) + 1
+        return counts
+
     async def mark_not_seen(self, source_id, seen_ids, cutoff, threshold=2, min_spacing_hours=24):
         from datetime import datetime
 

@@ -215,6 +215,15 @@ class JobRepository(Protocol):
         first_seen_after: datetime | None = None,
     ) -> int: ...
 
+    async def skill_document_frequencies(self) -> Mapping[str, int]:
+        """Distinct postings mentioning each required or preferred skill.
+
+        Scoring derives inverse-document-frequency weights from this corpus
+        signal instead of a hardcoded list, so a rare skill is more
+        discriminating than one every posting asks for.
+        """
+        ...
+
     async def saved_page(
         self,
         *,

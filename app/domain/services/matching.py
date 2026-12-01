@@ -45,6 +45,11 @@ SKILL_STATUS_STRENGTH = {
     "no_experience": 0.0,
     "not_relevant": None,
 }
+#: Spec sec 11.3: inverse document frequency is bounded so one rare skill can
+#: sharpen coverage without dominating the whole dimension, and a ubiquitous
+#: skill still contributes.
+IDF_WEIGHT_MIN = 0.5
+IDF_WEIGHT_MAX = 1.5
 DEFAULT_WEIGHTS = {
     # Location is a gate, not a tradeable preference: an ineligible posting is
     # removed before scoring, so it must not consume part of the fit budget.
@@ -232,6 +237,48 @@ def normalize_weights(weights: Mapping[str, object]) -> dict[str, float]:
     }
 
 
+def skill_idf_weights(
+    document_frequencies: Mapping[str, int], total_documents: int
+) -> dict[str, float]:
+    """IDF weights from how many stored postings mention each skill.
+
+    ``idf = log((N + 1) / (df + 1))`` is normalized across the observed skills
+    into the spec's 0.5-1.5 band, so the rarest skill gets 1.5 and the most
+    common gets 0.5. With one distinct frequency every weight is neutral. The
+    result depends only on the frequency map and corpus size, never on dict
+    order, so a recompute is deterministic.
+    """
+    if not document_frequencies:
+        return {}
+    total = max(1, int(total_documents))
+    raw = {
+        str(skill): math.log((total + 1) / (max(0, int(df)) + 1))
+        for skill, df in document_frequencies.items()
+    }
+    low = min(raw.values())
+    high = max(raw.values())
+    if high - low < 1e-12:
+        return {skill: 1.0 for skill in raw}
+    span = high - low
+    return {
+        skill: round(
+            IDF_WEIGHT_MIN
+            + (value - low) / span * (IDF_WEIGHT_MAX - IDF_WEIGHT_MIN),
+            6,
+        )
+        for skill, value in raw.items()
+    }
+
+
+def _skill_idf(profile: Any, skill: object) -> float:
+    """The corpus weight for one skill; neutral when the corpus is unavailable."""
+    weights = getattr(profile, "skill_idf", None) or {}
+    if not isinstance(weights, Mapping):
+        return 1.0
+    raw = weights.get(str(skill))
+    return float(raw) if isinstance(raw, (int, float)) else 1.0
+
+
 def stated_min_years(description: object) -> int | None:
     """The strongest explicit minimum-years requirement in a posting.
 
@@ -290,7 +337,7 @@ def required_skill_coverage(
 
 class SkillsResumeStrategy(MatchingStrategy):
     id = "match.skills_resume"
-    version = "1.3.0"
+    version = "1.4.0"
     dimension = "skills_resume"
 
     def score(  # type: ignore[override]
@@ -306,7 +353,14 @@ class SkillsResumeStrategy(MatchingStrategy):
         def coverage(skills: list[object]) -> float:
             if not skills:
                 return 1.0
-            return sum(skill_strength(profile, skill) for skill in skills) / len(skills)
+            weights = [_skill_idf(profile, skill) for skill in skills]
+            total = sum(weights)
+            if total <= 0:
+                return 0.0
+            return sum(
+                weight * skill_strength(profile, skill)
+                for weight, skill in zip(weights, skills, strict=True)
+            ) / total
 
         cov_req = coverage(req)
         cov_pref = coverage(pref)
@@ -710,7 +764,7 @@ class FreshnessStrategy(MatchingStrategy):
 
 class WeightedScoringModel(ScoringModel):
     id = "fit.weighted_v1"
-    version = "1.8.0"
+    version = "1.9.0"
 
     def evaluate(  # type: ignore[override]
         self,

@@ -18,6 +18,7 @@ from app.domain.services.matching import (
     SkillsResumeStrategy,
     WeightedScoringModel,
     normalize_weights,
+    skill_idf_weights,
     stated_min_years,
 )
 
@@ -82,6 +83,34 @@ def test_responsibilities_reward_relevant_sentences_not_keyword_stuffing():
     # three-term resume; sentence coverage must not.
     assert relevant > stuffed
     assert stuffed < 0.2
+
+
+def test_rarer_skills_get_higher_idf_weight_and_stay_bounded():
+    weights = skill_idf_weights({"python": 100, "sql": 40, "rust": 1}, 100)
+    assert weights["rust"] > weights["sql"] > weights["python"]
+    assert all(0.5 <= weight <= 1.5 for weight in weights.values())
+    # Deterministic for the same corpus, regardless of input order.
+    assert weights == skill_idf_weights({"rust": 1, "python": 100, "sql": 40}, 100)
+    assert skill_idf_weights({"python": 100}, 100) == {"python": 1.0}
+
+
+def test_rare_skill_match_beats_common_skill_match_at_equal_count():
+    profile = SimpleNamespace(
+        skills=["python", "rust"],
+        skill_evidence={},
+        skill_idf={"python": 0.5, "sql": 1.0, "rust": 1.5},
+    )
+    strategy = SkillsResumeStrategy()
+    common = strategy.score(
+        profile, {"required_skills": ["python", "sql"]}, MatchContext()
+    ).score
+    rare = strategy.score(
+        profile, {"required_skills": ["rust", "sql"]}, MatchContext()
+    ).score
+    assert common is not None and rare is not None
+    # Both postings ask for two skills and the candidate covers one, but the
+    # rare skill is the discriminating one.
+    assert rare > common
 
 
 def test_unavailable_dimension_handled():
