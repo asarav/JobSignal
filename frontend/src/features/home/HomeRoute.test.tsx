@@ -266,3 +266,35 @@ describe("HomeRoute", () => {
     expect(screen.queryByText(/No sources yet/)).toBeNull();
   });
 });
+
+
+describe("HomeRoute role filtering", () => {
+  it("explains that matches exist outside the role area instead of telling the user to crawl", async () => {
+    mocks.listResumeVersions.mockResolvedValue({ versions: [{ id: "v1" }] });
+    mocks.getDiscoveryStatus.mockResolvedValue({
+      ...discoveryStatus(),
+      sources: 1,
+      enabled_sources: 1,
+    });
+    mocks.rankedJobs.mockResolvedValue(
+      ranked({
+        jobs: [],
+        total: 0,
+        needs_attention: 0,
+        new_since: null,
+        hidden_unrelated_roles: 12,
+        hidden_unclassifiable_roles: 3,
+      }),
+    );
+    renderHome();
+
+    expect(
+      await screen.findByText(/12 roles outside your role area/),
+    ).toBeTruthy();
+    expect(
+      await screen.findByText(/3 more could not be classified/),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Crawl one to collect postings/)).toBeNull();
+    expect(screen.queryByText(/No sources yet/)).toBeNull();
+  });
+});

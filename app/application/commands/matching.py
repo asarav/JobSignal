@@ -13,6 +13,7 @@ from typing import Any
 
 from app.application.container import Container
 from app.application.requirements import ensure_requirements, location_text
+from app.application.role_gate import load_role_families, role_tier
 from app.domain.models.fit_weight import FitWeightVersionRecord
 from app.domain.models.matching import ScoringConfig
 from app.domain.services.keywords import normalize_skill_ids
@@ -28,6 +29,10 @@ from app.domain.services.matching import (
     WeightedScoringModel,
     normalize_weights,
     required_skill_coverage,
+)
+from app.domain.services.role_family import (
+    capped_fit,
+    role_verdict,
 )
 
 _STRATEGIES = [
@@ -227,7 +232,10 @@ class MatchingUseCase:
         include_missing_skills: bool = False,
     ) -> dict[str, Any]:
         async with self._container.uow_factory() as uow:
-            rows = await uow.matches.list_results(profile_id, limit=limit)
+            # Read past the page so that hiding an unrelated role does not
+            # silently shorten the list: the page is filled after the gate.
+            fetch_limit = max(limit, min(500, limit * 5))
+            rows = await uow.matches.list_results(profile_id, limit=fetch_limit)
             stored_weights = await uow.matches.get_weights(profile_id)
             weights = normalize_weights(dict(stored_weights or DEFAULT_WEIGHTS))
             overrides = await uow.resumes.get_overrides(profile_id)
@@ -238,6 +246,9 @@ class MatchingUseCase:
             version_id = (
                 str(profile.get("active_resume_version_id") or "") if profile else ""
             )
+            # The same role-family rule the ranking applies: an unrelated title
+            # is not a match, an adjacent one is capped below the own family.
+            role_families = await load_role_families(uow, profile_id)
             skills = [
                 str(row["keyword_id"])
                 for row in await uow.resumes.get_skills(version_id)
@@ -253,6 +264,8 @@ class MatchingUseCase:
             results: list[dict[str, Any]] = []
             hidden_out_of_area = 0
             hidden_missing_skills = 0
+            hidden_unrelated_roles = 0
+            tiers: dict[str, float] = {}
             for row in rows:
                 result = dict(row)
                 result_id = str(result["id"])
@@ -269,6 +282,16 @@ class MatchingUseCase:
                 job = await uow.jobs.get(str(result.get("job_id")))
                 if job is None:
                     continue
+                role = role_verdict(job.get("title"), role_families)
+                if role.unrelated:
+                    hidden_unrelated_roles += 1
+                    continue
+                tiers[str(result.get("job_id"))] = role_tier(str(job.get("title")), role_families)
+                raw_fit = result.get("fit_score")
+                result["fit_score"] = capped_fit(
+                    float(raw_fit) if isinstance(raw_fit, (int, float)) else None,
+                    role,
+                )
                 job = await ensure_requirements(uow, job)
                 requirements = job.get("requirements")
                 requirements = requirements if isinstance(requirements, dict) else {}
@@ -311,12 +334,26 @@ class MatchingUseCase:
                     }
                 )
                 results.append(result)
+            # The stored order is by uncapped fit; re-sort once the role ceiling
+            # has been applied so an adjacent role cannot lead the tab.
+            results.sort(
+                key=lambda row: (
+                    tiers.get(str(row.get("job_id")), 1),
+                    -(row.get("fit_score") or -1.0),
+                    str(row.get("job_title") or ""),
+                )
+            )
+            del results[limit:]
             await uow.commit()
         return {
             "results": results,
             "weights": weights,
             "hidden_out_of_area": hidden_out_of_area,
             "hidden_missing_skills": hidden_missing_skills,
+            "hidden_unrelated_roles": hidden_unrelated_roles,
+            # The Matches tab keeps unclassifiable scored rows for inspection,
+            # so it never withholds them.
+            "hidden_unclassifiable_roles": 0,
         }
 
     async def update_weights(

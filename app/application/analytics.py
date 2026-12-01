@@ -12,6 +12,7 @@ from datetime import datetime
 from typing import Any
 
 from app.application.intelligence import wilson_interval
+from app.application.role_gate import gated_fit, load_role_families
 from app.domain.models.application import RESPONSE_OUTCOME_KINDS
 
 #: Outcomes that count as the employer responding. ``no_response`` is recorded by
@@ -55,6 +56,7 @@ class OutcomeAnalyticsService:
             job_ids = [row.job_id for row in applications]
             risks = await uow.intelligence.assessments.latest_for_jobs(job_ids)
             fits = await uow.matches.latest_for_jobs(job_ids, profile_id)
+            role_families = await load_role_families(uow, profile_id)
             jobs = {
                 row["id"]: dict(row) for row in await uow.jobs.list_by_ids(job_ids)
             }
@@ -122,9 +124,14 @@ class OutcomeAnalyticsService:
             summary = summaries.get(str(job.get("company_id") or "")) or {}
             tier = str(summary.get("tier") or "insufficient")
             by_tier.setdefault(tier, []).append(responded)
-
             fit_row = fits.get(application.job_id) or {}
             fit = fit_row.get("fit_score")
+            if isinstance(fit, (int, float)):
+                # The stored fit may predate the role gate or may be an unrelated
+                # posting the user applied to; bucket it under its capped value.
+                fit = gated_fit(
+                    float(fit), str(job.get("title") or ""), role_families
+                )
             if isinstance(fit, (int, float)):
                 lower = min(0.8, int(float(fit) * 5) / 5)
                 by_fit.setdefault(f"{lower:.1f}–{lower + 0.2:.1f}", []).append(responded)

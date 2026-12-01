@@ -97,6 +97,10 @@ export function HomeRoute() {
   const [newSinceCount, setNewSinceCount] = useState(0);
   const [needsAttentionCount, setNeedsAttentionCount] = useState(0);
   const [hiddenCount, setHiddenCount] = useState(0);
+  //: Matches withheld because their role is outside the candidate's area.
+  const [hiddenUnrelated, setHiddenUnrelated] = useState(0);
+  //: Matches withheld because their title could not be classified at all.
+  const [hiddenUnclassifiable, setHiddenUnclassifiable] = useState(0);
   const [rankWindow, setRankWindow] = useState<number | null>(null);
   const [summary, setSummary] =
     useState<ApplicationsListResponseApplicationSummary>(EMPTY_SUMMARY);
@@ -176,6 +180,14 @@ export function HomeRoute() {
       setNewSinceCount(ranked.value.new_since ?? 0);
       setNeedsAttentionCount(ranked.value.needs_attention ?? 0);
       setHiddenCount(ranked.value.hidden_by_policy ?? 0);
+      setHiddenUnrelated(
+        (ranked.value as { hidden_unrelated_roles?: number })
+          .hidden_unrelated_roles ?? 0,
+      );
+      setHiddenUnclassifiable(
+        (ranked.value as { hidden_unclassifiable_roles?: number })
+          .hidden_unclassifiable_roles ?? 0,
+      );
       setRankWindow(ranked.value.window ?? null);
     } else {
       failed.push("matches");
@@ -380,8 +392,10 @@ export function HomeRoute() {
                   body={
                     step.stage === "profile"
                       ? "Import a resume so fit scores can rank what you collect. Nothing leaves this computer."
-                      : totalMatches === 0
-                        ? step.reason
+                      : hiddenUnrelated > 0 || hiddenUnclassifiable > 0
+                        ? `We found ${hiddenUnrelated} ${hiddenUnrelated === 1 ? "role" : "roles"} outside your role area and left them out.${hiddenUnclassifiable > 0 ? ` ${hiddenUnclassifiable} more could not be classified and were left out too.` : ""} Discovery is still filling in roles that fit.`
+                        : totalMatches === 0
+                          ? step.reason
                         : hasSources
                           ? "Your sources have not produced a ranked match yet. Crawl one to collect postings."
                           : "Add a company careers page or job board and crawl it once. Matching starts as postings arrive."

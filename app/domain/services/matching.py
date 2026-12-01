@@ -11,6 +11,13 @@ from app.domain.models.common import Explanation, Reason
 from app.domain.models.matching import DimensionScore, MatchContext, MatchScore, ScoringConfig
 from app.domain.ports.matching import MatchingStrategy, ScoringModel
 from app.domain.services.location_scope import candidate_countries, scope_allows
+from app.domain.services.role_family import (
+    ADJACENT_ROLE_FIT_CAP,
+    UNRELATED_ROLE_FIT_CAP,
+    candidate_role_families,
+    capped_fit,
+    role_verdict,
+)
 
 DIMENSIONS = [
     "skills_resume",
@@ -383,11 +390,27 @@ class ExperienceSeniorityStrategy(MatchingStrategy):
                 )
             parts.append((years_fit, 0.3))
 
-        candidate_titles = {str(title) for title in _as_list(getattr(profile, "titles", []))}
-        title_fit = _overlap(_tokens(job.get("title")), set().union(
-            *(_tokens(title) for title in candidate_titles)
-        ))
-        if candidate_titles:
+        candidate_titles = [str(title) for title in _as_list(getattr(profile, "titles", []))]
+        # Role family, not word overlap: "DevOps Engineer" and "Software
+        # Engineer" share a word but are different jobs.
+        role = role_verdict(
+            job.get("title"), candidate_role_families(candidate_titles)
+        )
+        if candidate_titles and role.relevance is not None:
+            parts.append((role.relevance, 0.2))
+            reasons.append(
+                Reason(
+                    code="experience.role_family",
+                    message=f"{role.label()} role",
+                )
+            )
+        elif candidate_titles:
+            # An unclassifiable title keeps the previous lexical signal rather
+            # than dropping the experience dimension entirely.
+            title_fit = _overlap(
+                _tokens(job.get("title")),
+                set().union(*(_tokens(title) for title in candidate_titles)),
+            )
             parts.append((title_fit, 0.2))
             reasons.append(
                 Reason(code="experience.title", message=f"title overlap {title_fit:.0%}")
@@ -641,7 +664,7 @@ class FreshnessStrategy(MatchingStrategy):
 
 class WeightedScoringModel(ScoringModel):
     id = "fit.weighted_v1"
-    version = "1.6.0"
+    version = "1.7.0"
 
     def evaluate(  # type: ignore[override]
         self,
@@ -705,6 +728,35 @@ class WeightedScoringModel(ScoringModel):
             )
         elif missing_job_skills:
             fit = min(fit, MISSING_JOB_SKILLS_FIT_CAP)
+        # The role itself is a ceiling, not another tradeable weight: a
+        # DevOps role must not out-score a software role for a software
+        # engineer, and a security-guard posting must not be recommended.
+        verdict = role_verdict(
+            job.get("title"),
+            candidate_role_families(
+                [str(title) for title in _as_list(getattr(profile, "titles", []))]
+            ),
+        )
+        capped = capped_fit(fit, verdict)
+        role_reasons: list[Reason] = []
+        if capped is not None and capped < fit:
+            if verdict.unrelated:
+                message = (
+                    f"{verdict.label()} role is outside your background; "
+                    f"fit capped at {UNRELATED_ROLE_FIT_CAP:.0%}"
+                )
+            else:
+                message = (
+                    f"{verdict.label()} role is adjacent; "
+                    f"fit capped at {ADJACENT_ROLE_FIT_CAP:.0%}"
+                )
+            role_reasons.append(
+                Reason(
+                    code="role.unrelated" if verdict.unrelated else "role.adjacent",
+                    message=message,
+                )
+            )
+            fit = capped
         coverage = denominator / sum(weights.values()) if weights else 0.0
         return MatchScore(
             model_id=self.id,
@@ -712,7 +764,9 @@ class WeightedScoringModel(ScoringModel):
             fit_score=max(0.0, min(1.0, fit)),
             dimension_coverage=max(0.0, min(1.0, coverage)),
             dimensions=dim_scores,
-            explanation=Explanation(summary="fit score (heuristic)", reasons=[]),
+            explanation=Explanation(
+                summary="fit score (heuristic)", reasons=role_reasons
+            ),
             weights=weights,
             evaluated_at=now,
         )

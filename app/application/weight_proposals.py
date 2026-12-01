@@ -14,6 +14,7 @@ from datetime import datetime
 from typing import Any
 
 from app.application.analytics import RESPONSE_KINDS
+from app.application.role_gate import load_role_families
 from app.domain.models.common import PortError
 from app.domain.models.fit_weight import FitWeightVersionRecord
 from app.domain.services.matching import (
@@ -22,6 +23,7 @@ from app.domain.services.matching import (
     WEIGHTED_DIMENSIONS,
     normalize_weights,
 )
+from app.domain.services.role_family import role_verdict
 
 #: Below this many applications with a stored fit and a confirmed outcome, the
 #: response is an observation with no suggestion attached.
@@ -50,6 +52,11 @@ class WeightProposalService:
             applications = list(await uow.applications.list(limit=1000))
             job_ids = [row.job_id for row in applications]
             fits = await uow.matches.latest_for_jobs(job_ids, profile_id)
+            role_families = await load_role_families(uow, profile_id)
+            jobs = {
+                str(row["id"]): dict(row)
+                for row in await uow.jobs.list_by_ids(job_ids)
+            }
             result_ids = [str(row.get("id")) for row in fits.values()]
             dimensions = await uow.matches.dimensions_for_results(result_ids)
             outcomes = {
@@ -84,6 +91,11 @@ class WeightProposalService:
             if application.applied_at is None:
                 continue
             if (now - application.applied_at).days > days:
+                continue
+            title = str((jobs.get(application.job_id) or {}).get("title") or "")
+            if role_verdict(title, role_families).unrelated:
+                # An unrelated application says nothing about which dimensions
+                # predict a response for the candidate's actual role area.
                 continue
             fit = fits.get(application.job_id) or {}
             scores = by_result.get(str(fit.get("id")))

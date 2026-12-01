@@ -19,6 +19,7 @@ from app.application.dto import (
     RankedJobParams,
 )
 from app.application.requirements import ensure_requirements
+from app.application.role_gate import gated_fit, load_role_families, role_tier
 from app.domain.models.common import PortError
 from app.domain.models.enums import RiskClass
 from app.domain.services.company_resolution import canonical_map
@@ -32,6 +33,10 @@ from app.domain.services.ranking import (
     visibility,
 )
 from app.domain.services.risk import CLASS_LABELS
+from app.domain.services.role_family import (
+    capped_fit,
+    role_verdict,
+)
 from app.shared.cpu import UI_EXECUTOR, run_cpu
 
 
@@ -188,6 +193,11 @@ class JobsUseCase:
                 skills=base_skills,
                 skill_status=dict(await uow.resumes.get_skill_status("default")),
             )
+            # The candidate's own role families decide which postings are even
+            # recommendations: a software engineer's feed must not carry a
+            # security-guard or sales role, and adjacent engineering roles never
+            # outrank their own family.
+            role_families = await load_role_families(uow, "default")
             summaries = await run_cpu(
                 UI_EXECUTOR, lambda: [_summary(row) for row in rows]
             )
@@ -208,8 +218,27 @@ class JobsUseCase:
                     await uow.commit()
 
         hidden_count = 0
+        hidden_unrelated_roles = 0
+        hidden_unclassifiable_roles = 0
         visible: list[JobSummary] = []
+        tiers: dict[str, float] = {}
         for item in summaries:
+            role = role_verdict(item.title, role_families)
+            # The feed recommends only roles it can place in the candidate's
+            # area: an unrelated family or a title that names no recognizable
+            # role is withheld.  The Matches tab keeps unclassified scored rows
+            # for inspection, so this is specific to the recommendation feed.
+            if role.unrelated:
+                hidden_unrelated_roles += 1
+                continue
+            if role.relevance is None and role_families:
+                hidden_unclassifiable_roles += 1
+                continue
+            if role.adjacent:
+                # Stored fits were written before the role ceiling existed;
+                # apply it on read as well so a stale result cannot outrank.
+                item.fit_score = capped_fit(item.fit_score, role)
+            tiers[item.job_id] = role_tier(item.title, role_families)
             state = visibility(
                 item.risk_class, item.risk_confidence, policy=policy
             )
@@ -227,6 +256,11 @@ class JobsUseCase:
                     visibility_state=state,
                 ).reasons
             )
+            if role.adjacent:
+                item.rank_reasons.append(
+                    f"{role.label().capitalize()} role: adjacent to your "
+                    "background, so it ranks below roles in your own family."
+                )
             if state == "hidden":
                 hidden_count += 1
                 if not params.include_hidden:
@@ -302,8 +336,11 @@ class JobsUseCase:
                 reverse=True,
             )
         else:
+            # Same family first, adjacent after it, regardless of how well the
+            # adjacent role happens to score on shared skills.
             visible.sort(
                 key=lambda item: (
+                    tiers.get(item.job_id, 1),
                     item.rank_score is None,
                     -(item.rank_score or 0.0),
                     item.title,
@@ -321,6 +358,8 @@ class JobsUseCase:
             hidden_by_policy=hidden_count,
             outside_area=outside_area,
             hidden_missing_skills=hidden_missing_skills,
+            hidden_unrelated_roles=hidden_unrelated_roles,
+            hidden_unclassifiable_roles=hidden_unclassifiable_roles,
             needs_attention=needs_attention,
             new_since=new_since,
         )
@@ -330,18 +369,37 @@ class JobsUseCase:
     ) -> JobListResult:
         params = params or JobsListSavedParams()
         async with self._container.uow_factory() as uow:
+            # Saved-by-fit pages on the raw stored score in SQL, before the role
+            # ceiling exists.  Fetch wide enough to gate and re-sort instead of
+            # letting an unrelated row fill the page.
+            offset = 0 if params.sort == "rank" else params.offset
+            fetch_limit = (
+                min(500, max(params.limit, (params.offset + params.limit) * 5))
+                if params.sort == "rank"
+                else params.limit
+            )
             rows, total = await uow.jobs.saved_page(
                 view=params.view,
                 query=params.query,
                 sort=params.sort,
-                limit=params.limit,
-                offset=params.offset,
+                limit=fetch_limit,
+                offset=offset,
             )
             page = [_summary(row) for row in rows]
             for item, row in zip(page, rows, strict=True):
                 item.tracked = bool(row.get("tracked"))
             await _enrich(uow, page)
             await _attach_fit(uow, page, "default")
+            if params.sort == "rank":
+                families = await load_role_families(uow, "default")
+                page.sort(
+                    key=lambda item: (
+                        role_tier(item.title, families),
+                        -(item.fit_score or -1.0),
+                        item.title,
+                    )
+                )
+                page = page[params.offset : params.offset + params.limit]
             await uow.commit()
         return JobListResult(jobs=page, total=total)
 
@@ -566,13 +624,16 @@ async def _hidden_job_ids(uow: Any, now: Any) -> list[str]:
 async def _attach_fit(
     uow: Any, summaries: Sequence[JobSummary], profile_id: str
 ) -> None:
+    """Attach stored fits, capped by role family for every list surface."""
     rows = await uow.matches.latest_for_jobs(
         [item.job_id for item in summaries], profile_id
     )
+    families = await load_role_families(uow, profile_id)
     for item in summaries:
         row = rows.get(item.job_id)
         if row is not None and row.get("fit_score") is not None:
-            item.fit_score = round(float(row["fit_score"]), 4)
+            fit = round(float(row["fit_score"]), 4)
+            item.fit_score = gated_fit(fit, item.title, families)
 
 
 async def _enrich(uow: Any, summaries: Sequence[JobSummary]) -> None:

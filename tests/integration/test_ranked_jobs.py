@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 from app.application.commands.jobs import JobsUseCase
-from app.application.dto import RankedJobParams
+from app.application.dto import JobsListSavedParams, RankedJobParams
 from app.domain.models.posting import Explanation, RiskAssessment, RiskAssessmentRecord, RiskClass
 from tests.support.containers import build_test_container
 
@@ -198,3 +198,100 @@ async def test_the_window_is_reported() -> None:
     assert len(result.jobs) == 1
     assert result.window == 2
     assert result.window_truncated is True
+
+
+@pytest.mark.asyncio
+async def test_unrelated_roles_are_not_recommended_and_adjacent_rank_below() -> None:
+    """A software engineer's shortlist is software roles first, then adjacent.
+
+    DevOps and data roles can still be inspected, but they never outrank the
+    candidate's own family even with a higher stored fit; a security-guard
+    posting is not part of the shortlist at all.
+    """
+    container = build_test_container()
+    for job_id, title in (
+        ("job_sw", "Software Engineer"),
+        ("job_data", "Data Engineer"),
+        ("job_devops", "DevOps Engineer"),
+        ("job_guard", "Security Guard"),
+        ("job_unknown", "Wizard"),
+    ):
+        container.uow_factory.jobs[job_id] = _job(job_id, title)
+    async with container.uow_factory() as uow:
+        await uow.resumes.add_profile("default", "Default")
+        await uow.resumes.update_overrides(
+            "default", {"titles": ["Software Engineer", "Backend Developer"]}
+        )
+        for job_id, fit in (
+            ("job_sw", 0.72),
+            ("job_data", 0.94),
+            ("job_devops", 0.90),
+            ("job_guard", 0.88),
+            ("job_unknown", 0.99),
+        ):
+            await uow.matches.save_result(
+                f"match_{job_id}",
+                job_id,
+                "default",
+                "resume_1",
+                "fit.weighted_v1",
+                "1.7.0",
+                {},
+                f"hash_{job_id}",
+                fit,
+                0.8,
+                [],
+                NOW,
+            )
+        await uow.commit()
+
+    result = await JobsUseCase(container).ranked(RankedJobParams(limit=10))
+
+    assert [job.job_id for job in result.jobs] == ["job_sw", "job_data", "job_devops"]
+    assert result.total == 3
+    # The guard (unrelated) and the unclassifiable title are both withheld:
+    # the feed only recommends roles it can place in the candidate's area, and
+    # the two reasons are reported separately.
+    assert result.hidden_unrelated_roles == 1
+    assert result.hidden_unclassifiable_roles == 1
+    # Adjacent roles carry the role ceiling even though a higher fit was stored.
+    assert result.jobs[1].fit_score == pytest.approx(0.45)
+    assert result.jobs[2].fit_score == pytest.approx(0.45)
+    assert any(
+        "adjacent" in reason for reason in result.jobs[1].rank_reasons
+    )
+
+
+@pytest.mark.asyncio
+async def test_saved_by_rank_cannot_put_an_unrelated_role_first() -> None:
+    """The Saved view's SQL orders on the raw fit; the gate must re-sort it."""
+    container = build_test_container()
+    container.uow_factory.jobs["job_sw"] = _job("job_sw", "Software Engineer")
+    container.uow_factory.jobs["job_guard"] = _job("job_guard", "Security Guard")
+    async with container.uow_factory() as uow:
+        await uow.resumes.add_profile("default", "Default")
+        await uow.resumes.update_overrides("default", {"titles": ["Software Engineer"]})
+        for job_id, fit in (("job_sw", 0.2), ("job_guard", 0.9)):
+            await uow.matches.save_result(
+                f"match_{job_id}",
+                job_id,
+                "default",
+                "resume_1",
+                "fit.weighted_v1",
+                "1.7.0",
+                {},
+                f"hash_{job_id}",
+                fit,
+                0.8,
+                [],
+                NOW,
+            )
+            await uow.job_user_state.set(job_id, "saved", note="", updated_at=NOW)
+        await uow.commit()
+
+    result = await JobsUseCase(container).list_saved(
+        JobsListSavedParams(view="all", sort="rank", limit=5)
+    )
+
+    assert [job.job_id for job in result.jobs] == ["job_sw", "job_guard"]
+    assert result.jobs[1].fit_score == pytest.approx(0.10)

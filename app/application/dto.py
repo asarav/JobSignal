@@ -629,6 +629,11 @@ class RankedJobListResult(DTO):
     outside_area: int = 0
     #: Rows withheld because required-skill coverage was below the gate.
     hidden_missing_skills: int = 0
+    #: Rows withheld because the title is outside the candidate's role family.
+    hidden_unrelated_roles: int = 0
+    #: Rows withheld because the title could not be classified at all, which
+    #: cannot be called a recommendation for a candidate with known families.
+    hidden_unclassifiable_roles: int = 0
     #: Whole-corpus counts, not the paged/ranked slice (dashboard headline).
     needs_attention: int = 0
     new_since: int | None = None
