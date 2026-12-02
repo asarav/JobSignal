@@ -118,6 +118,62 @@ async def test_features_are_stored_and_filterable(tmp_path, backend: str) -> Non
     assert row["experience_leeway_years"] == EXPERIENCE_LEEWAY_YEARS
     assert row["features"]["version"] == "job_features.v1"
 
+    assistant = SimpleNamespace(
+        title="Nursing Assistant",
+        normalized_title="nursing assistant",
+        description_text="Support patient care on the ward.",
+        canonical_url="https://example.test/nursing-assistant",
+        source_posting_id="nurse-assistant",
+        workplace_type=WorkplaceType.ONSITE,
+        employment_type="full_time",
+        seniority="unknown",
+        locations=[],
+        salary=None,
+        posted_at=None,
+        provenance=(),
+        features=extract_job_features(
+            "Nursing Assistant",
+            "Support patient care on the ward.",
+            source_department="Nursing",
+        ),
+        department="Nursing",
+    )
+    async with factory() as uow:
+        await uow.jobs.upsert(
+            "job2", company_id="co", source_id="src", job=assistant
+        )
+        await uow.commit()
+
+    async with factory() as uow:
+        page, total = await uow.jobs.filtered_page(
+            {
+                "departments": ["Nursing"],
+                "categories": ["healthcare"],
+                "subcategories": ["healthcare"],
+                "seniorities": ["mid"],
+                "experience_max_years": 2.5,
+            },
+            limit=10,
+        )
+        await uow.commit()
+    assert total == 1
+    assert [item["id"] for item in page] == ["job1"]
+
+    # A posting with no stated floor stays eligible at any candidate ceiling.
+    async with factory() as uow:
+        page, total = await uow.jobs.filtered_page(
+            {
+                "departments": ["Nursing"],
+                "categories": ["healthcare"],
+                "subcategories": ["healthcare"],
+                "experience_max_years": 1.5,
+            },
+            limit=10,
+        )
+        await uow.commit()
+    assert total == 1
+    assert [item["id"] for item in page] == ["job2"]
+
     conditions, params = compile_hard_filters(
         {"categories": ["healthcare"], "departments": ["Nursing"]}
     )

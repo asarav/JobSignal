@@ -116,10 +116,13 @@ _PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "healthcare",
         re.compile(
-            r"\b(nurse|physician|doctor|clinician|caregiver|medical assistant|"
-            r"pharmacist|pharmacy|therapist|physical therapy|occupational therapy|"
-            r"dental|dentist|surgeon|paramedic|radiologist|phlebotomist|sonographer|"
-            r"hygienist|home health|veterinary|optician|medical|patient|clinical)\b"
+            r"\b(nurse|nursing|physician|doctor|clinician|caregiver|medical assistant|"
+            r"pharmacist|pharmacy|pharmacy technician|therapist|physical therapy|"
+            r"occupational therapy|dental|dentist|surgeon|paramedic|radiologist|"
+            r"phlebotomist|sonographer|hygienist|home health|home health aide|"
+            r"health aide|veterinary|optician|medical|patient|patient care|clinical|"
+            r"mental health|behavior analyst|bcba|audiologist|speech language|"
+            r"dietitian|dietary aide)\b"
         ),
     ),
     (

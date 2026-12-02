@@ -54,6 +54,13 @@ const rankedRow = {
   rank_score: 0.7,
   rank_reasons: ["Strong skill overlap", "Posting looks active"],
   saved: false,
+  department: "Engineering",
+  job_category: "engineering",
+  job_subcategory: "software",
+  seniority: "senior",
+  experience_min_years: 3,
+  experience_max_years: null,
+  experience_leeway_years: 1,
 };
 
 function renderFind(path = "/discover") {
@@ -205,6 +212,64 @@ describe("Find jobs", () => {
         expect.objectContaining({ include_out_of_area: true }),
       ),
     );
+  });
+
+  it("renders stored features and composes all five filters into one request", async () => {
+    renderFind();
+    await screen.findByText("Data Engineer");
+    expect(screen.getByText("Department: Engineering")).toBeTruthy();
+    expect(screen.getByText("Subcategory: Software")).toBeTruthy();
+    expect(screen.getByText(/Experience: 3\+ years/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    fireEvent.change(screen.getByLabelText("Department"), {
+      target: { value: "Engineering" },
+    });
+    fireEvent.change(screen.getByLabelText("Job category"), {
+      target: { value: "engineering" },
+    });
+    fireEvent.change(screen.getByLabelText("Job subcategory"), {
+      target: { value: "software" },
+    });
+    fireEvent.change(screen.getByLabelText("Seniority"), {
+      target: { value: "senior" },
+    });
+    fireEvent.change(screen.getByLabelText("Maximum experience required"), {
+      target: { value: "3" },
+    });
+
+    await waitFor(() =>
+      expect(mocks.rankedJobs).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          filters: {
+            departments: ["Engineering"],
+            categories: ["engineering"],
+            subcategories: ["software"],
+            seniorities: ["senior"],
+            experience_max_years: 3,
+          },
+        }),
+      ),
+    );
+  });
+
+  it("explains which filters to relax when nothing matches", async () => {
+    mocks.rankedJobs.mockResolvedValue({
+      jobs: [],
+      total: 0,
+      hidden_by_policy: 0,
+    });
+    renderFind();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Filters" }));
+    fireEvent.change(screen.getByLabelText("Department"), {
+      target: { value: "Engineering" },
+    });
+
+    expect(
+      await screen.findByText(/Nothing matches Department: Engineering/),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Clear filters" })).toBeTruthy();
   });
 
   it("pages ranked results and resets the offset when a preset changes", async () => {

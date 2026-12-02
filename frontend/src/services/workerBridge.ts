@@ -1256,6 +1256,13 @@ function previewJobs(): Array<Record<string, unknown>> {
       company_name: "Acme",
       location_text: "Berlin, Germany",
       workplace_type: "remote",
+      department: "Engineering",
+      job_category: "engineering",
+      job_subcategory: "software",
+      seniority: "senior",
+      experience_min_years: 3,
+      experience_max_years: null,
+      experience_leeway_years: 1,
       salary_min: 80000,
       salary_max: 105000,
       salary_currency: "EUR",
@@ -1278,6 +1285,13 @@ function previewJobs(): Array<Record<string, unknown>> {
       company_name: "Beta",
       location_text: "London, UK",
       workplace_type: "hybrid",
+      department: "Data & Analytics",
+      job_category: "engineering",
+      job_subcategory: "data",
+      seniority: "mid",
+      experience_min_years: 5,
+      experience_max_years: null,
+      experience_leeway_years: 1,
       // Deliberately unassessed: no fit or risk may be shown as zero.
       fit_score: null,
       risk: null,
@@ -1298,6 +1312,13 @@ function previewJobs(): Array<Record<string, unknown>> {
       company_name: "Gamma",
       location_text: "Remote (EU)",
       workplace_type: "remote",
+      department: "Customer Support",
+      job_category: "customer_support",
+      job_subcategory: "customer_support",
+      seniority: "mid",
+      experience_min_years: null,
+      experience_max_years: null,
+      experience_leeway_years: 1,
       salary_min: null,
       salary_max: null,
       salary_currency: null,
@@ -1322,6 +1343,13 @@ function previewJobs(): Array<Record<string, unknown>> {
       company_name: `Sample Co ${index + 1}`,
       location_text: "Remote (EU)",
       workplace_type: "remote",
+      department: "Engineering",
+      job_category: "engineering",
+      job_subcategory: "software",
+      seniority: "mid",
+      experience_min_years: null,
+      experience_max_years: null,
+      experience_leeway_years: 1,
       salary_min: null,
       salary_max: null,
       salary_currency: null,
@@ -1346,6 +1374,13 @@ function previewJobs(): Array<Record<string, unknown>> {
       company_name: "Delta",
       location_text: "Hamburg, Germany",
       workplace_type: "onsite",
+      department: "Engineering",
+      job_category: "engineering",
+      job_subcategory: "infrastructure",
+      seniority: "senior",
+      experience_min_years: 8,
+      experience_max_years: null,
+      experience_leeway_years: 1,
       salary_min: null,
       salary_max: null,
       salary_currency: null,
@@ -1400,6 +1435,28 @@ function previewMatchesFilters(
   const types = filters.workplace_types;
   if (Array.isArray(types) && types.length > 0 && !types.includes(job.workplace_type)) {
     return false;
+  }
+  for (const [key, field] of [
+    ["departments", "department"],
+    ["categories", "job_category"],
+    ["subcategories", "job_subcategory"],
+    ["seniorities", "seniority"],
+  ] as const) {
+    const allowed = filters[key];
+    if (Array.isArray(allowed) && allowed.length > 0 && !allowed.includes(job[field])) {
+      return false;
+    }
+  }
+  const maxExperience = filters.experience_max_years;
+  if (typeof maxExperience === "number") {
+    const floor = job.experience_min_years;
+    const leeway = job.experience_leeway_years;
+    if (
+      typeof floor === "number" &&
+      floor - (typeof leeway === "number" ? leeway : 0) > maxExperience
+    ) {
+      return false;
+    }
   }
   return true;
 }
