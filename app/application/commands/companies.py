@@ -120,9 +120,11 @@ class CompaniesUseCase:
                 for row in await uow.applications.list(limit=1000)
                 if merged.get(row.company_id, row.company_id) == survivor
             ]
+            # One grouped query for the whole page: only the count is shown,
+            # and a per-job round trip made this read hundreds of queries.
+            repost_counts = await uow.dedup.count_repost_events(job_ids)
             reposts = {
-                job_id: len(await uow.dedup.list_repost_events(job_id))
-                for job_id in job_ids
+                job_id: int(repost_counts.get(job_id, 0)) for job_id in job_ids
             }
             await uow.commit()
 
