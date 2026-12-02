@@ -191,9 +191,33 @@ class InMemoryJobKeywordRepository:
                 break
         return out
 
-    async def jobs_missing_revisions(self, *, limit: int = 500) -> Sequence[str]:
-        seen = {str(row["job_id"]) for row in self._revisions}
-        out = [str(job_id) for job_id in self._jobs if str(job_id) not in seen]
+    async def jobs_missing_revisions(
+        self,
+        *,
+        limit: int = 500,
+        taxonomy_version: str = "",
+        requirements_version: str = "",
+    ) -> Sequence[str]:
+        if not taxonomy_version and not requirements_version:
+            seen = {str(row["job_id"]) for row in self._revisions}
+            return [str(job_id) for job_id in self._jobs if str(job_id) not in seen][
+                :limit
+            ]
+        current = {
+            str(row["job_id"])
+            for row in self._revisions
+            if str(row.get("taxonomy_version") or "") == taxonomy_version
+        }
+        out = [
+            str(job_id)
+            for job_id, job in self._jobs.items()
+            if (
+                requirements_version
+                and str(job.get("requirements_version") or "")
+                != requirements_version
+            )
+            or (taxonomy_version and str(job_id) not in current)
+        ]
         return out[:limit]
 
 

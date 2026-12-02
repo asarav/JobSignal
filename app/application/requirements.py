@@ -82,6 +82,7 @@ async def ensure_requirements(
         analysis.analysis_hash,
         required_skills=required_skills,
         preferred_skills=preferred_skills,
+        version=analysis.analysis_version,
     )
     job["requirements"] = payload
     job["requirements_hash"] = analysis.analysis_hash

@@ -482,17 +482,20 @@ class SqliteJobRepository:
         *,
         required_skills: Sequence[str] = (),
         preferred_skills: Sequence[str] = (),
+        version: str = "",
     ) -> None:
         """Persist a fresh analyzer result without touching the posting body."""
         await self._conn.execute(
             """UPDATE jobs SET requirements_json=?, requirements_hash=?,
-                 required_skills_json=?, preferred_skills_json=?, updated_at=?
+                 required_skills_json=?, preferred_skills_json=?,
+                 requirements_version=?, updated_at=?
                WHERE id=?""",
             (
                 json.dumps(dict(requirements)),
                 requirements_hash,
                 json.dumps(list(required_skills)),
                 json.dumps(list(preferred_skills)),
+                version,
                 self._ts(),
                 job_id,
             ),

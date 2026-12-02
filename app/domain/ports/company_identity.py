@@ -57,4 +57,12 @@ class JobKeywordRepository(Protocol):
         self, *, company_ids: Sequence[str] | None = None, limit: int = 5000
     ) -> Sequence[str]: ...
 
-    async def jobs_missing_revisions(self, *, limit: int = 500) -> Sequence[str]: ...
+    async def jobs_missing_revisions(
+        self,
+        *,
+        limit: int = 500,
+        taxonomy_version: str = "",
+        requirements_version: str = "",
+    ) -> Sequence[str]:
+        """Postings with no revision or one written by an older analyzer."""
+        ...

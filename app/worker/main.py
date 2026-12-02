@@ -205,6 +205,12 @@ MAINTENANCE_POLL_S = 900.0
 INTELLIGENCE_STARTUP_DELAY_S = 600.0
 INTELLIGENCE_PASS_INTERVAL_S = 21_600.0
 
+#: Bounded background re-analysis after an analyzer or taxonomy upgrade.  A
+#: batch is small enough to finish between maintenance polls; the pass resumes
+#: from the next stale posting on the following tick.
+KEYWORD_BACKFILL_INTERVAL_S = 30.0
+KEYWORD_BACKFILL_BATCH = 100
+
 #: Wall-clock budget for the launch backlog drain.  After this the worker
 #: hands the machine back and follows the tier cadence: a laptop must not be
 #: pinned for days working through a 60,000-board catalogue.
@@ -1037,6 +1043,7 @@ async def main() -> int:
 
         loop = asyncio.get_running_loop()
         next_intelligence_pass = loop.time() + INTELLIGENCE_STARTUP_DELAY_S
+        next_keyword_backfill = loop.time() + KEYWORD_BACKFILL_INTERVAL_S
         next_checkpoint = loop.time() + WAL_CHECKPOINT_INTERVAL_S
         while True:
             if loop.time() >= next_checkpoint:
@@ -1077,6 +1084,21 @@ async def main() -> int:
                     )
                 except Exception as exc:  # noqa: BLE001 - keep the loop alive
                     logger.warning("intelligence.pass_failed", error=str(exc))
+            if loop.time() >= next_keyword_backfill:
+                next_keyword_backfill = loop.time() + KEYWORD_BACKFILL_INTERVAL_S
+                # Requirements and keywords move together: a taxonomy or
+                # analyzer upgrade must reach the whole archive, not only the
+                # postings a ranking call happens to touch.
+                try:
+                    from app.application.keywords import KeywordPersistenceService
+
+                    result = await KeywordPersistenceService(container).backfill(
+                        limit=KEYWORD_BACKFILL_BATCH
+                    )
+                    if result.get("processed"):
+                        logger.info("keywords.backfill.progress", **result)
+                except Exception as exc:  # noqa: BLE001 - housekeeping must not stop
+                    logger.warning("keywords.backfill_failed", error=str(exc))
             await asyncio.sleep(MAINTENANCE_POLL_S)
 
     if args.no_background_discovery:

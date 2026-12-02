@@ -8,7 +8,7 @@ from app.domain.services.keywords import KeywordExtractor, KeywordNormalizer, lo
 
 def test_taxonomy_v2_is_large_and_internally_consistent() -> None:
     taxonomy = load_taxonomy()
-    assert taxonomy["version"] == "taxonomy.v2"
+    assert taxonomy["version"].startswith("taxonomy.v2")
     skills = taxonomy["skills"]
     assert len(skills) >= 300
     ids = [skill["id"] for skill in skills]
@@ -31,6 +31,24 @@ def test_multi_word_and_versioned_aliases_match() -> None:
     assert "python" in extractor.mentions("Python 3.12 services")
     assert "csharp" in extractor.mentions("C# and ASP.NET")
     assert "cpp" in extractor.mentions("C++ tooling")
+
+
+def test_prose_urls_seasons_and_go_idioms_are_not_skills() -> None:
+    """A URL is not HTTPS experience and "go the extra mile" is not Go."""
+    extractor = KeywordExtractor()
+    assert "https" not in extractor.mentions("Apply at https://example.com/jobs")
+    assert "go" not in extractor.mentions("We go the extra mile for customers.")
+    assert "spring" not in extractor.mentions("Spring/Summer 2027 co-op")
+    assert "spring" in extractor.mentions("Spring Boot services")
+
+
+def test_required_experience_heading_is_a_requirement_section() -> None:
+    analysis = analyze_job(
+        "Platform Engineer",
+        "Required Experience: Python and Kubernetes\n"
+        "Responsibilities:\n- Operate the platform.",
+    )
+    assert set(analysis.required_skills) == {"python", "kubernetes"}
 
 
 def test_ambiguous_product_names_only_match_qualified_forms() -> None:

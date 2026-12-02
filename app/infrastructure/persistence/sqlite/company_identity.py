@@ -268,14 +268,46 @@ class SqliteJobKeywordRepository:
             )
         return [str(row["id"]) for row in await cur.fetchall()]
 
-    async def jobs_missing_revisions(self, *, limit: int = 500) -> Sequence[str]:
+    async def jobs_missing_revisions(
+        self,
+        *,
+        limit: int = 500,
+        taxonomy_version: str = "",
+        requirements_version: str = "",
+    ) -> Sequence[str]:
+        """Postings that need (re-)analysis.
+
+        A keyword revision is stale when the taxonomy that produced it has
+        changed; the requirements analyzer has its own version because a
+        negation or heading fix must re-extract every posting, not only the
+        ones a ranking call happens to touch.  Both checks are index-backed so
+        a background pass can resume from the newest postings.
+        """
         self._conn.row_factory = aiosqlite.Row
+        if not taxonomy_version and not requirements_version:
+            cur = await self._conn.execute(
+                "SELECT j.id FROM jobs AS j "
+                "WHERE NOT EXISTS ("
+                "  SELECT 1 FROM job_keyword_revisions AS r WHERE r.job_id = j.id"
+                ") ORDER BY j.first_seen_at DESC LIMIT ?",
+                (limit,),
+            )
+            return [str(row["id"]) for row in await cur.fetchall()]
         cur = await self._conn.execute(
             "SELECT j.id FROM jobs AS j "
-            "WHERE NOT EXISTS ("
-            "  SELECT 1 FROM job_keyword_revisions AS r WHERE r.job_id = j.id"
-            ") ORDER BY j.first_seen_at DESC LIMIT ?",
-            (limit,),
+            "WHERE (? != '' AND j.requirements_version != ?) "
+            "   OR (? != '' AND NOT EXISTS ("
+            "     SELECT 1 FROM job_keyword_revisions AS r "
+            "     WHERE r.job_id = j.id AND r.taxonomy_version = ?"
+            "   )) "
+            "ORDER BY j.first_seen_at DESC LIMIT ?",
+            (
+                requirements_version,
+                requirements_version,
+                taxonomy_version,
+                taxonomy_version,
+                limit,
+            ),
         )
         return [str(row["id"]) for row in await cur.fetchall()]
 

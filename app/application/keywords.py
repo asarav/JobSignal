@@ -13,6 +13,7 @@ from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta
 from typing import Any
 
+from app.application.requirements import ensure_requirements
 from app.domain.models.common import PortError
 from app.domain.models.enums import UserSkillStatus
 from app.domain.models.job_keyword import (
@@ -20,7 +21,7 @@ from app.domain.models.job_keyword import (
     JobKeywordRevisionRecord,
 )
 from app.domain.services.company_resolution import canonical_map
-from app.domain.services.job_requirements import analyze_job
+from app.domain.services.job_requirements import REQUIREMENTS_VERSION, analyze_job
 from app.domain.services.keywords import KeywordExtractor, normalize_skill_ids
 
 #: Below this many postings a prevalence or coverage row shows its count but no
@@ -65,12 +66,25 @@ class KeywordPersistenceService:
         job_id = str(job.get("id") or "")
         if not job_id:
             return False
-        revision_hash = revision_hash_for(job)
+        taxonomy_version = self._extractor.normalizer.taxonomy_version()
+        content_hash = revision_hash_for(job)
+        # A taxonomy upgrade changes the extracted set even when the posting is
+        # byte-identical.  The revision identity includes the taxonomy version
+        # so the append-only ``UNIQUE(job_id, revision_hash)`` row cannot pin
+        # the posting to its old keywords.
+        revision_hash = f"{content_hash}:{taxonomy_version}"
         latest = await uow.keywords.latest_revision(job_id)
-        if latest is not None and str(latest.get("revision_hash")) == revision_hash:
+        if (
+            latest is not None
+            and str(latest.get("revision_hash")) == revision_hash
+            and str(latest.get("taxonomy_version") or "") == taxonomy_version
+        ):
             return False
-        text = extraction_text(job)
         requirements = job.get("requirements")
+        current_requirements = (
+            isinstance(requirements, Mapping)
+            and str(requirements.get("version") or "") == REQUIREMENTS_VERSION
+        )
         ats_rows = (
             requirements.get("ats_keywords")
             if isinstance(requirements, Mapping)
@@ -78,7 +92,10 @@ class KeywordPersistenceService:
         )
         importance: dict[str, str] = {}
         mentions: dict[str, int] = {}
-        if isinstance(ats_rows, list) and ats_rows:
+        if current_requirements and isinstance(ats_rows, list):
+            # Use the stored analysis even when it found no keywords: a skill
+            # written in a negated clause must not come back through a second
+            # raw-mention pass that does not know about negation.
             for item in ats_rows:
                 if not isinstance(item, Mapping):
                     continue
@@ -99,8 +116,7 @@ class KeywordPersistenceService:
             mentions = {
                 item.keyword_id: item.frequency for item in analysis.ats_keywords
             }
-            found = sorted(importance) or self._extractor.extract(text)
-        taxonomy_version = self._extractor.normalizer.taxonomy_version()
+            found = sorted(importance)
         revision = JobKeywordRevisionRecord(
             id=f"jkr_{self._container.ids.new_id()[:16]}",
             job_id=job_id,
@@ -126,24 +142,39 @@ class KeywordPersistenceService:
         return True
 
     async def backfill(self, *, limit: int = 100) -> dict[str, Any]:
-        """Persist keywords for postings that have no revision yet.
+        """Re-analyze postings whose analyzer or taxonomy is stale.
 
         Resumable: each call takes the next batch that is still missing a
-        revision, so an interrupted pass simply continues next time.
+        current revision, so an interrupted pass continues next time.  The
+        requirements analyzer runs first; the keyword revision then uses that
+        analysis, so both columns advance together and no posting is analyzed
+        twice in one batch.
         """
         now = self._container.clock.now()
+        taxonomy_version = self._extractor.normalizer.taxonomy_version()
+        options: dict[str, Any] = {
+            "limit": limit,
+            "taxonomy_version": taxonomy_version,
+            "requirements_version": REQUIREMENTS_VERSION,
+        }
         async with self._container.uow_factory() as uow:
-            job_ids = list(await uow.keywords.jobs_missing_revisions(limit=limit))
+            job_ids = list(await uow.keywords.jobs_missing_revisions(**options))
             processed = 0
             for job_id in job_ids:
                 job = await uow.jobs.get(job_id)
                 if job is None:
                     continue
-                if await self.persist_for_job(uow, job, now):
-                    processed += 1
-            remaining = len(await uow.keywords.jobs_missing_revisions(limit=limit))
+                job = await ensure_requirements(uow, job)
+                await self.persist_for_job(uow, job, now)
+                processed += 1
+            remaining = len(await uow.keywords.jobs_missing_revisions(**options))
             await uow.commit()
-        return {"processed": processed, "remaining": remaining}
+        return {
+            "processed": processed,
+            "remaining": remaining,
+            "taxonomy_version": taxonomy_version,
+            "requirements_version": REQUIREMENTS_VERSION,
+        }
 
 
 def _mention_counts(extractor: KeywordExtractor, text: str) -> dict[str, int]:

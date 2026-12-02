@@ -90,9 +90,13 @@ async def test_keyword_insights_round_trip_over_ipc() -> None:
     assert coverage["scope"] == "global"
     assert "coverage_ratio" in coverage
 
+    # The seed's rows predate the current analyzer/taxonomy version, so the
+    # first backfill refreshes them; a second pass is a no-op.
     backfill = await _call(dispatcher, "keywords.backfill", {"limit": 10})
-    assert backfill["processed"] == 0, "the pipeline already stored these revisions"
+    assert backfill["processed"] == 2
     assert backfill["remaining"] == 0
+    again = await _call(dispatcher, "keywords.backfill", {"limit": 10})
+    assert again["processed"] == 0
 
 
 @pytest.mark.asyncio

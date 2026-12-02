@@ -22,7 +22,7 @@ from app.domain.services.keywords import KeywordExtractor, KeywordNormalizer
 from app.domain.services.location_scope import parse_location_scope
 from app.domain.services.text import STOPWORDS, is_negated
 
-REQUIREMENTS_VERSION = "requirements.v4"
+REQUIREMENTS_VERSION = "requirements.v5"
 
 _REQUIRED_HEADINGS = (
     "requirements",
@@ -54,6 +54,21 @@ _REQUIRED_HEADINGS = (
     "must-have skills",
     "your background",
     "your experience",
+    "required experience",
+    "required background",
+    "experience required",
+    "position requirements",
+    "job requirements",
+    "requirements and qualifications",
+    "qualifications and experience",
+    "skills and abilities",
+    "skills & abilities",
+    "technical skills",
+    "what you'll bring",
+    "what you will bring",
+    "minimum experience",
+    "education and experience",
+    "experience and skills",
     "qualifications",
     "skills",
     "experience",
@@ -105,9 +120,11 @@ _OTHER_HEADINGS = (
 )
 _REQUIRED_CUE = re.compile(
     r"\b(must(?:\s+have)?|required|requirements?|proficien(?:t|cy)|"
-    r"expert(?:ise)?\s+(?:in|with)|experience\s+(?:with|in)|knowledge\s+of|"
-    r"familiar(?:ity)?\s+with|hands[- ]on|strong\s+(?:skills?|background)\s+(?:in|with)|"
-    r"ability\s+to|you\s+have|we\s+require)\b",
+    r"expert(?:ise)?\s+(?:in|with)|experience\s+(?:with|in|using|of)|"
+    r"knowledge\s+of|familiar(?:ity)?\s+with|hands[- ]on|"
+    r"strong\s+(?:skills?|background)\s+(?:in|with)|"
+    r"background\s+in|degree\s+in|certification\s+in|skilled\s+in|"
+    r"demonstrated|ability\s+to|you\s+have|we\s+require)\b",
     re.IGNORECASE,
 )
 _PREFERRED_CUE = re.compile(

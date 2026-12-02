@@ -406,6 +406,7 @@ class InMemoryJobRepository:
         *,
         required_skills: Sequence[str] = (),
         preferred_skills: Sequence[str] = (),
+        version: str = "",
     ) -> None:
         job = self._store.get(job_id)
         if job is None:
@@ -414,6 +415,7 @@ class InMemoryJobRepository:
         job["requirements_hash"] = requirements_hash
         job["required_skills"] = list(required_skills)
         job["preferred_skills"] = list(preferred_skills)
+        job["requirements_version"] = version
 
     async def find_by_canonical_url(self, canonical_url: str) -> str | None:
         for jid, j in self._store.items():

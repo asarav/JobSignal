@@ -136,8 +136,35 @@ class KeywordExtractor:
         return sorted(found)
 
 
+#: Words that follow the verb "go" far more often than the language name:
+#: "go the extra mile", "go live", "go further together".
+_GO_PROSE_TAIL = re.compile(
+    r"\s+(?:the|above|beyond|live|back|ahead|up|down|through|green|forward|"
+    r"on|off|out|away|home|big|global|getter|to|into|without|further|together|"
+    r"great|better|anywhere|somewhere|viral|public|fast|slow|deep|hard|easy|"
+    r"longer|farther|smoothly|unnoticed|unpunished|unanswered|unchallenged|"
+    r"unchecked|wrong|right|missing|bad|good|well)\b"
+)
+#: Words before ``go`` that make it a verb ("want to go", "we go").
+_GO_PROSE_HEAD = re.compile(
+    r"(?:\b(?:to|can|could|will|would|should|may|might|must|we|they|you|i|"
+    r"let's|lets|just|never|always|please|don't|doesn't|didn't|cannot|"
+    r"wanna|gonna|where|when|how|who)\s+)$"
+)
+
+
 def _is_english_go(text: str, start: int, end: int) -> bool:
-    """Whether ``go`` is ordinary prose ("go-to-market") rather than the language."""
+    """Whether ``go`` is ordinary prose ("go-to-market") rather than the language.
+
+    The language is written in skill contexts ("Python, Go and Java", "using
+    Go", "Go services").  Prose uses it as a verb, which the surrounding words
+    reveal: "go further", "Go into training", "want to go".  A domain such as
+    ``GO.gov`` is not the language either.
+    """
     if (start and text[start - 1] == "-") or (end < len(text) and text[end] == "-"):
         return True
-    return bool(re.match(r"\s+to\b", text[end:]))
+    if re.match(r"\.[a-z]", text[end:]):
+        return True
+    if _GO_PROSE_TAIL.match(text[end:]):
+        return True
+    return bool(_GO_PROSE_HEAD.search(text[max(0, start - 12) : start]))

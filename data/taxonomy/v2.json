@@ -1,5 +1,5 @@
 {
-  "version": "taxonomy.v2",
+  "version": "taxonomy.v2.1",
   "skills": [
     {
       "id": "python",
@@ -114,8 +114,10 @@
         "spring boot",
         "spring framework",
         "spring mvc",
-        "spring data"
-      ]
+        "spring data",
+        "spring security"
+      ],
+      "match_canonical": false
     },
     {
       "id": "aws",
@@ -248,8 +250,10 @@
       "category": "language",
       "aliases": [
         "swift language",
-        "swiftlang"
-      ]
+        "swiftlang",
+        "ios swift"
+      ],
+      "match_canonical": false
     },
     {
       "id": "objective_c",
@@ -354,8 +358,11 @@
       "category": "language",
       "aliases": [
         "assembly language",
-        "asm"
-      ]
+        "asm",
+        "x86 assembly",
+        "arm assembly"
+      ],
+      "match_canonical": false
     },
     {
       "id": "bash",
@@ -1481,8 +1488,12 @@
       "canonical": "Apache Spark",
       "category": "data",
       "aliases": [
-        "pyspark"
-      ]
+        "pyspark",
+        "apache spark",
+        "spark sql",
+        "spark streaming"
+      ],
+      "match_canonical": false
     },
     {
       "id": "flink",
@@ -2148,7 +2159,8 @@
       "category": "networking",
       "aliases": [
         "http protocol"
-      ]
+      ],
+      "match_canonical": false
     },
     {
       "id": "https",
@@ -2156,8 +2168,12 @@
       "category": "networking",
       "aliases": [
         "tls",
-        "ssl"
-      ]
+        "ssl",
+        "https protocol",
+        "tls certificates",
+        "ssl certificates"
+      ],
+      "match_canonical": false
     },
     {
       "id": "load_balancing",

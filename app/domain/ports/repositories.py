@@ -158,6 +158,7 @@ class JobRepository(Protocol):
         *,
         required_skills: Sequence[str] = (),
         preferred_skills: Sequence[str] = (),
+        version: str = "",
     ) -> None:
         """Persist analyzer output for an existing posting."""
         ...
