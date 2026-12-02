@@ -65,6 +65,41 @@ def test_escaped_html_keeps_sections_and_go_to_market_is_not_go() -> None:
     assert set(analysis.sections) == {"other", "required"}
 
 
+def test_unpunctuated_requirement_headings_keep_their_items() -> None:
+    analysis = analyze_job(
+        "Unarmed Security Guard",
+        "REQUIREMENTS\n"
+        "Strong customer service and communication skills.\n"
+        "Must pass a background check.\n"
+        "Responsibilities:\n- Patrol the campus.\n",
+    )
+    assert "customer_service" in analysis.required_skills
+
+
+def test_heading_and_first_item_on_one_line() -> None:
+    analysis = analyze_job(
+        "Security Guard",
+        "REQUIREMENTS Ability to de-escalate conflicts and write reports.\n"
+        "Qualifications & Pay Range | Customer service experience.\n"
+        "Certifications CPR certification.\n",
+    )
+    assert "customer_service" in analysis.required_skills
+    assert "cpr" in analysis.required_skills
+
+
+def test_what_you_bring_to_the_team_is_a_requirement_section() -> None:
+    analysis = analyze_job(
+        "Physical Therapy Technician",
+        "What You Bring to the Team:\n"
+        "- Customer service and patient care experience\n"
+        "- CPR certification\n"
+        "What You Will Do:\n- Support the therapist.\n",
+    )
+    assert {"customer_service", "patient_care", "cpr"} <= set(
+        analysis.required_skills
+    )
+
+
 def test_plain_description_strips_stored_html() -> None:
     text = plain_description(
         "&lt;p&gt;Build APIs.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Own SQL.&lt;/li&gt;&lt;/ul&gt;"

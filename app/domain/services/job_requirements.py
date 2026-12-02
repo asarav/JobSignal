@@ -22,7 +22,7 @@ from app.domain.services.keywords import KeywordExtractor, KeywordNormalizer
 from app.domain.services.location_scope import parse_location_scope
 from app.domain.services.text import STOPWORDS, is_negated
 
-REQUIREMENTS_VERSION = "requirements.v10"
+REQUIREMENTS_VERSION = "requirements.v11"
 
 _REQUIRED_HEADINGS = (
     "requirements",
@@ -66,12 +66,63 @@ _REQUIRED_HEADINGS = (
     "technical skills",
     "what you'll bring",
     "what you will bring",
+    "what you bring to the team",
+    "what you'll bring to the team",
+    "what you will bring to the team",
+    "who you are",
     "minimum experience",
     "education and experience",
     "experience and skills",
+    "certifications",
+    "certification",
+    "certifications and licenses",
+    "certifications & licenses",
+    "licenses and certifications",
+    "licenses & certifications",
+    "licenses",
+    "credentials",
+    "education",
+    "education requirements",
+    "minimum education",
+    "qualifications and pay range",
+    "qualifications & pay range",
+    "knowledge skills and abilities",
+    "knowledge, skills and abilities",
+    "knowledge, skills, and abilities",
+    "skills and abilities",
     "qualifications",
     "skills",
     "experience",
+)
+#: Unambiguous headings that may share a line with their first item
+#: ("REQUIREMENTS Ability to lift...").  Generic cues such as "experience"
+#: are deliberately excluded: "Experience working with clients" is prose.
+_PREFIX_HEADINGS = (
+    "required qualifications",
+    "minimum qualifications",
+    "basic qualifications",
+    "qualifications and pay range",
+    "qualifications & pay range",
+    "what you bring to the team",
+    "what you'll bring to the team",
+    "what you will bring to the team",
+    "certifications and licenses",
+    "certifications & licenses",
+    "licenses and certifications",
+    "licenses & certifications",
+    "knowledge, skills, and abilities",
+    "knowledge, skills and abilities",
+    "requirements and qualifications",
+    "qualifications and skills",
+    "skills and qualifications",
+    "requirements",
+    "required",
+    "qualifications",
+    "certifications",
+    "certification",
+    "licenses",
+    "credentials",
+    "who you are",
 )
 _PREFERRED_HEADINGS = (
     "nice to have",
@@ -291,20 +342,30 @@ def _heading_category(line: str) -> tuple[str | None, str]:
 
 def _inline_heading(line: str) -> tuple[str | None, str]:
     match = re.match(
-        r"^\s*(?P<head>[A-Za-z][A-Za-z &'/’\-]{2,48})\s*:\s*(?P<rest>.+)$", line
+        r"^\s*(?P<head>[A-Za-z][A-Za-z &,'/’\-]{2,60})\s*[:|]\s*(?P<rest>.+)$",
+        line,
     )
-    if not match:
-        return None, line
-    heading = _clean_heading(match.group("head"))
-    for candidate in _PREFERRED_HEADINGS:
-        if heading == _clean_heading(candidate):
-            return "preferred", match.group("rest")
-    for candidate in _REQUIRED_HEADINGS:
-        if heading == _clean_heading(candidate):
-            return "required", match.group("rest")
-    for candidate in _OTHER_HEADINGS:
-        if heading == _clean_heading(candidate):
-            return "other", match.group("rest")
+    if match:
+        heading = _clean_heading(match.group("head"))
+        for candidate in _PREFERRED_HEADINGS:
+            if heading == _clean_heading(candidate):
+                return "preferred", match.group("rest")
+        for candidate in _REQUIRED_HEADINGS:
+            if heading == _clean_heading(candidate):
+                return "required", match.group("rest")
+        for candidate in _OTHER_HEADINGS:
+            if heading == _clean_heading(candidate):
+                return "other", match.group("rest")
+    # Many ATS templates put the heading and the first item on one line with
+    # no colon at all.  Only an unambiguous heading may consume that line.
+    for candidate in _PREFIX_HEADINGS:
+        pattern = re.compile(
+            rf"^\s*{re.escape(candidate)}\s+[\-:|]?\s*(?P<rest>\S.+)$",
+            re.IGNORECASE,
+        )
+        found = pattern.match(line)
+        if found is not None:
+            return "required", found.group("rest")
     return None, line
 
 
