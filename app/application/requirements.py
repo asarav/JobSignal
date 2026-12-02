@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from app.domain.services.job_features import FEATURES_VERSION, extract_job_features
 from app.domain.services.job_requirements import (
     REQUIREMENTS_VERSION,
     analysis_hash_for,
@@ -48,6 +49,7 @@ async def ensure_requirements(
     if (
         requirements.get("version") == REQUIREMENTS_VERSION
         and requirements.get("analysis_hash") == expected
+        and str(job.get("features_version") or "") == FEATURES_VERSION
     ):
         job["requirements"] = requirements
         return job
@@ -76,6 +78,14 @@ async def ensure_requirements(
     payload = analysis.to_dict()
     payload["required_skills"] = required_skills
     payload["preferred_skills"] = preferred_skills
+    features = extract_job_features(
+        title,
+        description,
+        seniority=str(job.get("seniority") or "unknown"),
+        employment_type=str(job.get("employment_type") or "unknown"),
+        workplace_type=workplace,
+        source_department=job.get("department"),
+    )
     await uow.jobs.update_requirements(
         str(job.get("id")),
         payload,
@@ -83,11 +93,23 @@ async def ensure_requirements(
         required_skills=required_skills,
         preferred_skills=preferred_skills,
         version=analysis.analysis_version,
+        features=features,
     )
+    experience = features.get("experience")
+    if not isinstance(experience, Mapping):
+        experience = {}
     job["requirements"] = payload
     job["requirements_hash"] = analysis.analysis_hash
     job["required_skills"] = required_skills
     job["preferred_skills"] = preferred_skills
+    job["features"] = features
+    job["features_version"] = str(features.get("version") or "")
+    job["department"] = str(features.get("department") or "") or None
+    job["job_category"] = str(features.get("category") or "unknown")
+    job["job_subcategory"] = str(features.get("subcategory") or "unknown")
+    job["experience_min_years"] = experience.get("min_years")
+    job["experience_max_years"] = experience.get("max_years")
+    job["experience_leeway_years"] = experience.get("leeway_years") or 0.0
     return job
 
 

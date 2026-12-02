@@ -51,6 +51,25 @@ def _passes(job: Mapping[str, object], filters: Mapping[str, object]) -> bool:
     if allowed_seniority and not _equals_any(job.get("seniority"), allowed_seniority):
         return False
 
+    for key, field in (
+        ("departments", "department"),
+        ("categories", "job_category"),
+        ("subcategories", "job_subcategory"),
+    ):
+        allowed = filters.get(key)
+        if allowed and not _equals_any(job.get(field), allowed):
+            return False
+
+    # A candidate-year ceiling: a posting asking for more than the candidate's
+    # years is excluded, but a posting with no stated floor is not guessed at.
+    max_experience = filters.get("experience_max_years")
+    if max_experience is not None:
+        ceiling = _to_float(max_experience)
+        floor = _to_float(job.get("experience_min_years"))
+        leeway = _to_float(job.get("experience_leeway_years")) or 0.0
+        if ceiling is not None and floor is not None and floor - leeway > ceiling:
+            return False
+
     # Salary floor/ceiling with missing policy.
     min_salary = filters.get("min_salary")
     if min_salary is not None:
@@ -204,6 +223,18 @@ def _to_int(value: object) -> int | None:
     if isinstance(value, str):
         try:
             return int(value)
+        except ValueError:
+            return None
+    return None
+
+
+def _to_float(value: object) -> float | None:
+    """Convert a value to float, returning None if not convertible."""
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        try:
+            return float(value)
         except ValueError:
             return None
     return None

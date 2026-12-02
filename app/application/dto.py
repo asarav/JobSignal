@@ -460,6 +460,15 @@ class JobSummary(DTO):
     company_name: str = ""
     location_text: str = ""
     workplace_type: str = "unknown"
+    employment_type: str = "unknown"
+    seniority: str = "unknown"
+    #: Structured posting features extracted from title + body.
+    department: str | None = None
+    job_category: str = "unknown"
+    job_subcategory: str = "unknown"
+    experience_min_years: float | None = None
+    experience_max_years: float | None = None
+    experience_leeway_years: float = 0.0
     salary_min: int | None = None
     salary_max: int | None = None
     salary_currency: str | None = None

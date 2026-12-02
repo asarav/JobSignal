@@ -141,6 +141,17 @@ class CompaniesUseCase:
                     source_id=_text(row.get("source_id")),
                     location_text=str(row.get("location_text") or ""),
                     workplace_type=str(row.get("workplace_type") or "unknown"),
+                    employment_type=str(row.get("employment_type") or "unknown"),
+                    seniority=str(row.get("seniority") or "unknown"),
+                    department=_text(row.get("department")),
+                    job_category=str(row.get("job_category") or "unknown"),
+                    job_subcategory=str(row.get("job_subcategory") or "unknown"),
+                    experience_min_years=_float_or_none(row.get("experience_min_years")),
+                    experience_max_years=_float_or_none(row.get("experience_max_years")),
+                    experience_leeway_years=_float_or_none(
+                        row.get("experience_leeway_years")
+                    )
+                    or 0.0,
                     posted_at=_text(row.get("posted_at")),
                     first_seen_at=_text(row.get("first_seen_at")),
                     risk=float(assessment["risk"]) if "risk" in assessment else None,
@@ -315,6 +326,12 @@ class CompaniesUseCase:
 def _canonical(merged: Mapping[str, str], value: object) -> str:
     company_id = str(value or "")
     return str(merged.get(company_id, company_id))
+
+
+def _float_or_none(value: object) -> float | None:
+    if isinstance(value, (int, float)):
+        return float(value)
+    return None
 
 
 def _text(value: object) -> str | None:

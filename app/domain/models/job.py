@@ -84,6 +84,9 @@ class NormalizedJob:
     #: parsed location scope).  Empty for rows created before migration 0019
     #: until the bounded backfill has seen them.
     requirements: Mapping[str, object] = field(default_factory=dict)
+    #: Structured department/category/experience features, stored separately
+    #: from requirements so search and the taxonomy payload stay stable.
+    features: Mapping[str, object] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)

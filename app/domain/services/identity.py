@@ -277,7 +277,7 @@ def resolve(
     ):
         repost_class = "materially_updated" if material else "reposted_identical"
     elif (
-        reposted_identical_thr > sim.score >= materially_updated_thr
+        sim.score >= materially_updated_thr
         and title_sim >= 0.9
         and location_sim >= 0.8
     ):

@@ -29,6 +29,7 @@ from app.domain.models.enums import (
 )
 from app.domain.models.job import LocationRef, NormalizedJob, RawJob, SalaryRange
 from app.domain.models.source import SourceConfig
+from app.domain.services.job_features import extract_job_features
 
 if TYPE_CHECKING:
     from app.domain.services.keywords import KeywordExtractor
@@ -344,6 +345,15 @@ def normalize_job(
         location_text=location_text,
         workplace_type=workplace.value,
     )
+    features = extract_job_features(
+        title,
+        description_text,
+        seniority=seniority.value,
+        employment_type=employment.value,
+        workplace_type=workplace.value,
+        source_department=payload.get("department"),
+    )
+    department = str(features.get("department") or "") or None
 
     found: list[str] = ["title", "canonical_url"]
     confidence: dict[str, float] = {"title": 0.9, "canonical_url": 1.0}
@@ -400,7 +410,7 @@ def normalize_job(
         source_posting_id=raw.ref.source_posting_id,
         canonical_url=raw.ref.url,
         original_urls=[raw.ref.url],
-        department=None,
+        department=department,
         seniority=seniority,
         required_skills=list(requirements.required_skills),
         preferred_skills=list(requirements.preferred_skills),
@@ -411,6 +421,7 @@ def normalize_job(
         posting_status_hint=PostingStatus.ACTIVE,
         fetched_at=now,
         requirements=requirements.to_dict(),
+        features=features,
     )
 
 

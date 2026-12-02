@@ -180,6 +180,59 @@
           "default": "unknown",
           "type": "string"
         },
+        "employment_type": {
+          "default": "unknown",
+          "type": "string"
+        },
+        "seniority": {
+          "default": "unknown",
+          "type": "string"
+        },
+        "department": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "job_category": {
+          "default": "unknown",
+          "type": "string"
+        },
+        "job_subcategory": {
+          "default": "unknown",
+          "type": "string"
+        },
+        "experience_min_years": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "experience_max_years": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "experience_leeway_years": {
+          "default": 0.0,
+          "type": "number"
+        },
         "salary_min": {
           "anyOf": [
             {

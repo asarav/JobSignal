@@ -742,6 +742,14 @@ def _summary(
         preferred_skills=[str(value) for value in row.get("preferred_skills") or []],
         location_scope=_location_scope(row),
         workplace_type=str(row.get("workplace_type") or "unknown"),
+        employment_type=str(row.get("employment_type") or "unknown"),
+        seniority=str(row.get("seniority") or "unknown"),
+        department=cast(str | None, row.get("department")),
+        job_category=str(row.get("job_category") or "unknown"),
+        job_subcategory=str(row.get("job_subcategory") or "unknown"),
+        experience_min_years=_float_or_none(row.get("experience_min_years")),
+        experience_max_years=_float_or_none(row.get("experience_max_years")),
+        experience_leeway_years=_float_or_none(row.get("experience_leeway_years")) or 0.0,
         salary_min=_salary_value(row, "min_amount"),
         salary_max=_salary_value(row, "max_amount"),
         salary_currency=_salary_text(row, "currency"),
@@ -756,6 +764,12 @@ def _text(value: Any) -> str | None:
     if isinstance(value, datetime):
         return value.strftime("%Y-%m-%dT%H:%M:%SZ")
     return str(value)
+
+
+def _float_or_none(value: Any) -> float | None:
+    if isinstance(value, (int, float)):
+        return float(value)
+    return None
 
 
 def _location_text(row: Mapping[str, Any]) -> str:

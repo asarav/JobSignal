@@ -83,12 +83,25 @@ def compile_hard_filters(
         ("workplace_types", "workplace_type"),
         ("employment_types", "employment_type"),
         ("seniorities", "seniority"),
+        ("departments", "department"),
+        ("categories", "job_category"),
+        ("subcategories", "job_subcategory"),
     ):
         values = _terms(filters.get(key))
         if values:
             placeholders = ", ".join("?" for _ in values)
             conditions.append(f"jobs.{column} IN ({placeholders})")
             params.extend(values)
+
+    max_experience = _to_float(filters.get("experience_max_years"))
+    if max_experience is not None:
+        # Unknown floors stay eligible; the leeway is stored alongside the
+        # stated floor rather than folded into it.
+        conditions.append(
+            "(jobs.experience_min_years IS NULL OR "
+            "jobs.experience_min_years - COALESCE(jobs.experience_leeway_years, 0) <= ?)"
+        )
+        params.append(max_experience)
 
     min_salary = _to_int(filters.get("min_salary"))
     if min_salary is not None:
@@ -169,6 +182,17 @@ def _to_int(value: object) -> int | None:
     if isinstance(value, str):
         try:
             return int(value)
+        except ValueError:
+            return None
+    return None
+
+
+def _to_float(value: object) -> float | None:
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        try:
+            return float(value)
         except ValueError:
             return None
     return None

@@ -385,6 +385,28 @@ class InMemoryJobRepository:
             "required_skills": list(getattr(job, "required_skills", []) or []),
             "preferred_skills": list(getattr(job, "preferred_skills", []) or []),
             "requirements": dict(getattr(job, "requirements", {}) or {}),
+            "features": dict(getattr(job, "features", {}) or {}),
+            "department": getattr(job, "department", None),
+            "job_category": (getattr(job, "features", {}) or {}).get("category", "unknown")
+            if isinstance(getattr(job, "features", None), Mapping)
+            else "unknown",
+            "job_subcategory": (getattr(job, "features", {}) or {}).get(
+                "subcategory", "unknown"
+            )
+            if isinstance(getattr(job, "features", None), Mapping)
+            else "unknown",
+            "experience_min_years": (
+                (getattr(job, "features", {}) or {}).get("experience", {}) or {}
+            ).get("min_years"),
+            "experience_max_years": (
+                (getattr(job, "features", {}) or {}).get("experience", {}) or {}
+            ).get("max_years"),
+            "experience_leeway_years": (
+                (getattr(job, "features", {}) or {}).get("experience", {}) or {}
+            ).get("leeway_years", 0.0),
+            "features_version": (getattr(job, "features", {}) or {}).get(
+                "version", ""
+            ),
             "requirements_hash": str(
                 dict(getattr(job, "requirements", {}) or {}).get("analysis_hash") or ""
             ),
@@ -407,15 +429,32 @@ class InMemoryJobRepository:
         required_skills: Sequence[str] = (),
         preferred_skills: Sequence[str] = (),
         version: str = "",
+        features: Mapping[str, object] | None = None,
     ) -> None:
         job = self._store.get(job_id)
         if job is None:
             return
+        if features is None:
+            candidate = requirements.get("features")
+            feature_data = dict(candidate) if isinstance(candidate, Mapping) else {}
+        else:
+            feature_data = dict(features)
+        experience = feature_data.get("experience")
+        if not isinstance(experience, Mapping):
+            experience = {}
         job["requirements"] = dict(requirements)
         job["requirements_hash"] = requirements_hash
         job["required_skills"] = list(required_skills)
         job["preferred_skills"] = list(preferred_skills)
         job["requirements_version"] = version
+        job["features"] = feature_data
+        job["features_version"] = str(feature_data.get("version") or "")
+        job["department"] = str(feature_data.get("department") or "") or None
+        job["job_category"] = str(feature_data.get("category") or "unknown")
+        job["job_subcategory"] = str(feature_data.get("subcategory") or "unknown")
+        job["experience_min_years"] = experience.get("min_years")
+        job["experience_max_years"] = experience.get("max_years")
+        job["experience_leeway_years"] = experience.get("leeway_years") or 0.0
 
     async def find_by_canonical_url(self, canonical_url: str) -> str | None:
         for jid, j in self._store.items():

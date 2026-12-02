@@ -36,6 +36,27 @@ def _exclusion(column: str, job_ids: Sequence[str] | None) -> tuple[str, list[st
     return f"{column} NOT IN ({','.join('?' for _ in wanted)})", wanted
 
 
+def _feature_columns(features: Mapping[str, Any]) -> dict[str, Any]:
+    """The indexed columns derived from a stored feature record."""
+    experience = features.get("experience")
+    if not isinstance(experience, Mapping):
+        experience = {}
+
+    def number(key: str) -> float | None:
+        value = experience.get(key)
+        return float(value) if isinstance(value, (int, float)) else None
+
+    return {
+        "job_category": str(features.get("category") or "unknown"),
+        "job_subcategory": str(features.get("subcategory") or "unknown"),
+        "experience_min_years": number("min_years"),
+        "experience_max_years": number("max_years"),
+        "experience_leeway_years": number("leeway_years") or 0.0,
+        "features_json": json.dumps(dict(features)),
+        "features_version": str(features.get("version") or ""),
+    }
+
+
 class SqliteSettingsRepository:
     def __init__(self, conn: aiosqlite.Connection, clock_now: Any) -> None:
         self._conn = conn
@@ -355,6 +376,36 @@ class SqliteJobRepository:
     def __init__(self, conn, clock_now):
         self._conn = conn
         self._now = clock_now
+        self._has_feature_columns: bool | None = None
+
+    async def _supports_features(self) -> bool:
+        """Whether the applied schema has the 0026 feature columns."""
+        if self._has_feature_columns is None:
+            cur = await self._conn.execute("PRAGMA table_info(jobs)")
+            self._has_feature_columns = "job_category" in {
+                str(row[1]) for row in await cur.fetchall()
+            }
+        return self._has_feature_columns
+
+    async def _write_features(
+        self, job_id: str, feature_values: Mapping[str, object]
+    ) -> None:
+        await self._conn.execute(
+            """UPDATE jobs SET job_category=?, job_subcategory=?,
+                 experience_min_years=?, experience_max_years=?,
+                 experience_leeway_years=?, features_json=?, features_version=?
+               WHERE id=?""",
+            (
+                feature_values["job_category"],
+                feature_values["job_subcategory"],
+                feature_values["experience_min_years"],
+                feature_values["experience_max_years"],
+                feature_values["experience_leeway_years"],
+                feature_values["features_json"],
+                feature_values["features_version"],
+                job_id,
+            ),
+        )
 
     def _ts(self):
         return self._now().strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -377,7 +428,8 @@ class SqliteJobRepository:
             source_posting_id = job.source_posting_id
             canonical_url = job.canonical_url
             original_urls = list(job.original_urls)
-            department = job.department
+            features = dict(job.features)
+            department = job.department or str(features.get("department") or "") or None
             required_skills = list(job.required_skills)
             preferred_skills = list(job.preferred_skills)
             extraction_status = job.extraction_status.value
@@ -409,7 +461,14 @@ class SqliteJobRepository:
             source_posting_id = None
             canonical_url = getattr(job, "canonical_url", None) or ""
             original_urls = []
-            department = None
+            features = dict(getattr(job, "features", {}) or {})
+            if not features:
+                requirements_payload = getattr(job, "requirements", {})
+                if isinstance(requirements_payload, Mapping):
+                    candidate = requirements_payload.get("features")
+                    if isinstance(candidate, Mapping):
+                        features = dict(candidate)
+            department = str(features.get("department") or "") or None
             required_skills = list(getattr(job, "required_skills", []))
             preferred_skills = list(getattr(job, "preferred_skills", []))
             extraction_status = "complete"
@@ -423,6 +482,7 @@ class SqliteJobRepository:
                 posting_status = posting_status.value
             fetched_at = self._ts()
 
+        feature_values = _feature_columns(features)
         now = self._ts()
         if updated_at_hint is None:
             updated_at_hint = getattr(job, "updated_at_hint", None)
@@ -434,18 +494,19 @@ class SqliteJobRepository:
                   description_text, description_html, locations_json, workplace_type,
                   employment_type, seniority, salary_json, posted_at, source_id,
                   source_posting_id, canonical_url, original_urls_json, department,
-                  required_skills_json, preferred_skills_json, extraction_status,
-                  extraction_confidence, field_confidence_json, provenance_json,
-                  posting_status, content_hash, first_seen_at, last_seen_at, fetched_at,
-                   updated_at_hint, requirements_json, requirements_hash,
-                  created_at, updated_at)
+                  required_skills_json, preferred_skills_json,
+                  extraction_status, extraction_confidence, field_confidence_json,
+                  provenance_json, posting_status, content_hash, first_seen_at,
+                  last_seen_at, fetched_at, updated_at_hint, requirements_json,
+                  requirements_hash, created_at, updated_at)
                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 ON CONFLICT(id) DO NOTHING""",
                 (job_id, company_id, title, normalized_title, title_family, description_text, description_html,
                  json.dumps(locations), workplace_type, employment_type, seniority, json.dumps(salary) if salary else None,
                  posted_at, source_id, source_posting_id, canonical_url, json.dumps(original_urls), department,
-                 json.dumps(required_skills), json.dumps(preferred_skills), extraction_status, extraction_confidence,
-                 json.dumps(field_confidence), json.dumps(provenance, default=str), posting_status, content_hash, now, now, fetched_at,
+                 json.dumps(required_skills), json.dumps(preferred_skills),
+                 extraction_status, extraction_confidence, json.dumps(field_confidence),
+                 json.dumps(provenance, default=str), posting_status, content_hash, now, now, fetched_at,
                  updated_at_hint, json.dumps(requirements), requirements_hash,
                  now, now),
             )
@@ -455,18 +516,22 @@ class SqliteJobRepository:
                   description_text=?, description_html=?, locations_json=?, workplace_type=?,
                   employment_type=?, seniority=?, salary_json=?, posted_at=?, source_id=?,
                   source_posting_id=?, original_urls_json=?, department=?,
-                  required_skills_json=?, preferred_skills_json=?, extraction_status=?,
-                  extraction_confidence=?, field_confidence_json=?, provenance_json=?,
-                  posting_status=?, content_hash=?, last_seen_at=?, fetched_at=?, updated_at_hint=?,
-                  requirements_json=?, requirements_hash=?, updated_at=?
+                  required_skills_json=?, preferred_skills_json=?,
+                  extraction_status=?, extraction_confidence=?, field_confidence_json=?,
+                  provenance_json=?, posting_status=?, content_hash=?, last_seen_at=?,
+                  fetched_at=?, updated_at_hint=?, requirements_json=?, requirements_hash=?,
+                  updated_at=?
                 WHERE canonical_url=?""",
                 (company_id, title, normalized_title, title_family, description_text, description_html,
                  json.dumps(locations), workplace_type, employment_type, seniority, json.dumps(salary) if salary else None,
                  posted_at, source_id, source_posting_id, json.dumps(original_urls), department,
-                 json.dumps(required_skills), json.dumps(preferred_skills), extraction_status, extraction_confidence,
-                 json.dumps(field_confidence), json.dumps(provenance, default=str), posting_status, content_hash, now, fetched_at, updated_at_hint,
-                 json.dumps(requirements), requirements_hash, now, canonical_url),
+                 json.dumps(required_skills), json.dumps(preferred_skills),
+                 extraction_status, extraction_confidence, json.dumps(field_confidence),
+                 json.dumps(provenance, default=str), posting_status, content_hash, now,
+                 fetched_at, updated_at_hint, json.dumps(requirements), requirements_hash, now, canonical_url),
             )
+        if features and await self._supports_features():
+            await self._write_features(job_id, feature_values)
 
     async def get(self, job_id):
         self._conn.row_factory = aiosqlite.Row
@@ -483,11 +548,22 @@ class SqliteJobRepository:
         required_skills: Sequence[str] = (),
         preferred_skills: Sequence[str] = (),
         version: str = "",
+        features: Mapping[str, object] | None = None,
     ) -> None:
         """Persist a fresh analyzer result without touching the posting body."""
+        if features is None:
+            candidate = requirements.get("features")
+            feature_data = dict(candidate) if isinstance(candidate, Mapping) else {}
+        else:
+            feature_data = dict(features)
+        feature_values = _feature_columns(feature_data)
+        department = str(feature_data.get("department") or "") or None
         await self._conn.execute(
             """UPDATE jobs SET requirements_json=?, requirements_hash=?,
                  required_skills_json=?, preferred_skills_json=?,
+                 department=?, job_category=?, job_subcategory=?,
+                 experience_min_years=?, experience_max_years=?,
+                 experience_leeway_years=?, features_json=?, features_version=?,
                  requirements_version=?, updated_at=?
                WHERE id=?""",
             (
@@ -495,6 +571,14 @@ class SqliteJobRepository:
                 requirements_hash,
                 json.dumps(list(required_skills)),
                 json.dumps(list(preferred_skills)),
+                department,
+                feature_values["job_category"],
+                feature_values["job_subcategory"],
+                feature_values["experience_min_years"],
+                feature_values["experience_max_years"],
+                feature_values["experience_leeway_years"],
+                feature_values["features_json"],
+                feature_values["features_version"],
                 version,
                 self._ts(),
                 job_id,
@@ -793,6 +877,13 @@ class SqliteJobRepository:
             "canonical_url": row["canonical_url"],
             "original_urls": json.loads(row["original_urls_json"] or "[]"),
             "department": row["department"],
+            "job_category": row["job_category"],
+            "job_subcategory": row["job_subcategory"],
+            "experience_min_years": row["experience_min_years"],
+            "experience_max_years": row["experience_max_years"],
+            "experience_leeway_years": row["experience_leeway_years"],
+            "features": json.loads(row["features_json"] or "{}"),
+            "features_version": row["features_version"],
             "required_skills": json.loads(row["required_skills_json"] or "[]"),
             "preferred_skills": json.loads(row["preferred_skills_json"] or "[]"),
             "requirements": json.loads(row["requirements_json"] or "{}"),
