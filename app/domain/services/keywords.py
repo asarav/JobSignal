@@ -117,6 +117,10 @@ class KeywordExtractor:
                 lowered, match.start(), match.end()
             ):
                 continue
+            if sid == "swift" and _is_prose_swift(
+                lowered, match.start(), match.end()
+            ):
+                continue
             found.append((sid, match.start(), match.end()))
         found.sort(key=lambda item: (item[1], -(item[2] - item[1])))
         # One ref per span: the longest alias wins where aliases overlap.
@@ -151,6 +155,30 @@ _GO_PROSE_HEAD = re.compile(
     r"let's|lets|just|never|always|please|don't|doesn't|didn't|cannot|"
     r"wanna|gonna|where|when|how|who)\s+)$"
 )
+
+
+#: Contexts that make a bare "swift" the Apple language rather than prose or
+#: the singer: an iOS/macOS posting names at least one of these.
+_SWIFT_CONTEXT = re.compile(
+    r"(?<![a-z0-9])(?:ios|ipados|macos|watchos|tvos|xcode|swiftui|uikit|"
+    r"objective-c|app store)(?![a-z0-9])"
+)
+
+
+def _is_prose_swift(text: str, start: int, end: int) -> bool:
+    """Whether a bare ``swift`` is ordinary prose instead of the language.
+
+    ``Swift`` is also an adjective ("a swift response") and a surname.  Count
+    it only when the posting carries Apple-platform context; qualified aliases
+    such as ``swift language`` bypass this guard.
+    """
+    if _match_key(text[start:end]) != "swift":
+        return False
+    # A requirements bullet that is only the word "Swift" is the language;
+    # prose never uses it as a whole sentence.
+    if text.strip().strip(".:;,").lower() == "swift":
+        return False
+    return _SWIFT_CONTEXT.search(text) is None
 
 
 def _is_english_go(text: str, start: int, end: int) -> bool:

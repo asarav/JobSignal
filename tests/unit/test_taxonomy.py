@@ -42,6 +42,56 @@ def test_prose_urls_seasons_and_go_idioms_are_not_skills() -> None:
     assert "spring" in extractor.mentions("Spring Boot services")
 
 
+def test_occupational_terms_only_match_qualified_forms() -> None:
+    """Hiring boilerplate must not become a required domain skill."""
+    extractor = KeywordExtractor()
+    assert "recruiting" not in extractor.mentions(
+        "We are recruiting now; email recruiting@example.com. "
+        "All terms of employment including recruiting and hiring."
+    )
+    assert "recruiting" in extractor.mentions("Full cycle recruiting experience")
+    assert "onboarding" not in extractor.mentions(
+        "Complete onboarding paperwork after your start date."
+    )
+    assert "onboarding" in extractor.mentions("New hire onboarding program")
+    assert "filing" not in extractor.mentions(
+        "Filing cabinets and annual export filings."
+    )
+    assert "filing" in extractor.mentions("Records filing and file maintenance")
+    assert "patient_charting" not in extractor.mentions("Charting a course for growth")
+
+
+def test_bare_swift_needs_apple_context() -> None:
+    extractor = KeywordExtractor()
+    assert "swift" not in extractor.mentions(
+        "A swift response matters; Taylor Swift tickets are a perk."
+    )
+    assert "swift" in extractor.mentions(
+        "iOS Engineer. Requirements: Swift and SwiftUI."
+    )
+    analysis = analyze_job(
+        "iOS Engineer", "Requirements:\n- Swift\n- iOS\nNice to have:\n- SwiftUI"
+    )
+    assert "swift" in analysis.required_skills
+
+
+def test_non_technical_requirements_are_extracted() -> None:
+    analysis = analyze_job(
+        "Caregiver",
+        "Qualifications:\n"
+        "- Valid driver license\n"
+        "- CPR certification\n"
+        "- Experience with personal care and light housekeeping\n"
+        "Responsibilities:\n- Support clients at home.",
+    )
+    assert {
+        "valid_drivers_license",
+        "cpr",
+        "caregiving",
+        "housekeeping",
+    } <= set(analysis.required_skills)
+
+
 def test_required_experience_heading_is_a_requirement_section() -> None:
     analysis = analyze_job(
         "Platform Engineer",

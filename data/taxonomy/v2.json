@@ -1,5 +1,5 @@
 {
-  "version": "taxonomy.v2.1",
+  "version": "taxonomy.v2.5",
   "skills": [
     {
       "id": "python",
@@ -248,12 +248,12 @@
       "id": "swift",
       "canonical": "Swift",
       "category": "language",
-      "aliases": [
-        "swift language",
-        "swiftlang",
-        "ios swift"
-      ],
-      "match_canonical": false
+        "aliases": [
+   "swift language",
+   "swiftlang",
+   "ios swift"
+  ],
+  "match_canonical": true
     },
     {
       "id": "objective_c",
@@ -2407,7 +2407,9 @@
       "category": "productivity",
       "aliases": [
         "microsoft office",
-        "ms office"
+        "ms office",
+        "microsoft 365",
+        "office 365"
       ]
     },
     {
@@ -2416,7 +2418,9 @@
       "category": "productivity",
       "aliases": [
         "ms excel",
-        "microsoft excel"
+        "microsoft excel",
+        "excel spreadsheets",
+        "advanced excel"
       ]
     },
     {
@@ -2692,6 +2696,3515 @@
       "category": "vcs",
       "aliases": [
         "subversion"
+      ]
+    },
+    {
+      "id": "cpr",
+      "canonical": "CPR",
+      "category": "healthcare",
+      "aliases": [
+        "cpr certification",
+        "cardiopulmonary resuscitation"
+      ]
+    },
+    {
+      "id": "bls",
+      "canonical": "BLS",
+      "category": "healthcare",
+      "aliases": [
+        "bls certification",
+        "basic life support",
+        "bls"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "acls",
+      "canonical": "ACLS",
+      "category": "healthcare",
+      "aliases": [
+        "acls certification",
+        "advanced cardiac life support"
+      ]
+    },
+    {
+      "id": "pals",
+      "canonical": "PALS",
+      "category": "healthcare",
+      "aliases": [
+        "pals certification",
+        "pediatric advanced life support"
+      ]
+    },
+    {
+      "id": "nrp",
+      "canonical": "NRP",
+      "category": "healthcare",
+      "aliases": [
+        "nrp certification",
+        "neonatal resuscitation"
+      ]
+    },
+    {
+      "id": "first_aid",
+      "canonical": "First Aid",
+      "category": "healthcare",
+      "aliases": [
+        "first aid certification",
+        "first aid cpr"
+      ]
+    },
+    {
+      "id": "patient_care",
+      "canonical": "Patient Care",
+      "category": "healthcare",
+      "aliases": [
+        "direct patient care",
+        "patient care experience"
+      ]
+    },
+    {
+      "id": "vital_signs",
+      "canonical": "Vital Signs",
+      "category": "healthcare",
+      "aliases": [
+        "taking vital signs",
+        "vital sign monitoring"
+      ]
+    },
+    {
+      "id": "medication_administration",
+      "canonical": "Medication Administration",
+      "category": "healthcare",
+      "aliases": [
+        "administer medications",
+        "medication management"
+      ]
+    },
+    {
+      "id": "wound_care",
+      "canonical": "Wound Care",
+      "category": "healthcare",
+      "aliases": [
+        "wound dressing",
+        "wound treatment"
+      ]
+    },
+    {
+      "id": "phlebotomy",
+      "canonical": "Phlebotomy",
+      "category": "healthcare",
+      "aliases": [
+        "blood draws",
+        "venipuncture"
+      ]
+    },
+    {
+      "id": "ekg",
+      "canonical": "EKG",
+      "category": "healthcare",
+      "aliases": [
+        "ecg",
+        "electrocardiogram"
+      ]
+    },
+    {
+      "id": "ehr",
+      "canonical": "EHR",
+      "category": "healthcare",
+      "aliases": [
+        "ehr system",
+        "ehr software",
+        "electronic health records",
+        "electronic medical records",
+        "emr system",
+        "ehr",
+        "emr"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "epic_ehr",
+      "canonical": "Epic",
+      "category": "healthcare",
+      "aliases": [
+        "epic ehr",
+        "epic systems",
+        "epic hyperspace",
+        "epic cadence"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "cerner",
+      "canonical": "Cerner",
+      "category": "healthcare",
+      "aliases": [
+        "cerner millennium",
+        "oracle cerner"
+      ]
+    },
+    {
+      "id": "meditech",
+      "canonical": "MEDITECH",
+      "category": "healthcare",
+      "aliases": [
+        "meditech ehr",
+        "meditech expanse"
+      ]
+    },
+    {
+      "id": "athenahealth",
+      "canonical": "athenahealth",
+      "category": "healthcare",
+      "aliases": [
+        "athena ehr",
+        "athenahealth system"
+      ]
+    },
+    {
+      "id": "hipaa",
+      "canonical": "HIPAA",
+      "category": "healthcare",
+      "aliases": [
+        "hipaa compliance",
+        "hipaa regulations"
+      ]
+    },
+    {
+      "id": "medical_terminology",
+      "canonical": "Medical Terminology",
+      "category": "healthcare",
+      "aliases": []
+    },
+    {
+      "id": "icd10",
+      "canonical": "ICD-10",
+      "category": "healthcare",
+      "aliases": [
+        "icd 10",
+        "icd-10-cm",
+        "icd-10 coding"
+      ]
+    },
+    {
+      "id": "cpt_coding",
+      "canonical": "CPT Coding",
+      "category": "healthcare",
+      "aliases": [
+        "cpt codes",
+        "current procedural terminology"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "medical_billing",
+      "canonical": "Medical Billing",
+      "category": "healthcare",
+      "aliases": [
+        "medical claims billing",
+        "healthcare billing"
+      ]
+    },
+    {
+      "id": "medical_coding",
+      "canonical": "Medical Coding",
+      "category": "healthcare",
+      "aliases": [
+        "certified medical coder",
+        "medical code assignment"
+      ]
+    },
+    {
+      "id": "prior_authorization",
+      "canonical": "Prior Authorization",
+      "category": "healthcare",
+      "aliases": [
+        "prior auth",
+        "pre-authorization"
+      ]
+    },
+    {
+      "id": "insurance_verification",
+      "canonical": "Insurance Verification",
+      "category": "healthcare",
+      "aliases": [
+        "benefits verification",
+        "eligibility verification"
+      ]
+    },
+    {
+      "id": "caregiving",
+      "canonical": "Caregiving",
+      "category": "healthcare",
+      "aliases": [
+        "caregiver experience",
+        "direct care",
+        "personal care assistance",
+        "personal care",
+        "elder care",
+        "senior care",
+        "respite care",
+        "pca certification",
+        "personal care aide",
+        "homemaker companion",
+        "homemaker"
+      ]
+    },
+    {
+      "id": "adls",
+      "canonical": "ADLs",
+      "category": "healthcare",
+      "aliases": [
+        "activities of daily living",
+        "adl assistance"
+      ]
+    },
+    {
+      "id": "dementia_care",
+      "canonical": "Dementia Care",
+      "category": "healthcare",
+      "aliases": [
+        "memory care",
+        "alzheimer's care"
+      ]
+    },
+    {
+      "id": "behavioral_health",
+      "canonical": "Behavioral Health",
+      "category": "healthcare",
+      "aliases": [
+        "mental health services",
+        "behavioral health services",
+        "mental health"
+      ]
+    },
+    {
+      "id": "case_management",
+      "canonical": "Case Management",
+      "category": "healthcare",
+      "aliases": [
+        "care coordination",
+        "patient case management"
+      ]
+    },
+    {
+      "id": "home_health",
+      "canonical": "Home Health",
+      "category": "healthcare",
+      "aliases": [
+        "home care",
+        "home health aide",
+        "hha",
+        "hha certificate",
+        "home health aide certificate"
+      ]
+    },
+    {
+      "id": "long_term_care",
+      "canonical": "Long-Term Care",
+      "category": "healthcare",
+      "aliases": [
+        "long term care",
+        "skilled nursing facility"
+      ]
+    },
+    {
+      "id": "assisted_living",
+      "canonical": "Assisted Living",
+      "category": "healthcare",
+      "aliases": [
+        "senior living",
+        "assisted living facility"
+      ]
+    },
+    {
+      "id": "physical_therapy",
+      "canonical": "Physical Therapy",
+      "category": "healthcare",
+      "aliases": [
+        "physical therapist",
+        "pt treatment"
+      ]
+    },
+    {
+      "id": "occupational_therapy",
+      "canonical": "Occupational Therapy",
+      "category": "healthcare",
+      "aliases": [
+        "occupational therapist",
+        "ot treatment"
+      ]
+    },
+    {
+      "id": "speech_therapy",
+      "canonical": "Speech Therapy",
+      "category": "healthcare",
+      "aliases": [
+        "speech-language pathology",
+        "speech language pathology",
+        "slp"
+      ]
+    },
+    {
+      "id": "respiratory_therapy",
+      "canonical": "Respiratory Therapy",
+      "category": "healthcare",
+      "aliases": [
+        "respiratory therapist",
+        "respiratory care"
+      ]
+    },
+    {
+      "id": "radiology",
+      "canonical": "Radiology",
+      "category": "healthcare",
+      "aliases": [
+        "radiologic technology",
+        "x-ray imaging",
+        "x-ray technician"
+      ]
+    },
+    {
+      "id": "sonography",
+      "canonical": "Sonography",
+      "category": "healthcare",
+      "aliases": [
+        "ultrasound imaging",
+        "ultrasound technician"
+      ]
+    },
+    {
+      "id": "surgical_technologist",
+      "canonical": "Surgical Technologist",
+      "category": "healthcare",
+      "aliases": [
+        "surgical tech",
+        "scrub tech"
+      ]
+    },
+    {
+      "id": "sterile_processing",
+      "canonical": "Sterile Processing",
+      "category": "healthcare",
+      "aliases": [
+        "instrument sterilization",
+        "sterile processing technician"
+      ]
+    },
+    {
+      "id": "dental_assisting",
+      "canonical": "Dental Assisting",
+      "category": "healthcare",
+      "aliases": [
+        "dental assistant",
+        "chairside assisting"
+      ]
+    },
+    {
+      "id": "dental_hygiene",
+      "canonical": "Dental Hygiene",
+      "category": "healthcare",
+      "aliases": [
+        "dental hygienist",
+        "teeth cleaning"
+      ]
+    },
+    {
+      "id": "pharmacy_technician",
+      "canonical": "Pharmacy Technician",
+      "category": "healthcare",
+      "aliases": [
+        "pharmacy tech",
+        "prescription processing"
+      ]
+    },
+    {
+      "id": "medical_assistant",
+      "canonical": "Medical Assistant",
+      "category": "healthcare",
+      "aliases": [
+        "certified medical assistant",
+        "cma certification",
+        "medical assistant"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "triage",
+      "canonical": "Triage",
+      "category": "healthcare",
+      "aliases": [
+        "patient triage",
+        "triage protocols"
+      ]
+    },
+    {
+      "id": "icu",
+      "canonical": "ICU",
+      "category": "healthcare",
+      "aliases": [
+        "intensive care",
+        "critical care"
+      ]
+    },
+    {
+      "id": "med_surg",
+      "canonical": "Med-Surg",
+      "category": "healthcare",
+      "aliases": [
+        "medical surgical",
+        "med surg"
+      ]
+    },
+    {
+      "id": "pediatric_care",
+      "canonical": "Pediatric Care",
+      "category": "healthcare",
+      "aliases": [
+        "pediatrics",
+        "pediatric nursing"
+      ]
+    },
+    {
+      "id": "geriatric_care",
+      "canonical": "Geriatric Care",
+      "category": "healthcare",
+      "aliases": [
+        "geriatrics",
+        "geriatric nursing"
+      ]
+    },
+    {
+      "id": "hospice",
+      "canonical": "Hospice",
+      "category": "healthcare",
+      "aliases": [
+        "hospice care",
+        "palliative care"
+      ]
+    },
+    {
+      "id": "dialysis",
+      "canonical": "Dialysis",
+      "category": "healthcare",
+      "aliases": [
+        "hemodialysis",
+        "dialysis treatment"
+      ]
+    },
+    {
+      "id": "iv_therapy",
+      "canonical": "IV Therapy",
+      "category": "healthcare",
+      "aliases": [
+        "intravenous therapy",
+        "iv insertion"
+      ]
+    },
+    {
+      "id": "specimen_collection",
+      "canonical": "Specimen Collection",
+      "category": "healthcare",
+      "aliases": [
+        "specimen processing",
+        "sample collection"
+      ]
+    },
+    {
+      "id": "infection_control",
+      "canonical": "Infection Control",
+      "category": "healthcare",
+      "aliases": [
+        "infection prevention",
+        "infection control protocols"
+      ]
+    },
+    {
+      "id": "fall_prevention",
+      "canonical": "Fall Prevention",
+      "category": "healthcare",
+      "aliases": [
+        "fall risk assessment",
+        "fall precautions"
+      ]
+    },
+    {
+      "id": "patient_transfers",
+      "canonical": "Patient Transfers",
+      "category": "healthcare",
+      "aliases": [
+        "safe patient handling",
+        "patient lifting"
+      ]
+    },
+    {
+      "id": "hoyer_lift",
+      "canonical": "Hoyer Lift",
+      "category": "healthcare",
+      "aliases": [
+        "patient lift",
+        "mechanical lift"
+      ]
+    },
+    {
+      "id": "g_tube",
+      "canonical": "G-Tube",
+      "category": "healthcare",
+      "aliases": [
+        "gastrostomy tube",
+        "g tube care"
+      ]
+    },
+    {
+      "id": "tracheostomy",
+      "canonical": "Tracheostomy",
+      "category": "healthcare",
+      "aliases": [
+        "trach care",
+        "tracheostomy care"
+      ]
+    },
+    {
+      "id": "ventilator",
+      "canonical": "Ventilator",
+      "category": "healthcare",
+      "aliases": [
+        "mechanical ventilation",
+        "ventilator management"
+      ]
+    },
+    {
+      "id": "oxygen_therapy",
+      "canonical": "Oxygen Therapy",
+      "category": "healthcare",
+      "aliases": [
+        "oxygen administration",
+        "o2 therapy"
+      ]
+    },
+    {
+      "id": "blood_glucose",
+      "canonical": "Blood Glucose",
+      "category": "healthcare",
+      "aliases": [
+        "glucose monitoring",
+        "blood sugar monitoring"
+      ]
+    },
+    {
+      "id": "insulin",
+      "canonical": "Insulin",
+      "category": "healthcare",
+      "aliases": [
+        "insulin administration",
+        "insulin injections"
+      ]
+    },
+    {
+      "id": "wound_vac",
+      "canonical": "Wound Vac",
+      "category": "healthcare",
+      "aliases": [
+        "negative pressure wound therapy",
+        "wound vac therapy"
+      ]
+    },
+    {
+      "id": "ostomy",
+      "canonical": "Ostomy",
+      "category": "healthcare",
+      "aliases": [
+        "ostomy care",
+        "colostomy care"
+      ]
+    },
+    {
+      "id": "catheterization",
+      "canonical": "Catheterization",
+      "category": "healthcare",
+      "aliases": [
+        "foley catheter",
+        "catheter care"
+      ]
+    },
+    {
+      "id": "patient_scheduling",
+      "canonical": "Patient Scheduling",
+      "category": "healthcare",
+      "aliases": [
+        "medical scheduling",
+        "appointment scheduling"
+      ]
+    },
+    {
+      "id": "medicaid",
+      "canonical": "Medicaid",
+      "category": "healthcare",
+      "aliases": [
+        "medicaid billing",
+        "medicaid programs"
+      ]
+    },
+    {
+      "id": "medicare",
+      "canonical": "Medicare",
+      "category": "healthcare",
+      "aliases": [
+        "medicare billing",
+        "medicare programs"
+      ]
+    },
+    {
+      "id": "managed_care",
+      "canonical": "Managed Care",
+      "category": "healthcare",
+      "aliases": [
+        "utilization review",
+        "care management"
+      ]
+    },
+    {
+      "id": "discharge_planning",
+      "canonical": "Discharge Planning",
+      "category": "healthcare",
+      "aliases": [
+        "discharge coordination",
+        "transition planning"
+      ]
+    },
+    {
+      "id": "treatment_planning",
+      "canonical": "Treatment Planning",
+      "category": "healthcare",
+      "aliases": [
+        "treatment plans",
+        "care plans"
+      ]
+    },
+    {
+      "id": "crisis_intervention",
+      "canonical": "Crisis Intervention",
+      "category": "healthcare",
+      "aliases": [
+        "crisis response",
+        "de-escalation"
+      ]
+    },
+    {
+      "id": "substance_abuse",
+      "canonical": "Substance Abuse",
+      "category": "healthcare",
+      "aliases": [
+        "addiction treatment",
+        "recovery support"
+      ]
+    },
+    {
+      "id": "social_work",
+      "canonical": "Social Work",
+      "category": "healthcare",
+      "aliases": [
+        "social services",
+        "caseworker"
+      ]
+    },
+    {
+      "id": "lcsw",
+      "canonical": "LCSW",
+      "category": "healthcare",
+      "aliases": [
+        "licensed clinical social worker",
+        "lmsw",
+        "lpc"
+      ]
+    },
+    {
+      "id": "aba",
+      "canonical": "ABA",
+      "category": "healthcare",
+      "aliases": [
+        "applied behavior analysis",
+        "aba therapy",
+        "aba"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "valid_drivers_license",
+      "canonical": "Valid Driver's License",
+      "category": "trades",
+      "aliases": [
+        "valid drivers license",
+        "driver's license",
+        "drivers license",
+        "driver license",
+        "valid driver license"
+      ]
+    },
+    {
+      "id": "cdl",
+      "canonical": "CDL",
+      "category": "trades",
+      "aliases": [
+        "commercial driver's license",
+        "class a cdl",
+        "class b cdl"
+      ]
+    },
+    {
+      "id": "hazmat",
+      "canonical": "Hazmat",
+      "category": "trades",
+      "aliases": [
+        "hazmat endorsement",
+        "hazardous materials"
+      ]
+    },
+    {
+      "id": "forklift",
+      "canonical": "Forklift",
+      "category": "trades",
+      "aliases": [
+        "forklift certification",
+        "forklift operation",
+        "forklift operator"
+      ]
+    },
+    {
+      "id": "pallet_jack",
+      "canonical": "Pallet Jack",
+      "category": "trades",
+      "aliases": [
+        "electric pallet jack",
+        "manual pallet jack"
+      ]
+    },
+    {
+      "id": "reach_truck",
+      "canonical": "Reach Truck",
+      "category": "trades",
+      "aliases": [
+        "order picker",
+        "cherry picker"
+      ]
+    },
+    {
+      "id": "osha",
+      "canonical": "OSHA",
+      "category": "trades",
+      "aliases": [
+        "osha 10",
+        "osha 30",
+        "osha compliance",
+        "osha regulations"
+      ]
+    },
+    {
+      "id": "epa_608",
+      "canonical": "EPA 608",
+      "category": "trades",
+      "aliases": [
+        "section 608",
+        "epa certification"
+      ]
+    },
+    {
+      "id": "hvac",
+      "canonical": "HVAC",
+      "category": "trades",
+      "aliases": [
+        "heating ventilation and air conditioning",
+        "hvac systems",
+        "hvac installation"
+      ]
+    },
+    {
+      "id": "plumbing",
+      "canonical": "Plumbing",
+      "category": "trades",
+      "aliases": [
+        "pipefitting",
+        "pipe fitting",
+        "plumbing repair"
+      ]
+    },
+    {
+      "id": "electrical_wiring",
+      "canonical": "Electrical Wiring",
+      "category": "trades",
+      "aliases": [
+        "electrical installation",
+        "electrical repair",
+        "electrical systems",
+        "electrical wiring"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "welding",
+      "canonical": "Welding",
+      "category": "trades",
+      "aliases": [
+        "mig welding",
+        "tig welding",
+        "stick welding"
+      ]
+    },
+    {
+      "id": "carpentry",
+      "canonical": "Carpentry",
+      "category": "trades",
+      "aliases": [
+        "rough carpentry",
+        "finish carpentry"
+      ]
+    },
+    {
+      "id": "framing",
+      "canonical": "Framing",
+      "category": "trades",
+      "aliases": [
+        "wood framing",
+        "steel framing",
+        "residential framing"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "drywall",
+      "canonical": "Drywall",
+      "category": "trades",
+      "aliases": [
+        "drywall installation",
+        "drywall finishing"
+      ]
+    },
+    {
+      "id": "painting",
+      "canonical": "Painting",
+      "category": "trades",
+      "aliases": [
+        "interior painting",
+        "exterior painting",
+        "commercial painting"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "flooring",
+      "canonical": "Flooring",
+      "category": "trades",
+      "aliases": [
+        "flooring installation",
+        "vinyl flooring",
+        "hardwood flooring"
+      ]
+    },
+    {
+      "id": "tile_installation",
+      "canonical": "Tile Installation",
+      "category": "trades",
+      "aliases": [
+        "tile setting",
+        "ceramic tile"
+      ]
+    },
+    {
+      "id": "roofing",
+      "canonical": "Roofing",
+      "category": "trades",
+      "aliases": [
+        "shingle installation",
+        "roof repair",
+        "roofing installation"
+      ]
+    },
+    {
+      "id": "concrete",
+      "canonical": "Concrete",
+      "category": "trades",
+      "aliases": [
+        "concrete finishing",
+        "concrete placement",
+        "concrete work"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "masonry",
+      "canonical": "Masonry",
+      "category": "trades",
+      "aliases": [
+        "bricklaying",
+        "block laying"
+      ]
+    },
+    {
+      "id": "landscaping",
+      "canonical": "Landscaping",
+      "category": "trades",
+      "aliases": [
+        "lawn care",
+        "grounds maintenance",
+        "lawn mowing",
+        "mowing",
+        "lawn maintenance"
+      ]
+    },
+    {
+      "id": "irrigation",
+      "canonical": "Irrigation",
+      "category": "trades",
+      "aliases": [
+        "sprinkler systems",
+        "irrigation systems"
+      ]
+    },
+    {
+      "id": "tree_trimming",
+      "canonical": "Tree Trimming",
+      "category": "trades",
+      "aliases": [
+        "tree removal",
+        "arborist"
+      ]
+    },
+    {
+      "id": "pest_control",
+      "canonical": "Pest Control",
+      "category": "trades",
+      "aliases": [
+        "pesticide application",
+        "exterminator"
+      ]
+    },
+    {
+      "id": "appliance_repair",
+      "canonical": "Appliance Repair",
+      "category": "trades",
+      "aliases": [
+        "appliance service",
+        "appliance technician"
+      ]
+    },
+    {
+      "id": "locksmith",
+      "canonical": "Locksmith",
+      "category": "trades",
+      "aliases": [
+        "lock installation",
+        "lock repair"
+      ]
+    },
+    {
+      "id": "automotive_repair",
+      "canonical": "Automotive Repair",
+      "category": "trades",
+      "aliases": [
+        "auto repair",
+        "automotive technician"
+      ]
+    },
+    {
+      "id": "ase_certification",
+      "canonical": "ASE Certification",
+      "category": "trades",
+      "aliases": [
+        "ase certified",
+        "automotive service excellence"
+      ]
+    },
+    {
+      "id": "diesel_repair",
+      "canonical": "Diesel Repair",
+      "category": "trades",
+      "aliases": [
+        "diesel mechanic",
+        "diesel engine repair",
+        "diesel engines"
+      ]
+    },
+    {
+      "id": "brake_repair",
+      "canonical": "Brake Repair",
+      "category": "trades",
+      "aliases": [
+        "brake service",
+        "brake replacement"
+      ]
+    },
+    {
+      "id": "tire_installation",
+      "canonical": "Tire Installation",
+      "category": "trades",
+      "aliases": [
+        "tire service",
+        "tire changing"
+      ]
+    },
+    {
+      "id": "wheel_alignment",
+      "canonical": "Wheel Alignment",
+      "category": "trades",
+      "aliases": [
+        "alignment service",
+        "front end alignment"
+      ]
+    },
+    {
+      "id": "automotive_diagnostics",
+      "canonical": "Automotive Diagnostics",
+      "category": "trades",
+      "aliases": [
+        "vehicle diagnostics",
+        "obd ii"
+      ]
+    },
+    {
+      "id": "heavy_equipment",
+      "canonical": "Heavy Equipment",
+      "category": "trades",
+      "aliases": [
+        "heavy equipment operation",
+        "heavy equipment operator"
+      ]
+    },
+    {
+      "id": "excavation",
+      "canonical": "Excavation",
+      "category": "trades",
+      "aliases": [
+        "excavator operation",
+        "excavation work"
+      ]
+    },
+    {
+      "id": "crane_rigging",
+      "canonical": "Crane and Rigging",
+      "category": "trades",
+      "aliases": [
+        "crane operation",
+        "crane operator",
+        "rigging"
+      ]
+    },
+    {
+      "id": "aerial_lift",
+      "canonical": "Aerial Lift",
+      "category": "trades",
+      "aliases": [
+        "scissor lift",
+        "boom lift"
+      ]
+    },
+    {
+      "id": "fall_protection",
+      "canonical": "Fall Protection",
+      "category": "trades",
+      "aliases": [
+        "fall protection systems",
+        "harness safety"
+      ]
+    },
+    {
+      "id": "confined_space",
+      "canonical": "Confined Space",
+      "category": "trades",
+      "aliases": [
+        "confined space entry",
+        "confined space rescue"
+      ]
+    },
+    {
+      "id": "lockout_tagout",
+      "canonical": "Lockout Tagout",
+      "category": "trades",
+      "aliases": [
+        "loto",
+        "lock out tag out"
+      ]
+    },
+    {
+      "id": "blueprint_reading",
+      "canonical": "Blueprint Reading",
+      "category": "trades",
+      "aliases": [
+        "read blueprints",
+        "blueprint interpretation"
+      ]
+    },
+    {
+      "id": "power_tools",
+      "canonical": "Power Tools",
+      "category": "trades",
+      "aliases": [
+        "hand tools",
+        "power tool operation"
+      ]
+    },
+    {
+      "id": "soldering",
+      "canonical": "Soldering",
+      "category": "trades",
+      "aliases": [
+        "brazing",
+        "solder assembly"
+      ]
+    },
+    {
+      "id": "sheet_metal",
+      "canonical": "Sheet Metal",
+      "category": "trades",
+      "aliases": [
+        "ductwork",
+        "sheet metal fabrication"
+      ]
+    },
+    {
+      "id": "refrigeration",
+      "canonical": "Refrigeration",
+      "category": "trades",
+      "aliases": [
+        "refrigeration systems",
+        "commercial refrigeration"
+      ]
+    },
+    {
+      "id": "boilers",
+      "canonical": "Boilers",
+      "category": "trades",
+      "aliases": [
+        "boiler operation",
+        "boiler maintenance"
+      ]
+    },
+    {
+      "id": "pump_maintenance",
+      "canonical": "Pump Maintenance",
+      "category": "trades",
+      "aliases": [
+        "pump repair",
+        "pump systems"
+      ]
+    },
+    {
+      "id": "preventive_maintenance",
+      "canonical": "Preventive Maintenance",
+      "category": "trades",
+      "aliases": [
+        "preventative maintenance",
+        "pm schedule"
+      ]
+    },
+    {
+      "id": "work_orders",
+      "canonical": "Work Orders",
+      "category": "trades",
+      "aliases": [
+        "work order management",
+        "work order system",
+        "work orders",
+        "work order"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "cmms",
+      "canonical": "CMMS",
+      "category": "trades",
+      "aliases": [
+        "computerized maintenance management system",
+        "maintenance management software"
+      ]
+    },
+    {
+      "id": "warehouse_operations",
+      "canonical": "Warehouse Operations",
+      "category": "logistics",
+      "aliases": [
+        "warehouse experience",
+        "warehouse work"
+      ]
+    },
+    {
+      "id": "order_picking",
+      "canonical": "Order Picking",
+      "category": "logistics",
+      "aliases": [
+        "picking and packing",
+        "pick and pack"
+      ]
+    },
+    {
+      "id": "shipping_receiving",
+      "canonical": "Shipping and Receiving",
+      "category": "logistics",
+      "aliases": [
+        "shipping receiving",
+        "receiving department"
+      ]
+    },
+    {
+      "id": "inventory_management",
+      "canonical": "Inventory Management",
+      "category": "logistics",
+      "aliases": [
+        "inventory control",
+        "cycle counting"
+      ]
+    },
+    {
+      "id": "wms",
+      "canonical": "WMS",
+      "category": "logistics",
+      "aliases": [
+        "warehouse management system",
+        "wms system",
+        "wms"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "erp",
+      "canonical": "ERP",
+      "category": "logistics",
+      "aliases": [
+        "erp system",
+        "erp software",
+        "enterprise resource planning",
+        "erp"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "dispatch",
+      "canonical": "Dispatch",
+      "category": "logistics",
+      "aliases": [
+        "dispatching",
+        "dispatch coordination",
+        "dispatch"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "route_driving",
+      "canonical": "Route Driving",
+      "category": "logistics",
+      "aliases": [
+        "delivery route",
+        "route delivery"
+      ]
+    },
+    {
+      "id": "dot_regulations",
+      "canonical": "DOT Regulations",
+      "category": "logistics",
+      "aliases": [
+        "department of transportation",
+        "hours of service"
+      ]
+    },
+    {
+      "id": "load_securement",
+      "canonical": "Load Securement",
+      "category": "logistics",
+      "aliases": [
+        "cargo securement"
+      ]
+    },
+    {
+      "id": "bill_of_lading",
+      "canonical": "Bill of Lading",
+      "category": "logistics",
+      "aliases": [
+        "bills of lading",
+        "bol processing"
+      ]
+    },
+    {
+      "id": "freight",
+      "canonical": "Freight",
+      "category": "logistics",
+      "aliases": [
+        "freight forwarding",
+        "freight brokerage"
+      ]
+    },
+    {
+      "id": "customs_clearance",
+      "canonical": "Customs Clearance",
+      "category": "logistics",
+      "aliases": [
+        "customs brokerage",
+        "import export"
+      ]
+    },
+    {
+      "id": "incoterms",
+      "canonical": "Incoterms",
+      "category": "logistics",
+      "aliases": [
+        "incoterms 2020"
+      ]
+    },
+    {
+      "id": "supply_chain",
+      "canonical": "Supply Chain",
+      "category": "logistics",
+      "aliases": [
+        "supply chain management",
+        "supply chain operations"
+      ]
+    },
+    {
+      "id": "demand_planning",
+      "canonical": "Demand Planning",
+      "category": "logistics",
+      "aliases": [
+        "demand forecasting"
+      ]
+    },
+    {
+      "id": "procurement",
+      "canonical": "Procurement",
+      "category": "logistics",
+      "aliases": [
+        "purchasing",
+        "strategic sourcing"
+      ]
+    },
+    {
+      "id": "vendor_management",
+      "canonical": "Vendor Management",
+      "category": "logistics",
+      "aliases": [
+        "supplier management",
+        "vendor relations"
+      ]
+    },
+    {
+      "id": "fleet_management",
+      "canonical": "Fleet Management",
+      "category": "logistics",
+      "aliases": [
+        "fleet maintenance",
+        "fleet operations"
+      ]
+    },
+    {
+      "id": "accounts_payable",
+      "canonical": "Accounts Payable",
+      "category": "finance",
+      "aliases": [
+        "ap processing",
+        "accounts payable processing"
+      ]
+    },
+    {
+      "id": "accounts_receivable",
+      "canonical": "Accounts Receivable",
+      "category": "finance",
+      "aliases": [
+        "ar processing",
+        "accounts receivable processing"
+      ]
+    },
+    {
+      "id": "general_ledger",
+      "canonical": "General Ledger",
+      "category": "finance",
+      "aliases": [
+        "gl accounting",
+        "general ledger accounting"
+      ]
+    },
+    {
+      "id": "journal_entries",
+      "canonical": "Journal Entries",
+      "category": "finance",
+      "aliases": [
+        "journal entry",
+        "journal entry preparation"
+      ]
+    },
+    {
+      "id": "bank_reconciliation",
+      "canonical": "Bank Reconciliation",
+      "category": "finance",
+      "aliases": [
+        "account reconciliation",
+        "reconciliations"
+      ]
+    },
+    {
+      "id": "month_end_close",
+      "canonical": "Month-End Close",
+      "category": "finance",
+      "aliases": [
+        "month end close",
+        "close process"
+      ]
+    },
+    {
+      "id": "financial_reporting",
+      "canonical": "Financial Reporting",
+      "category": "finance",
+      "aliases": [
+        "financial statements",
+        "management reporting"
+      ]
+    },
+    {
+      "id": "gaap",
+      "canonical": "GAAP",
+      "category": "finance",
+      "aliases": [
+        "us gaap",
+        "generally accepted accounting principles"
+      ]
+    },
+    {
+      "id": "ifrs",
+      "canonical": "IFRS",
+      "category": "finance",
+      "aliases": [
+        "international financial reporting standards"
+      ]
+    },
+    {
+      "id": "audit",
+      "canonical": "Audit",
+      "category": "finance",
+      "aliases": [
+        "internal audit",
+        "external audit",
+        "audit preparation",
+        "audit",
+        "auditing"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "tax_preparation",
+      "canonical": "Tax Preparation",
+      "category": "finance",
+      "aliases": [
+        "tax returns",
+        "preparing tax returns",
+        "1040"
+      ]
+    },
+    {
+      "id": "corporate_tax",
+      "canonical": "Corporate Tax",
+      "category": "finance",
+      "aliases": [
+        "business tax",
+        "corporate taxation"
+      ]
+    },
+    {
+      "id": "sales_tax",
+      "canonical": "Sales Tax",
+      "category": "finance",
+      "aliases": [
+        "sales and use tax",
+        "sales tax returns"
+      ]
+    },
+    {
+      "id": "payroll",
+      "canonical": "Payroll",
+      "category": "finance",
+      "aliases": [
+        "payroll processing",
+        "payroll administration"
+      ]
+    },
+    {
+      "id": "adp",
+      "canonical": "ADP",
+      "category": "finance",
+      "aliases": [
+        "adp payroll",
+        "adp workforce now",
+        "adp"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "gusto",
+      "canonical": "Gusto",
+      "category": "finance",
+      "aliases": [
+        "gusto payroll",
+        "gusto"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "budgeting",
+      "canonical": "Budgeting",
+      "category": "finance",
+      "aliases": [
+        "budget preparation",
+        "budget management"
+      ]
+    },
+    {
+      "id": "forecasting",
+      "canonical": "Forecasting",
+      "category": "finance",
+      "aliases": [
+        "financial forecasting",
+        "revenue forecasting"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "variance_analysis",
+      "canonical": "Variance Analysis",
+      "category": "finance",
+      "aliases": [
+        "budget variance",
+        "variance reporting"
+      ]
+    },
+    {
+      "id": "financial_modeling",
+      "canonical": "Financial Modeling",
+      "category": "finance",
+      "aliases": [
+        "financial models",
+        "financial analysis models"
+      ]
+    },
+    {
+      "id": "valuation",
+      "canonical": "Valuation",
+      "category": "finance",
+      "aliases": [
+        "business valuation",
+        "company valuation"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "underwriting",
+      "canonical": "Underwriting",
+      "category": "finance",
+      "aliases": [
+        "insurance underwriting",
+        "underwriting guidelines"
+      ]
+    },
+    {
+      "id": "claims_processing",
+      "canonical": "Claims Processing",
+      "category": "finance",
+      "aliases": [
+        "claims adjusting",
+        "claims adjudication"
+      ]
+    },
+    {
+      "id": "mortgage_lending",
+      "canonical": "Mortgage Lending",
+      "category": "finance",
+      "aliases": [
+        "mortgage loans",
+        "loan origination"
+      ]
+    },
+    {
+      "id": "loan_processing",
+      "canonical": "Loan Processing",
+      "category": "finance",
+      "aliases": [
+        "loan servicing",
+        "loan documentation"
+      ]
+    },
+    {
+      "id": "credit_analysis",
+      "canonical": "Credit Analysis",
+      "category": "finance",
+      "aliases": [
+        "credit risk",
+        "credit underwriting"
+      ]
+    },
+    {
+      "id": "invoicing",
+      "canonical": "Invoicing",
+      "category": "finance",
+      "aliases": [
+        "invoice processing",
+        "invoice management"
+      ]
+    },
+    {
+      "id": "cost_accounting",
+      "canonical": "Cost Accounting",
+      "category": "finance",
+      "aliases": [
+        "cost analysis",
+        "standard costing"
+      ]
+    },
+    {
+      "id": "revenue_recognition",
+      "canonical": "Revenue Recognition",
+      "category": "finance",
+      "aliases": [
+        "asc 606",
+        "revenue accounting"
+      ]
+    },
+    {
+      "id": "bookkeeping",
+      "canonical": "Bookkeeping",
+      "category": "finance",
+      "aliases": [
+        "bookkeeper",
+        "bookkeeping services"
+      ]
+    },
+    {
+      "id": "customer_service",
+      "canonical": "Customer Service",
+      "category": "sales",
+      "aliases": [
+        "customer service experience",
+        "customer service skills",
+        "customer service"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "data_entry",
+      "canonical": "Data Entry",
+      "category": "admin",
+      "aliases": [
+        "data entry skills",
+        "accurate data entry"
+      ]
+    },
+    {
+      "id": "pivot_tables",
+      "canonical": "Pivot Tables",
+      "category": "admin",
+      "aliases": [
+        "pivottables",
+        "pivot table"
+      ]
+    },
+    {
+      "id": "vlookup",
+      "canonical": "VLOOKUP",
+      "category": "admin",
+      "aliases": [
+        "xlookup",
+        "excel formulas"
+      ]
+    },
+    {
+      "id": "records_management",
+      "canonical": "Records Management",
+      "category": "admin",
+      "aliases": [
+        "file management",
+        "document management"
+      ]
+    },
+    {
+      "id": "calendar_management",
+      "canonical": "Calendar Management",
+      "category": "admin",
+      "aliases": [
+        "executive calendar",
+        "calendar coordination"
+      ]
+    },
+    {
+      "id": "travel_coordination",
+      "canonical": "Travel Coordination",
+      "category": "admin",
+      "aliases": [
+        "travel arrangements",
+        "travel booking"
+      ]
+    },
+    {
+      "id": "meeting_minutes",
+      "canonical": "Meeting Minutes",
+      "category": "admin",
+      "aliases": [
+        "minute taking",
+        "meeting notes"
+      ]
+    },
+    {
+      "id": "office_administration",
+      "canonical": "Office Administration",
+      "category": "admin",
+      "aliases": [
+        "administrative support",
+        "administrative assistance"
+      ]
+    },
+    {
+      "id": "staff_scheduling",
+      "canonical": "Staff Scheduling",
+      "category": "admin",
+      "aliases": [
+        "shift scheduling",
+        "employee scheduling"
+      ]
+    },
+    {
+      "id": "crm",
+      "canonical": "CRM",
+      "category": "sales",
+      "aliases": [
+        "crm system",
+        "crm software",
+        "customer relationship management",
+        "crm"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "cold_calling",
+      "canonical": "Cold Calling",
+      "category": "sales",
+      "aliases": [
+        "cold calls",
+        "outbound calls"
+      ]
+    },
+    {
+      "id": "lead_generation",
+      "canonical": "Lead Generation",
+      "category": "sales",
+      "aliases": [
+        "prospecting",
+        "lead qualification"
+      ]
+    },
+    {
+      "id": "account_management",
+      "canonical": "Account Management",
+      "category": "sales",
+      "aliases": [
+        "key account management",
+        "client management"
+      ]
+    },
+    {
+      "id": "b2b_sales",
+      "canonical": "B2B Sales",
+      "category": "sales",
+      "aliases": [
+        "business to business sales",
+        "inside sales"
+      ]
+    },
+    {
+      "id": "retail_sales",
+      "canonical": "Retail Sales",
+      "category": "sales",
+      "aliases": [
+        "retail experience",
+        "retail customer service"
+      ]
+    },
+    {
+      "id": "merchandising",
+      "canonical": "Merchandising",
+      "category": "sales",
+      "aliases": [
+        "planogram",
+        "planograms"
+      ]
+    },
+    {
+      "id": "upselling",
+      "canonical": "Upselling",
+      "category": "sales",
+      "aliases": [
+        "cross-selling",
+        "cross selling"
+      ]
+    },
+    {
+      "id": "sales_pipeline",
+      "canonical": "Sales Pipeline",
+      "category": "sales",
+      "aliases": [
+        "sales forecasting",
+        "pipeline management"
+      ]
+    },
+    {
+      "id": "seo",
+      "canonical": "SEO",
+      "category": "marketing",
+      "aliases": [
+        "search engine optimization"
+      ]
+    },
+    {
+      "id": "sem",
+      "canonical": "SEM",
+      "category": "marketing",
+      "aliases": [
+        "search engine marketing",
+        "paid search",
+        "google ads",
+        "adwords",
+        "sem"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "google_analytics",
+      "canonical": "Google Analytics",
+      "category": "marketing",
+      "aliases": [
+        "ga4",
+        "google analytics 4"
+      ]
+    },
+    {
+      "id": "email_marketing",
+      "canonical": "Email Marketing",
+      "category": "marketing",
+      "aliases": [
+        "mailchimp",
+        "klaviyo"
+      ]
+    },
+    {
+      "id": "content_marketing",
+      "canonical": "Content Marketing",
+      "category": "marketing",
+      "aliases": [
+        "content strategy",
+        "content creation"
+      ]
+    },
+    {
+      "id": "copywriting",
+      "canonical": "Copywriting",
+      "category": "marketing",
+      "aliases": [
+        "copy writing",
+        "ad copy"
+      ]
+    },
+    {
+      "id": "social_media_marketing",
+      "canonical": "Social Media Marketing",
+      "category": "marketing",
+      "aliases": [
+        "social media management",
+        "social media content"
+      ]
+    },
+    {
+      "id": "canva",
+      "canonical": "Canva",
+      "category": "marketing",
+      "aliases": [
+        "canva design"
+      ]
+    },
+    {
+      "id": "photoshop",
+      "canonical": "Photoshop",
+      "category": "marketing",
+      "aliases": [
+        "adobe photoshop"
+      ]
+    },
+    {
+      "id": "illustrator",
+      "canonical": "Adobe Illustrator",
+      "category": "marketing",
+      "aliases": [],
+      "match_canonical": false
+    },
+    {
+      "id": "indesign",
+      "canonical": "InDesign",
+      "category": "marketing",
+      "aliases": [
+        "adobe indesign"
+      ]
+    },
+    {
+      "id": "premiere_pro",
+      "canonical": "Premiere Pro",
+      "category": "marketing",
+      "aliases": [
+        "adobe premiere"
+      ]
+    },
+    {
+      "id": "video_editing",
+      "canonical": "Video Editing",
+      "category": "marketing",
+      "aliases": [
+        "video production",
+        "video editing software"
+      ]
+    },
+    {
+      "id": "photography",
+      "canonical": "Photography",
+      "category": "marketing",
+      "aliases": [
+        "product photography",
+        "event photography"
+      ]
+    },
+    {
+      "id": "event_planning",
+      "canonical": "Event Planning",
+      "category": "marketing",
+      "aliases": [
+        "event coordination",
+        "event management"
+      ]
+    },
+    {
+      "id": "fundraising",
+      "canonical": "Fundraising",
+      "category": "marketing",
+      "aliases": [
+        "donor relations",
+        "donor management"
+      ]
+    },
+    {
+      "id": "grant_writing",
+      "canonical": "Grant Writing",
+      "category": "marketing",
+      "aliases": [
+        "grants management",
+        "grant proposals"
+      ]
+    },
+    {
+      "id": "public_relations",
+      "canonical": "Public Relations",
+      "category": "marketing",
+      "aliases": [
+        "media relations",
+        "press releases"
+      ]
+    },
+    {
+      "id": "market_research",
+      "canonical": "Market Research",
+      "category": "marketing",
+      "aliases": [
+        "consumer research",
+        "competitive research"
+      ]
+    },
+    {
+      "id": "lesson_planning",
+      "canonical": "Lesson Planning",
+      "category": "education",
+      "aliases": [
+        "lesson plans",
+        "instructional planning"
+      ]
+    },
+    {
+      "id": "classroom_management",
+      "canonical": "Classroom Management",
+      "category": "education",
+      "aliases": [
+        "classroom instruction",
+        "student management"
+      ]
+    },
+    {
+      "id": "curriculum_development",
+      "canonical": "Curriculum Development",
+      "category": "education",
+      "aliases": [
+        "curriculum design",
+        "curriculum planning"
+      ]
+    },
+    {
+      "id": "iep",
+      "canonical": "IEP",
+      "category": "education",
+      "aliases": [
+        "individualized education program",
+        "individualized education plan"
+      ]
+    },
+    {
+      "id": "special_education",
+      "canonical": "Special Education",
+      "category": "education",
+      "aliases": [
+        "special needs",
+        "special education teacher"
+      ]
+    },
+    {
+      "id": "early_childhood",
+      "canonical": "Early Childhood Education",
+      "category": "education",
+      "aliases": [
+        "early childhood",
+        "preschool education"
+      ]
+    },
+    {
+      "id": "child_development",
+      "canonical": "Child Development",
+      "category": "education",
+      "aliases": [
+        "child development associate",
+        "childcare"
+      ]
+    },
+    {
+      "id": "behavior_management",
+      "canonical": "Behavior Management",
+      "category": "education",
+      "aliases": [
+        "behavior intervention",
+        "positive behavior support"
+      ]
+    },
+    {
+      "id": "autism",
+      "canonical": "Autism",
+      "category": "education",
+      "aliases": [
+        "autism spectrum",
+        "asd support"
+      ]
+    },
+    {
+      "id": "tutoring",
+      "canonical": "Tutoring",
+      "category": "education",
+      "aliases": [
+        "academic tutoring",
+        "one-on-one tutoring"
+      ]
+    },
+    {
+      "id": "esl",
+      "canonical": "ESL",
+      "category": "education",
+      "aliases": [
+        "english as a second language",
+        "tesol",
+        "tefl"
+      ]
+    },
+    {
+      "id": "bilingual",
+      "canonical": "Bilingual",
+      "category": "education",
+      "aliases": [
+        "bilingual education",
+        "spanish speaking"
+      ]
+    },
+    {
+      "id": "food_safety",
+      "canonical": "Food Safety",
+      "category": "hospitality",
+      "aliases": [
+        "food handling",
+        "food safety certification"
+      ]
+    },
+    {
+      "id": "servsafe",
+      "canonical": "ServSafe",
+      "category": "hospitality",
+      "aliases": [
+        "servsafe certification"
+      ]
+    },
+    {
+      "id": "haccp",
+      "canonical": "HACCP",
+      "category": "hospitality",
+      "aliases": [
+        "haccp certification",
+        "hazard analysis"
+      ]
+    },
+    {
+      "id": "food_preparation",
+      "canonical": "Food Preparation",
+      "category": "hospitality",
+      "aliases": [
+        "food prep",
+        "meal preparation"
+      ]
+    },
+    {
+      "id": "baking",
+      "canonical": "Baking",
+      "category": "hospitality",
+      "aliases": [
+        "pastry",
+        "pastries"
+      ]
+    },
+    {
+      "id": "menu_planning",
+      "canonical": "Menu Planning",
+      "category": "hospitality",
+      "aliases": [
+        "menu development",
+        "menu design"
+      ]
+    },
+    {
+      "id": "bartending",
+      "canonical": "Bartending",
+      "category": "hospitality",
+      "aliases": [
+        "mixology",
+        "tips certification"
+      ]
+    },
+    {
+      "id": "barista",
+      "canonical": "Barista",
+      "category": "hospitality",
+      "aliases": [
+        "espresso",
+        "latte art"
+      ]
+    },
+    {
+      "id": "pos",
+      "canonical": "POS",
+      "category": "hospitality",
+      "aliases": [
+        "point of sale",
+        "pos system",
+        "toast pos",
+        "micros pos",
+        "aloha pos",
+        "pos"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "reservations",
+      "canonical": "Reservations",
+      "category": "hospitality",
+      "aliases": [
+        "reservation system",
+        "opentable",
+        "restaurant reservations",
+        "reservations"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "housekeeping",
+      "canonical": "Housekeeping",
+      "category": "hospitality",
+      "aliases": [
+        "room attendant",
+        "hotel housekeeping",
+        "light housekeeping"
+      ]
+    },
+    {
+      "id": "janitorial",
+      "canonical": "Janitorial",
+      "category": "hospitality",
+      "aliases": [
+        "custodial",
+        "commercial cleaning",
+        "cleaning"
+      ]
+    },
+    {
+      "id": "floor_care",
+      "canonical": "Floor Care",
+      "category": "hospitality",
+      "aliases": [
+        "carpet cleaning",
+        "stripping and waxing"
+      ]
+    },
+    {
+      "id": "laundry",
+      "canonical": "Laundry",
+      "category": "hospitality",
+      "aliases": [
+        "commercial laundry",
+        "linen service",
+        "laundry"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "guest_services",
+      "canonical": "Guest Services",
+      "category": "hospitality",
+      "aliases": [
+        "guest service",
+        "hospitality service"
+      ]
+    },
+    {
+      "id": "front_desk",
+      "canonical": "Front Desk",
+      "category": "hospitality",
+      "aliases": [
+        "front desk operations",
+        "hotel front desk",
+        "front desk"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "legal_research",
+      "canonical": "Legal Research",
+      "category": "legal",
+      "aliases": [
+        "westlaw",
+        "lexisnexis"
+      ]
+    },
+    {
+      "id": "contract_review",
+      "canonical": "Contract Review",
+      "category": "legal",
+      "aliases": [
+        "contract analysis",
+        "contract management"
+      ]
+    },
+    {
+      "id": "litigation",
+      "canonical": "Litigation",
+      "category": "legal",
+      "aliases": [
+        "litigation support",
+        "litigation management"
+      ]
+    },
+    {
+      "id": "ediscovery",
+      "canonical": "E-Discovery",
+      "category": "legal",
+      "aliases": [
+        "ediscovery",
+        "relativity"
+      ]
+    },
+    {
+      "id": "court_filing",
+      "canonical": "Court Filing",
+      "category": "legal",
+      "aliases": [
+        "court filings",
+        "efiling"
+      ]
+    },
+    {
+      "id": "legal_writing",
+      "canonical": "Legal Writing",
+      "category": "legal",
+      "aliases": [
+        "legal documents",
+        "legal drafting"
+      ]
+    },
+    {
+      "id": "aml",
+      "canonical": "AML",
+      "category": "legal",
+      "aliases": [
+        "anti-money laundering",
+        "aml compliance"
+      ]
+    },
+    {
+      "id": "kyc",
+      "canonical": "KYC",
+      "category": "legal",
+      "aliases": [
+        "know your customer",
+        "customer due diligence"
+      ]
+    },
+    {
+      "id": "fraud_investigation",
+      "canonical": "Fraud Investigation",
+      "category": "legal",
+      "aliases": [
+        "fraud detection",
+        "fraud analysis"
+      ]
+    },
+    {
+      "id": "internal_controls",
+      "canonical": "Internal Controls",
+      "category": "legal",
+      "aliases": [
+        "coso",
+        "control testing"
+      ]
+    },
+    {
+      "id": "regulatory_compliance",
+      "canonical": "Regulatory Compliance",
+      "category": "legal",
+      "aliases": [
+        "compliance auditing",
+        "regulatory requirements"
+      ]
+    },
+    {
+      "id": "property_management",
+      "canonical": "Property Management",
+      "category": "real_estate",
+      "aliases": [
+        "property manager",
+        "residential property management"
+      ]
+    },
+    {
+      "id": "leasing",
+      "canonical": "Leasing",
+      "category": "real_estate",
+      "aliases": [
+        "property leasing",
+        "apartment leasing"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "fair_housing",
+      "canonical": "Fair Housing",
+      "category": "real_estate",
+      "aliases": [
+        "section 8",
+        "hud regulations"
+      ]
+    },
+    {
+      "id": "yardi",
+      "canonical": "Yardi",
+      "category": "real_estate",
+      "aliases": [
+        "yardi voyager"
+      ]
+    },
+    {
+      "id": "appfolio",
+      "canonical": "AppFolio",
+      "category": "real_estate",
+      "aliases": [
+        "appfolio property manager"
+      ]
+    },
+    {
+      "id": "mls",
+      "canonical": "MLS",
+      "category": "real_estate",
+      "aliases": [
+        "multiple listing service",
+        "mls"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "title_search",
+      "canonical": "Title Search",
+      "category": "real_estate",
+      "aliases": [
+        "title insurance",
+        "title examination"
+      ]
+    },
+    {
+      "id": "escrow",
+      "canonical": "Escrow",
+      "category": "real_estate",
+      "aliases": [
+        "escrow processing",
+        "escrow officer"
+      ]
+    },
+    {
+      "id": "real_estate_license",
+      "canonical": "Real Estate License",
+      "category": "real_estate",
+      "aliases": [
+        "realtor license",
+        "real estate salesperson license"
+      ]
+    },
+    {
+      "id": "cnc_machining",
+      "canonical": "CNC Machining",
+      "category": "manufacturing",
+      "aliases": [
+        "cnc",
+        "cnc operator",
+        "cnc machine"
+      ]
+    },
+    {
+      "id": "lathe",
+      "canonical": "Lathe",
+      "category": "manufacturing",
+      "aliases": [
+        "lathe operation",
+        "turning"
+      ]
+    },
+    {
+      "id": "milling",
+      "canonical": "Milling",
+      "category": "manufacturing",
+      "aliases": [
+        "milling machine",
+        "mill operation"
+      ]
+    },
+    {
+      "id": "quality_inspection",
+      "canonical": "Quality Inspection",
+      "category": "manufacturing",
+      "aliases": [
+        "quality control",
+        "qc inspection"
+      ]
+    },
+    {
+      "id": "calipers",
+      "canonical": "Calipers",
+      "category": "manufacturing",
+      "aliases": [
+        "micrometers",
+        "precision measurement"
+      ]
+    },
+    {
+      "id": "iso_9001",
+      "canonical": "ISO 9001",
+      "category": "manufacturing",
+      "aliases": [
+        "iso 9001 certification",
+        "quality management system"
+      ]
+    },
+    {
+      "id": "lean_manufacturing",
+      "canonical": "Lean Manufacturing",
+      "category": "manufacturing",
+      "aliases": [
+        "5s",
+        "kaizen"
+      ]
+    },
+    {
+      "id": "hydraulics",
+      "canonical": "Hydraulics",
+      "category": "manufacturing",
+      "aliases": [
+        "pneumatics",
+        "hydraulic systems"
+      ]
+    },
+    {
+      "id": "machine_operation",
+      "canonical": "Machine Operation",
+      "category": "manufacturing",
+      "aliases": [
+        "machine operator",
+        "production machinery"
+      ]
+    },
+    {
+      "id": "production_scheduling",
+      "canonical": "Production Scheduling",
+      "category": "manufacturing",
+      "aliases": [
+        "production planning",
+        "production control"
+      ]
+    },
+    {
+      "id": "security_guard_license",
+      "canonical": "Security Guard License",
+      "category": "security",
+      "aliases": [
+        "guard card",
+        "security license"
+      ]
+    },
+    {
+      "id": "cctv",
+      "canonical": "CCTV",
+      "category": "security",
+      "aliases": [
+        "video surveillance",
+        "surveillance systems"
+      ]
+    },
+    {
+      "id": "access_control",
+      "canonical": "Access Control",
+      "category": "security",
+      "aliases": [
+        "badge access",
+        "access control systems"
+      ]
+    },
+    {
+      "id": "security_patrol",
+      "canonical": "Security Patrol",
+      "category": "security",
+      "aliases": [
+        "patrol operations",
+        "foot patrol",
+        "security patrol"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "emergency_response",
+      "canonical": "Emergency Response",
+      "category": "security",
+      "aliases": [
+        "emergency preparedness",
+        "first responder"
+      ]
+    },
+    {
+      "id": "veterinary_medicine",
+      "canonical": "Veterinary Medicine",
+      "category": "animal_care",
+      "aliases": [
+        "veterinary technician",
+        "veterinary assistant"
+      ]
+    },
+    {
+      "id": "animal_care",
+      "canonical": "Animal Care",
+      "category": "animal_care",
+      "aliases": [
+        "pet care",
+        "kennel care",
+        "kennel technician",
+        "kennel assistant"
+      ]
+    },
+    {
+      "id": "pet_grooming",
+      "canonical": "Pet Grooming",
+      "category": "animal_care",
+      "aliases": [
+        "dog grooming",
+        "grooming"
+      ]
+    },
+    {
+      "id": "cosmetology",
+      "canonical": "Cosmetology",
+      "category": "beauty",
+      "aliases": [
+        "cosmetology license",
+        "cosmetology certification"
+      ]
+    },
+    {
+      "id": "hairstyling",
+      "canonical": "Hairstyling",
+      "category": "beauty",
+      "aliases": [
+        "hair styling",
+        "haircutting",
+        "barbering"
+      ]
+    },
+    {
+      "id": "esthetics",
+      "canonical": "Esthetics",
+      "category": "beauty",
+      "aliases": [
+        "esthetician",
+        "skincare"
+      ]
+    },
+    {
+      "id": "nail_technician",
+      "canonical": "Nail Technician",
+      "category": "beauty",
+      "aliases": [
+        "manicure",
+        "pedicure"
+      ]
+    },
+    {
+      "id": "massage_therapy",
+      "canonical": "Massage Therapy",
+      "category": "beauty",
+      "aliases": [
+        "licensed massage therapist",
+        "massage therapist"
+      ]
+    },
+    {
+      "id": "personal_training",
+      "canonical": "Personal Training",
+      "category": "fitness",
+      "aliases": [
+        "personal trainer certification",
+        "personal trainer"
+      ]
+    },
+    {
+      "id": "group_fitness",
+      "canonical": "Group Fitness",
+      "category": "fitness",
+      "aliases": [
+        "group exercise",
+        "group fitness instruction"
+      ]
+    },
+    {
+      "id": "pilates",
+      "canonical": "Pilates",
+      "category": "fitness",
+      "aliases": [
+        "pilates certification",
+        "pilates instruction"
+      ]
+    },
+    {
+      "id": "yoga",
+      "canonical": "Yoga",
+      "category": "fitness",
+      "aliases": [
+        "yoga certification",
+        "yoga instruction"
+      ]
+    },
+    {
+      "id": "project_management",
+      "canonical": "Project Management",
+      "category": "methodology",
+      "aliases": [
+        "project planning",
+        "project coordination",
+        "project delivery"
+      ]
+    },
+    {
+      "id": "computer_literacy",
+      "canonical": "Computer Literacy",
+      "category": "admin",
+      "aliases": [
+        "basic computer skills",
+        "basic computer"
+      ]
+    },
+    {
+      "id": "typing",
+      "canonical": "Typing",
+      "category": "admin",
+      "aliases": [
+        "typing speed",
+        "typing wpm",
+        "40 wpm"
+      ]
+    },
+    {
+      "id": "ten_key",
+      "canonical": "10-Key",
+      "category": "admin",
+      "aliases": [
+        "ten key",
+        "numeric keypad"
+      ]
+    },
+    {
+      "id": "visual_merchandising",
+      "canonical": "Visual Merchandising",
+      "category": "sales",
+      "aliases": [
+        "store displays",
+        "retail displays"
+      ]
+    },
+    {
+      "id": "business_development",
+      "canonical": "Business Development",
+      "category": "sales",
+      "aliases": [
+        "new business development",
+        "business development sales"
+      ]
+    },
+    {
+      "id": "territory_management",
+      "canonical": "Territory Management",
+      "category": "sales",
+      "aliases": [
+        "territory sales",
+        "sales territory"
+      ]
+    },
+    {
+      "id": "sales_quota",
+      "canonical": "Sales Quota",
+      "category": "sales",
+      "aliases": [
+        "quota attainment",
+        "quota management"
+      ]
+    },
+    {
+      "id": "sports_coaching",
+      "canonical": "Sports Coaching",
+      "category": "education",
+      "aliases": [
+        "athletic coaching",
+        "coaching sports"
+      ]
+    },
+    {
+      "id": "student_assessment",
+      "canonical": "Student Assessment",
+      "category": "education",
+      "aliases": [
+        "formative assessment",
+        "student evaluations"
+      ]
+    },
+    {
+      "id": "nursing_assistant",
+      "canonical": "Certified Nursing Assistant",
+      "category": "healthcare",
+      "aliases": [
+        "cna",
+        "nursing assistant",
+        "cna certification",
+        "cna license",
+        "cna certified"
+      ]
+    },
+    {
+      "id": "occupational_therapy_assistant",
+      "canonical": "Occupational Therapy Assistant",
+      "category": "healthcare",
+      "aliases": [
+        "cota",
+        "certified occupational therapy assistant"
+      ]
+    },
+    {
+      "id": "physician_assistant",
+      "canonical": "Physician Assistant",
+      "category": "healthcare",
+      "aliases": [
+        "pa-c"
+      ]
+    },
+    {
+      "id": "ophthalmic_technician",
+      "canonical": "Ophthalmic Technician",
+      "category": "healthcare",
+      "aliases": [
+        "ophthalmic",
+        "optometry",
+        "eye care"
+      ]
+    },
+    {
+      "id": "medical_records",
+      "canonical": "Medical Records",
+      "category": "healthcare",
+      "aliases": [
+        "health records",
+        "patient records",
+        "medical record management"
+      ]
+    },
+    {
+      "id": "medical_front_office",
+      "canonical": "Medical Front Office",
+      "category": "healthcare",
+      "aliases": [
+        "medical receptionist",
+        "medical front desk"
+      ]
+    },
+    {
+      "id": "medication_reminders",
+      "canonical": "Medication Reminders",
+      "category": "healthcare",
+      "aliases": [
+        "medication reminder",
+        "medication prompting"
+      ]
+    },
+    {
+      "id": "loss_control",
+      "canonical": "Loss Control",
+      "category": "insurance",
+      "aliases": [
+        "loss control surveys",
+        "insurance inspections",
+        "risk inspections"
+      ]
+    },
+    {
+      "id": "insurance_claims",
+      "canonical": "Insurance Claims",
+      "category": "insurance",
+      "aliases": [
+        "property and casualty",
+        "p&c insurance",
+        "claims adjuster"
+      ]
+    },
+    {
+      "id": "banking_operations",
+      "canonical": "Banking Operations",
+      "category": "finance",
+      "aliases": [
+        "retail banking",
+        "universal banker",
+        "bank operations"
+      ]
+    },
+    {
+      "id": "cash_handling",
+      "canonical": "Cash Handling",
+      "category": "finance",
+      "aliases": [
+        "cash register",
+        "cash management"
+      ]
+    },
+    {
+      "id": "notary",
+      "canonical": "Notary Public",
+      "category": "legal",
+      "aliases": [
+        "notary",
+        "notary public commission"
+      ]
+    },
+    {
+      "id": "property_appraisal",
+      "canonical": "Property Appraisal",
+      "category": "real_estate",
+      "aliases": [
+        "home appraisal",
+        "appraisal review"
+      ]
+    },
+    {
+      "id": "home_inspection",
+      "canonical": "Home Inspection",
+      "category": "real_estate",
+      "aliases": [
+        "property inspection",
+        "home inspector"
+      ]
+    },
+    {
+      "id": "bathroom_remodeling",
+      "canonical": "Bathroom Remodeling",
+      "category": "trades",
+      "aliases": [
+        "bath installation",
+        "bathroom installation",
+        "acrylic installation"
+      ]
+    },
+    {
+      "id": "snow_removal",
+      "canonical": "Snow Removal",
+      "category": "trades",
+      "aliases": [
+        "snow plowing",
+        "snow removal services"
+      ]
+    },
+    {
+      "id": "pressure_washing",
+      "canonical": "Pressure Washing",
+      "category": "trades",
+      "aliases": [
+        "power washing",
+        "pressure wash"
+      ]
+    },
+    {
+      "id": "window_cleaning",
+      "canonical": "Window Cleaning",
+      "category": "trades",
+      "aliases": [
+        "window washer",
+        "window washing"
+      ]
+    },
+    {
+      "id": "pool_maintenance",
+      "canonical": "Pool Maintenance",
+      "category": "trades",
+      "aliases": [
+        "pool cleaning",
+        "pool service"
+      ]
+    },
+    {
+      "id": "solar_installation",
+      "canonical": "Solar Installation",
+      "category": "trades",
+      "aliases": [
+        "solar panels",
+        "photovoltaic installation"
+      ]
+    },
+    {
+      "id": "restoration",
+      "canonical": "Restoration",
+      "category": "trades",
+      "aliases": [
+        "water damage restoration",
+        "fire restoration",
+        "mold remediation"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "glazing",
+      "canonical": "Glazing",
+      "category": "trades",
+      "aliases": [
+        "glass installation",
+        "glass replacement"
+      ]
+    },
+    {
+      "id": "construction_safety",
+      "canonical": "Construction Safety",
+      "category": "trades",
+      "aliases": [
+        "site safety",
+        "construction safety training"
+      ]
+    },
+    {
+      "id": "sanitation",
+      "canonical": "Sanitation",
+      "category": "hospitality",
+      "aliases": [
+        "sanitizing",
+        "cleaning and sanitizing"
+      ]
+    },
+    {
+      "id": "food_service",
+      "canonical": "Food Service",
+      "category": "hospitality",
+      "aliases": [
+        "food service experience",
+        "food service operations"
+      ]
+    },
+    {
+      "id": "catering",
+      "canonical": "Catering",
+      "category": "hospitality",
+      "aliases": [
+        "catered events",
+        "banquet service"
+      ]
+    },
+    {
+      "id": "dog_training",
+      "canonical": "Dog Training",
+      "category": "animal_care",
+      "aliases": [
+        "obedience training",
+        "animal training"
+      ]
+    },
+    {
+      "id": "civil_engineering",
+      "canonical": "Civil Engineering",
+      "category": "engineering",
+      "aliases": [
+        "civil engineering design",
+        "civil design"
+      ]
+    },
+    {
+      "id": "mechanical_engineering",
+      "canonical": "Mechanical Engineering",
+      "category": "engineering",
+      "aliases": [
+        "mechanical design",
+        "mechanical systems"
+      ]
+    },
+    {
+      "id": "electrical_engineering",
+      "canonical": "Electrical Engineering",
+      "category": "engineering",
+      "aliases": [
+        "electrical design",
+        "electrical engineering design"
+      ]
+    },
+    {
+      "id": "board_certification",
+      "canonical": "Board Certification",
+      "category": "healthcare",
+      "aliases": [
+        "board certified",
+        "board eligible"
+      ]
+    },
+    {
+      "id": "insurance_license",
+      "canonical": "Insurance License",
+      "category": "insurance",
+      "aliases": [
+        "life insurance license",
+        "property and casualty license",
+        "health insurance license"
+      ]
+    },
+    {
+      "id": "series_7",
+      "canonical": "Series 7",
+      "category": "finance",
+      "aliases": [
+        "series 6",
+        "series 63",
+        "finra license"
+      ]
+    },
+    {
+      "id": "recruiting",
+      "canonical": "Recruiting",
+      "category": "hr",
+      "aliases": [
+        "talent acquisition",
+        "full cycle recruiting",
+        "recruiting experience",
+        "recruiting coordination"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "onboarding",
+      "canonical": "Onboarding",
+      "category": "hr",
+      "aliases": [
+        "new hire onboarding",
+        "employee onboarding"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "employee_relations",
+      "canonical": "Employee Relations",
+      "category": "hr",
+      "aliases": [
+        "labor relations",
+        "employee relations investigations"
+      ]
+    },
+    {
+      "id": "benefits_administration",
+      "canonical": "Benefits Administration",
+      "category": "hr",
+      "aliases": [
+        "employee benefits administration"
+      ]
+    },
+    {
+      "id": "hris",
+      "canonical": "HRIS",
+      "category": "hr",
+      "aliases": [
+        "human resources information system",
+        "hris system"
+      ]
+    },
+    {
+      "id": "performance_management",
+      "canonical": "Performance Management",
+      "category": "hr",
+      "aliases": [
+        "performance reviews",
+        "performance evaluation"
+      ]
+    },
+    {
+      "id": "fmla",
+      "canonical": "FMLA",
+      "category": "hr",
+      "aliases": [
+        "family medical leave",
+        "family and medical leave"
+      ]
+    },
+    {
+      "id": "workers_compensation",
+      "canonical": "Workers Compensation",
+      "category": "hr",
+      "aliases": [
+        "workers comp",
+        "workers compensation claims"
+      ]
+    },
+    {
+      "id": "clerical",
+      "canonical": "Clerical",
+      "category": "admin",
+      "aliases": [
+        "clerical work",
+        "clerical experience"
+      ]
+    },
+    {
+      "id": "filing",
+      "canonical": "Filing",
+      "category": "admin",
+      "aliases": [
+        "records filing",
+        "file maintenance",
+        "document filing"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "phone_etiquette",
+      "canonical": "Phone Etiquette",
+      "category": "admin",
+      "aliases": [
+        "phone skills",
+        "professional phone manner"
+      ]
+    },
+    {
+      "id": "office_management",
+      "canonical": "Office Management",
+      "category": "admin",
+      "aliases": [
+        "office operations",
+        "office administration management"
+      ]
+    },
+    {
+      "id": "reception",
+      "canonical": "Reception",
+      "category": "admin",
+      "aliases": [
+        "reception duties",
+        "front desk reception",
+        "receptionist duties"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "appointment_setting",
+      "canonical": "Appointment Setting",
+      "category": "admin",
+      "aliases": [
+        "appointment setting calls",
+        "appointment booking"
+      ]
+    },
+    {
+      "id": "paralegal_certificate",
+      "canonical": "Paralegal Certificate",
+      "category": "legal",
+      "aliases": [
+        "paralegal certification",
+        "paralegal studies"
+      ]
+    },
+    {
+      "id": "medical_transcription",
+      "canonical": "Medical Transcription",
+      "category": "healthcare",
+      "aliases": [
+        "transcription",
+        "transcription services"
+      ]
+    },
+    {
+      "id": "court_reporting",
+      "canonical": "Court Reporting",
+      "category": "legal",
+      "aliases": [
+        "court reporter",
+        "court reporting certification"
+      ]
+    },
+    {
+      "id": "liability_insurance",
+      "canonical": "Liability Insurance",
+      "category": "insurance",
+      "aliases": [
+        "general liability",
+        "bodily injury",
+        "auto liability"
+      ]
+    },
+    {
+      "id": "equipment_operation",
+      "canonical": "Equipment Operation",
+      "category": "trades",
+      "aliases": [
+        "operate equipment",
+        "equipment maintenance"
+      ]
+    },
+    {
+      "id": "workplace_safety",
+      "canonical": "Workplace Safety",
+      "category": "trades",
+      "aliases": [
+        "job site safety",
+        "workplace safety training"
+      ]
+    },
+    {
+      "id": "general_labor",
+      "canonical": "General Labor",
+      "category": "trades",
+      "aliases": [
+        "construction labor",
+        "laborer"
+      ]
+    },
+    {
+      "id": "handyman",
+      "canonical": "Handyman Services",
+      "category": "trades",
+      "aliases": [
+        "handyman",
+        "home repairs"
+      ]
+    },
+    {
+      "id": "remodeling",
+      "canonical": "Remodeling",
+      "category": "trades",
+      "aliases": [
+        "home remodeling",
+        "renovation"
+      ]
+    },
+    {
+      "id": "fencing",
+      "canonical": "Fencing",
+      "category": "trades",
+      "aliases": [
+        "fence installation",
+        "fence repair"
+      ]
+    },
+    {
+      "id": "siding",
+      "canonical": "Siding",
+      "category": "trades",
+      "aliases": [
+        "siding installation",
+        "siding repair"
+      ]
+    },
+    {
+      "id": "gutters",
+      "canonical": "Gutters",
+      "category": "trades",
+      "aliases": [
+        "gutter installation",
+        "gutter cleaning"
+      ]
+    },
+    {
+      "id": "deck_building",
+      "canonical": "Deck Building",
+      "category": "trades",
+      "aliases": [
+        "deck construction",
+        "deck installation"
+      ]
+    },
+    {
+      "id": "hardscaping",
+      "canonical": "Hardscaping",
+      "category": "trades",
+      "aliases": [
+        "paver installation",
+        "retaining walls"
+      ]
+    },
+    {
+      "id": "waterproofing",
+      "canonical": "Waterproofing",
+      "category": "trades",
+      "aliases": [
+        "basement waterproofing",
+        "waterproofing systems"
+      ]
+    },
+    {
+      "id": "drain_cleaning",
+      "canonical": "Drain Cleaning",
+      "category": "trades",
+      "aliases": [
+        "sewer cleaning",
+        "drain service"
+      ]
+    },
+    {
+      "id": "water_heater",
+      "canonical": "Water Heater",
+      "category": "trades",
+      "aliases": [
+        "water heater installation",
+        "water heater repair"
+      ]
+    },
+    {
+      "id": "garage_door",
+      "canonical": "Garage Door",
+      "category": "trades",
+      "aliases": [
+        "garage door installation",
+        "garage door repair"
+      ]
+    },
+    {
+      "id": "literacy_instruction",
+      "canonical": "Literacy Instruction",
+      "category": "education",
+      "aliases": [
+        "reading instruction"
+      ]
+    },
+    {
+      "id": "youth_development",
+      "canonical": "Youth Development",
+      "category": "education",
+      "aliases": [
+        "youth programs",
+        "after school programs"
+      ]
+    },
+    {
+      "id": "dishwashing",
+      "canonical": "Dishwashing",
+      "category": "hospitality",
+      "aliases": [
+        "dishwasher duties",
+        "dish pit"
+      ]
+    },
+    {
+      "id": "patient_intake",
+      "canonical": "Patient Intake",
+      "category": "healthcare",
+      "aliases": [
+        "patient registration",
+        "intake coordination"
+      ]
+    },
+    {
+      "id": "referrals",
+      "canonical": "Patient Referrals",
+      "category": "healthcare",
+      "aliases": [
+        "referral management"
+      ]
+    },
+    {
+      "id": "credentialing",
+      "canonical": "Credentialing",
+      "category": "healthcare",
+      "aliases": [
+        "provider credentialing",
+        "credentialing specialist"
+      ]
+    },
+    {
+      "id": "patient_charting",
+      "canonical": "Patient Charting",
+      "category": "healthcare",
+      "aliases": [
+        "medical charting",
+        "patient charting"
+      ]
+    },
+    {
+      "id": "financial_planning",
+      "canonical": "Financial Planning",
+      "category": "finance",
+      "aliases": [
+        "wealth management",
+        "retirement planning"
+      ]
+    },
+    {
+      "id": "stocking",
+      "canonical": "Stocking",
+      "category": "sales",
+      "aliases": [
+        "stocking shelves",
+        "merchandise stocking",
+        "stock replenishment"
+      ],
+      "match_canonical": false
+    },
+    {
+      "id": "fire_watch",
+      "canonical": "Fire Watch",
+      "category": "security",
+      "aliases": [
+        "fire guard",
+        "fire watch services"
+      ]
+    },
+    {
+      "id": "lifeguard",
+      "canonical": "Lifeguard",
+      "category": "security",
+      "aliases": [
+        "lifeguard certification",
+        "lifeguard training"
       ]
     }
   ],
