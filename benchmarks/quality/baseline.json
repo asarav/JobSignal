@@ -1,17 +1,30 @@
 {
-  "fit_ece": 0.179453,
-  "matching_ndcg10": 0.860239,
-  "matching_precision3": 0.833333,
+  "cap_reason_counts": {
+    "missing_job_skills_fit_cap": 43
+  },
+  "fit_ece": 0.104786,
+  "fit_histogram": {
+    "0.0-0.2": 186,
+    "0.2-0.4": 8,
+    "0.4-0.6": 6,
+    "0.6-0.8": 0,
+    "0.8-1.0": 0
+  },
+  "gold": "archive",
+  "matching_ndcg10": 0.582607,
+  "matching_precision3": 1.0,
+  "matching_recall20": 0.75,
   "pairs": 200,
-  "relevant_at_or_below_035": 0.0,
-  "relevant_at_or_below_040": 0.0,
-  "relevant_fit_mean": 0.758826,
-  "relevant_fit_median": 0.796819,
-  "search_mrr10": 0.961538,
-  "search_ndcg10": 0.975915,
-  "skill_f1": 1.0,
-  "skill_precision": 1.0,
-  "skill_recall": 1.0,
-  "skills_dimension_available": 0.92,
-  "version": "quality.v1"
+  "relevant_at_or_below_035": 0.5,
+  "relevant_at_or_below_040": 0.5,
+  "relevant_fit_mean": 0.275,
+  "relevant_fit_median": 0.275,
+  "required_skill_coverage": 0.57,
+  "search_mrr10": 0.897321,
+  "search_ndcg10": 0.925226,
+  "skill_f1": 0.365482,
+  "skill_precision": 0.371134,
+  "skill_recall": 0.36,
+  "skills_dimension_available": 1.0,
+  "version": "quality.v2"
 }

@@ -1,0 +1,1930 @@
+{
+  "version": "quality.v1",
+  "postings": [
+    {
+      "id": "p01",
+      "title": "Senior Backend Engineer",
+      "company": "Northwind Data",
+      "family": "software",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 3,
+      "required_skills": [
+        "python",
+        "postgres",
+        "docker",
+        "aws"
+      ],
+      "preferred_skills": [
+        "kubernetes"
+      ],
+      "description": "Requirements:\n- Python\n- PostgreSQL\n- Docker\n- AWS\nNice to have:\n- Kubernetes\nResponsibilities:\n- Build APIs and data services in Python.\n- Operate them on AWS."
+    },
+    {
+      "id": "p02",
+      "title": "Frontend Engineer",
+      "company": "Bright Lane",
+      "family": "software",
+      "seniority": "mid",
+      "workplace_type": "hybrid",
+      "location": "Chicago, IL",
+      "posted_days_ago": 5,
+      "required_skills": [
+        "javascript",
+        "react",
+        "typescript"
+      ],
+      "preferred_skills": [
+        "css",
+        "git"
+      ],
+      "description": "What you'll need:\n- JavaScript\n- React\n- TypeScript\nNice to have:\n- CSS\n- Git\nResponsibilities:\n- Build accessible dashboards in React."
+    },
+    {
+      "id": "p03",
+      "title": "Data Engineer",
+      "company": "Cinder Analytics",
+      "family": "data",
+      "seniority": "mid",
+      "workplace_type": "remote",
+      "location": "Remote - Canada",
+      "posted_days_ago": 9,
+      "required_skills": [
+        "python",
+        "sql",
+        "airflow",
+        "spark"
+      ],
+      "preferred_skills": [
+        "snowflake",
+        "dbt"
+      ],
+      "description": "Requirements:\n- Python\n- SQL\n- Apache Airflow\n- Apache Spark\nNice to have:\n- Snowflake\n- dbt cloud\nResponsibilities:\n- Own batch pipelines and the warehouse."
+    },
+    {
+      "id": "p04",
+      "title": "DevOps Engineer",
+      "company": "Harbor Systems",
+      "family": "infrastructure",
+      "seniority": "senior",
+      "workplace_type": "onsite",
+      "location": "Austin, TX",
+      "posted_days_ago": 1,
+      "required_skills": [
+        "kubernetes",
+        "terraform",
+        "aws",
+        "ci_cd"
+      ],
+      "preferred_skills": [
+        "prometheus"
+      ],
+      "description": "Requirements:\n- Kubernetes\n- Terraform\n- AWS\n- CI/CD\nPreferred:\n- Prometheus\nResponsibilities:\n- Run the platform and its deploys."
+    },
+    {
+      "id": "p05",
+      "title": "Machine Learning Engineer",
+      "company": "Signal Forge",
+      "family": "data",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 2,
+      "required_skills": [
+        "python",
+        "pytorch",
+        "machine_learning",
+        "nlp"
+      ],
+      "preferred_skills": [
+        "llm",
+        "embeddings"
+      ],
+      "description": "Requirements:\n- Python\n- PyTorch\n- Machine Learning\n- NLP\nNice to have:\n- Large Language Models\n- Embeddings\nResponsibilities:\n- Train and deploy ranking models."
+    },
+    {
+      "id": "p06",
+      "title": "iOS Engineer",
+      "company": "Pocket Orbit",
+      "family": "software",
+      "seniority": "mid",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 7,
+      "required_skills": [
+        "swift",
+        "ios"
+      ],
+      "preferred_skills": [
+        "swiftui"
+      ],
+      "description": "Requirements:\n- Swift\n- iOS\nNice to have:\n- SwiftUI\nResponsibilities:\n- Ship the iOS client."
+    },
+    {
+      "id": "p07",
+      "title": "Android Developer",
+      "company": "Pocket Orbit",
+      "family": "software",
+      "seniority": "mid",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 8,
+      "required_skills": [
+        "kotlin",
+        "android"
+      ],
+      "preferred_skills": [
+        "jetpack_compose"
+      ],
+      "description": "Requirements:\n- Kotlin\n- Android\nNice to have:\n- Jetpack Compose\nResponsibilities:\n- Build the Android app."
+    },
+    {
+      "id": "p08",
+      "title": "QA Automation Engineer",
+      "company": "Blue Gate",
+      "family": "quality",
+      "seniority": "mid",
+      "workplace_type": "hybrid",
+      "location": "Denver, CO",
+      "posted_days_ago": 12,
+      "required_skills": [
+        "selenium",
+        "pytest",
+        "ci_cd"
+      ],
+      "preferred_skills": [
+        "playwright"
+      ],
+      "description": "Requirements:\n- Selenium\n- pytest\n- CI/CD\nPreferred:\n- Playwright\nResponsibilities:\n- Automate the regression suite."
+    },
+    {
+      "id": "p09",
+      "title": "Security Engineer",
+      "company": "Iron Vale",
+      "family": "security_engineering",
+      "seniority": "senior",
+      "workplace_type": "onsite",
+      "location": "New York, NY",
+      "posted_days_ago": 4,
+      "required_skills": [
+        "penetration_testing",
+        "owasp",
+        "linux"
+      ],
+      "preferred_skills": [
+        "burp_suite"
+      ],
+      "description": "Requirements:\n- Penetration testing\n- OWASP\n- Linux\nNice to have:\n- Burp Suite\nResponsibilities:\n- Assess applications and guide fixes."
+    },
+    {
+      "id": "p10",
+      "title": "Java Backend Developer",
+      "company": "Ledger Works",
+      "family": "software",
+      "seniority": "mid",
+      "workplace_type": "hybrid",
+      "location": "Charlotte, NC",
+      "posted_days_ago": 6,
+      "required_skills": [
+        "java",
+        "spring",
+        "sql",
+        "kafka"
+      ],
+      "preferred_skills": [
+        "docker"
+      ],
+      "description": "Requirements:\n- Java\n- Spring Boot\n- SQL\n- Apache Kafka\nNice to have:\n- Docker\nResponsibilities:\n- Build payment services."
+    },
+    {
+      "id": "p11",
+      "title": "Full Stack Engineer",
+      "company": "Bright Lane",
+      "family": "software",
+      "seniority": "mid",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 10,
+      "required_skills": [
+        "typescript",
+        "react",
+        "node",
+        "postgres"
+      ],
+      "preferred_skills": [
+        "graphql"
+      ],
+      "description": "What you'll need:\n- TypeScript\n- React\n- Node.js\n- PostgreSQL\nNice to have:\n- GraphQL\nResponsibilities:\n- Own features end to end."
+    },
+    {
+      "id": "p12",
+      "title": "Data Analyst",
+      "company": "Cinder Analytics",
+      "family": "data",
+      "seniority": "junior",
+      "workplace_type": "hybrid",
+      "location": "Toronto, Canada",
+      "posted_days_ago": 15,
+      "required_skills": [
+        "sql",
+        "statistics",
+        "tableau",
+        "ms_excel"
+      ],
+      "preferred_skills": [
+        "power_bi"
+      ],
+      "description": "Requirements:\n- SQL\n- Statistics\n- Tableau\n- Microsoft Excel\nPreferred:\n- Power BI\nResponsibilities:\n- Answer product questions with data."
+    },
+    {
+      "id": "p13",
+      "title": "Site Reliability Engineer",
+      "company": "Harbor Systems",
+      "family": "infrastructure",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 2,
+      "required_skills": [
+        "linux",
+        "kubernetes",
+        "prometheus",
+        "go"
+      ],
+      "preferred_skills": [
+        "terraform"
+      ],
+      "description": "Requirements:\n- Linux\n- Kubernetes\n- Prometheus\n- Go\nPreferred:\n- Terraform\nResponsibilities:\n- Keep production reliable and observable."
+    },
+    {
+      "id": "p14",
+      "title": "Product Manager",
+      "company": "Northwind Data",
+      "family": "business_management",
+      "seniority": "senior",
+      "workplace_type": "hybrid",
+      "location": "Chicago, IL",
+      "posted_days_ago": 11,
+      "required_skills": [],
+      "preferred_skills": [],
+      "description": "About the role:\nOwn the roadmap for our data products and work with engineering and design.\nResponsibilities:\n- Talk to customers.\n- Prioritise the roadmap."
+    },
+    {
+      "id": "p15",
+      "title": "Marketing Coordinator",
+      "company": "Lumen Media",
+      "family": "marketing",
+      "seniority": "entry",
+      "workplace_type": "onsite",
+      "location": "Chicago, IL",
+      "posted_days_ago": 20,
+      "required_skills": [],
+      "preferred_skills": [],
+      "description": "Responsibilities:\n- Coordinate campaigns and events.\n- Draft newsletters."
+    },
+    {
+      "id": "p16",
+      "title": "Node API Developer",
+      "company": "Cobalt Labs",
+      "family": "software",
+      "seniority": "mid",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 13,
+      "required_skills": [
+        "node",
+        "express",
+        "mongodb"
+      ],
+      "preferred_skills": [
+        "typescript"
+      ],
+      "description": "Requirements:\n- Node.js\n- Express.js\n- MongoDB\nNice to have:\n- TypeScript\nResponsibilities:\n- Build the public API."
+    },
+    {
+      "id": "p17",
+      "title": "PHP Developer",
+      "company": "Violet Commerce",
+      "family": "software",
+      "seniority": "mid",
+      "workplace_type": "onsite",
+      "location": "Miami, FL",
+      "posted_days_ago": 18,
+      "required_skills": [
+        "php",
+        "laravel",
+        "mysql"
+      ],
+      "preferred_skills": [
+        "redis"
+      ],
+      "description": "Requirements:\n- PHP\n- Laravel\n- MySQL\nNice to have:\n- Redis\nResponsibilities:\n- Maintain the storefront."
+    },
+    {
+      "id": "p18",
+      "title": ".NET Developer",
+      "company": "Ledger Works",
+      "family": "software",
+      "seniority": "mid",
+      "workplace_type": "hybrid",
+      "location": "Charlotte, NC",
+      "posted_days_ago": 14,
+      "required_skills": [
+        "csharp",
+        "aspnet",
+        "sql_server"
+      ],
+      "preferred_skills": [
+        "azure"
+      ],
+      "description": "Requirements:\n- C#\n- ASP.NET\n- SQL Server\nNice to have:\n- Azure\nResponsibilities:\n- Build internal services."
+    },
+    {
+      "id": "p19",
+      "title": "NLP Research Engineer",
+      "company": "Signal Forge",
+      "family": "data",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 3,
+      "required_skills": [
+        "python",
+        "nlp",
+        "pytorch"
+      ],
+      "preferred_skills": [
+        "transformer_models",
+        "huggingface"
+      ],
+      "description": "Requirements:\n- Python\n- NLP\n- PyTorch\nNice to have:\n- Transformer models\n- Hugging Face\nResponsibilities:\n- Research retrieval and ranking models."
+    },
+    {
+      "id": "p20",
+      "title": "Embedded Software Engineer",
+      "company": "Vector Motion",
+      "family": "embedded",
+      "seniority": "mid",
+      "workplace_type": "onsite",
+      "location": "Detroit, MI",
+      "posted_days_ago": 16,
+      "required_skills": [
+        "c_language",
+        "embedded_systems",
+        "rtos"
+      ],
+      "preferred_skills": [
+        "cpp"
+      ],
+      "description": "Requirements:\n- C programming\n- Embedded systems\n- RTOS\nNice to have:\n- C++\nResponsibilities:\n- Write firmware for motor controllers."
+    },
+    {
+      "id": "p21",
+      "title": "Cloud Architect",
+      "company": "Skyline Consulting",
+      "family": "infrastructure",
+      "seniority": "director",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 5,
+      "required_skills": [
+        "aws",
+        "azure",
+        "kubernetes"
+      ],
+      "preferred_skills": [
+        "terraform"
+      ],
+      "description": "Requirements:\n- AWS\n- Azure\n- Kubernetes\nPreferred:\n- Terraform\nResponsibilities:\n- Design multi-cloud platforms."
+    },
+    {
+      "id": "p22",
+      "title": "BI Developer",
+      "company": "Cinder Analytics",
+      "family": "data",
+      "seniority": "mid",
+      "workplace_type": "hybrid",
+      "location": "Toronto, Canada",
+      "posted_days_ago": 21,
+      "required_skills": [
+        "sql",
+        "power_bi",
+        "data_modeling"
+      ],
+      "preferred_skills": [
+        "bigquery"
+      ],
+      "description": "Requirements:\n- SQL\n- Power BI\n- Data modeling\nNice to have:\n- BigQuery\nResponsibilities:\n- Build reporting models."
+    },
+    {
+      "id": "p23",
+      "title": "Customer Support Specialist",
+      "company": "Lumen Media",
+      "family": "customer_support",
+      "seniority": "entry",
+      "workplace_type": "onsite",
+      "location": "Chicago, IL",
+      "posted_days_ago": 25,
+      "required_skills": [],
+      "preferred_skills": [],
+      "description": "Responsibilities:\n- Answer customer questions.\n- Keep the knowledge base current."
+    },
+    {
+      "id": "p24",
+      "title": "Systems Engineer (Rust)",
+      "company": "Vector Motion",
+      "family": "systems_engineering",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 6,
+      "required_skills": [
+        "rust",
+        "linux",
+        "cpp"
+      ],
+      "preferred_skills": [
+        "grpc"
+      ],
+      "description": "Requirements:\n- Rust\n- Linux\n- C++\nNice to have:\n- gRPC\nResponsibilities:\n- Build low-latency services."
+    },
+    {
+      "id": "p25",
+      "title": "Backend Engineer (Python)",
+      "company": "Northwind Data",
+      "family": "software",
+      "seniority": "mid",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 4,
+      "required_skills": [
+        "python",
+        "postgres"
+      ],
+      "preferred_skills": [],
+      "description": "Requirements:\n- Python\n- PostgreSQL\n- No Java required.\nResponsibilities:\n- Build services and own their data model."
+    },
+    {
+      "id": "p26",
+      "title": "Senior Go Platform Engineer",
+      "company": "Meridian Cloud",
+      "family": "software",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 2,
+      "required_skills": [
+        "go",
+        "kubernetes",
+        "postgres",
+        "grpc"
+      ],
+      "preferred_skills": [
+        "terraform"
+      ],
+      "description": "Requirements:\n- Go\n- Kubernetes\n- PostgreSQL\n- gRPC\nNice to have:\n- Terraform\nResponsibilities:\n- Own our Go services.\n- Run them on Kubernetes with PostgreSQL.\n"
+    },
+    {
+      "id": "p27",
+      "title": "Staff Distributed Systems Engineer",
+      "company": "Atlas Compute",
+      "family": "software",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 1,
+      "required_skills": [
+        "distributed_systems",
+        "microservices",
+        "kubernetes",
+        "go"
+      ],
+      "preferred_skills": [
+        "event_driven"
+      ],
+      "description": "Requirements:\n- Distributed Systems\n- Microservices\n- Kubernetes\n- Go\nNice to have:\n- Event-Driven Architecture\nResponsibilities:\n- Design the event-driven platform.\n- Operate microservices on Kubernetes.\n"
+    },
+    {
+      "id": "p28",
+      "title": "GraphQL API Engineer",
+      "company": "Bright Lane",
+      "family": "software",
+      "seniority": "mid",
+      "workplace_type": "hybrid",
+      "location": "Chicago, IL",
+      "posted_days_ago": 6,
+      "required_skills": [
+        "node",
+        "graphql",
+        "postgres",
+        "typescript"
+      ],
+      "preferred_skills": [
+        "redis"
+      ],
+      "description": "Requirements:\n- Node.js\n- GraphQL\n- PostgreSQL\n- TypeScript\nNice to have:\n- Redis\nResponsibilities:\n- Build the public GraphQL API on Node.js.\n- Cache hot queries in Redis.\n"
+    },
+    {
+      "id": "p29",
+      "title": "Django Backend Engineer",
+      "company": "Cinder Analytics",
+      "family": "software",
+      "seniority": "mid",
+      "workplace_type": "remote",
+      "location": "Remote - Canada",
+      "posted_days_ago": 4,
+      "required_skills": [
+        "python",
+        "django",
+        "postgres",
+        "docker"
+      ],
+      "preferred_skills": [
+        "redis"
+      ],
+      "description": "Requirements:\n- Python\n- Django\n- PostgreSQL\n- Docker\nNice to have:\n- Redis\nResponsibilities:\n- Ship Django services in Docker.\n- Own their PostgreSQL data model.\n"
+    },
+    {
+      "id": "p30",
+      "title": "Vue Frontend Engineer",
+      "company": "Pocket Orbit",
+      "family": "software",
+      "seniority": "mid",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 8,
+      "required_skills": [
+        "javascript",
+        "vue",
+        "css",
+        "typescript"
+      ],
+      "preferred_skills": [
+        "vitest"
+      ],
+      "description": "Requirements:\n- JavaScript\n- Vue.js\n- CSS\n- TypeScript\nNice to have:\n- Vitest\nResponsibilities:\n- Y\n- o\n- u\n-  \n- w\n- i\n- l\n- l\n-  \n- b\n- u\n- i\n- l\n- d\n-  \n- o\n- u\n- r\n-  \n- V\n- u\n- e\n-  \n- i\n- n\n- t\n- e\n- r\n- f\n- a\n- c\n- e\n- s\n-  \n- i\n- n\n-  \n- J\n- a\n- v\n- a\n- S\n- c\n- r\n- i\n- p\n- t\n-  \n- a\n- n\n- d\n-  \n- T\n- y\n- p\n- e\n- S\n- c\n- r\n- i\n- p\n- t\n- ,\n-  \n- k\n- e\n- e\n- p\n-  \n- t\n- h\n- e\n-  \n- C\n- S\n- S\n-  \n- t\n- i\n- d\n- y\n-  \n- a\n- n\n- d\n-  \n- u\n- n\n- i\n- t\n-  \n- t\n- e\n- s\n- t\n-  \n- t\n- h\n- e\n- m\n-  \n- w\n- i\n- t\n- h\n-  \n- V\n- i\n- t\n- e\n- s\n- t\n- .\n"
+    },
+    {
+      "id": "p31",
+      "title": "Next.js Engineer",
+      "company": "Blue Gate",
+      "family": "software",
+      "seniority": "mid",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 3,
+      "required_skills": [
+        "react",
+        "nextjs",
+        "typescript",
+        "node"
+      ],
+      "preferred_skills": [
+        "tailwind"
+      ],
+      "description": "Requirements:\n- React\n- Next.js\n- TypeScript\n- Node.js\nNice to have:\n- Tailwind CSS\nResponsibilities:\n- Own our Next.js storefront.\n- Style it with Tailwind CSS.\n"
+    },
+    {
+      "id": "p32",
+      "title": "Angular Engineer",
+      "company": "Lumen Media",
+      "family": "software",
+      "seniority": "senior",
+      "workplace_type": "hybrid",
+      "location": "Chicago, IL",
+      "posted_days_ago": 9,
+      "required_skills": [
+        "angular",
+        "typescript",
+        "html",
+        "css"
+      ],
+      "preferred_skills": [],
+      "description": "Requirements:\n- Angular\n- TypeScript\n- HTML\n- CSS\nResponsibilities:\n- Maintain the Angular admin app.\n- Write semantic HTML and CSS.\n"
+    },
+    {
+      "id": "p33",
+      "title": "Flutter Mobile Engineer",
+      "company": "Pocket Orbit",
+      "family": "software",
+      "seniority": "mid",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 7,
+      "required_skills": [
+        "flutter",
+        "dart"
+      ],
+      "preferred_skills": [],
+      "description": "Requirements:\n- Flutter\n- Dart\nResponsibilities:\n- Ship the Flutter client.\n- Own it in Dart end to end.\n"
+    },
+    {
+      "id": "p34",
+      "title": "Android Engineer (Compose)",
+      "company": "Vector Motion",
+      "family": "software",
+      "seniority": "mid",
+      "workplace_type": "onsite",
+      "location": "Detroit, MI",
+      "posted_days_ago": 5,
+      "required_skills": [
+        "kotlin",
+        "android",
+        "jetpack_compose"
+      ],
+      "preferred_skills": [],
+      "description": "Requirements:\n- Kotlin\n- Android\n- Jetpack Compose\nResponsibilities:\n- Build the Android app.\n- Move the UI to Jetpack Compose in Kotlin.\n"
+    },
+    {
+      "id": "p35",
+      "title": "iOS Engineer (SwiftUI)",
+      "company": "Pocket Orbit",
+      "family": "software",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 2,
+      "required_skills": [
+        "swift",
+        "ios",
+        "swiftui"
+      ],
+      "preferred_skills": [],
+      "description": "Requirements:\n- Swift\n- iOS\n- SwiftUI\nResponsibilities:\n- Own the iOS client.\n- Rebuild its screens in SwiftUI with Swift.\n"
+    },
+    {
+      "id": "p36",
+      "title": "React Native Engineer",
+      "company": "Bright Lane",
+      "family": "software",
+      "seniority": "mid",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 11,
+      "required_skills": [
+        "react_native",
+        "javascript",
+        "typescript"
+      ],
+      "preferred_skills": [
+        "expo"
+      ],
+      "description": "Requirements:\n- React Native\n- JavaScript\n- TypeScript\nNice to have:\n- Expo\nResponsibilities:\n- Ship features in React Native.\n- Run the Expo toolchain.\n"
+    },
+    {
+      "id": "p37",
+      "title": "Rust Services Engineer",
+      "company": "Vector Motion",
+      "family": "software",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 4,
+      "required_skills": [
+        "rust",
+        "linux",
+        "microservices"
+      ],
+      "preferred_skills": [
+        "grpc"
+      ],
+      "description": "Requirements:\n- Rust\n- Linux\n- Microservices\nNice to have:\n- gRPC\nResponsibilities:\n- Write low-latency services in Rust.\n- Deploy them on Linux and expose gRPC.\n"
+    },
+    {
+      "id": "p38",
+      "title": "Low-Latency C++ Engineer",
+      "company": "Atlas Compute",
+      "family": "software",
+      "seniority": "senior",
+      "workplace_type": "onsite",
+      "location": "Austin, TX",
+      "posted_days_ago": 6,
+      "required_skills": [
+        "cpp",
+        "linux",
+        "distributed_systems"
+      ],
+      "preferred_skills": [
+        "rust"
+      ],
+      "description": "Requirements:\n- C++\n- Linux\n- Distributed Systems\nNice to have:\n- Rust\nResponsibilities:\n- Tune C++ matching engines.\n- Keep them correct across distributed systems on Linux.\n"
+    },
+    {
+      "id": "p39",
+      "title": ".NET Engineer",
+      "company": "Ledger Works",
+      "family": "software",
+      "seniority": "mid",
+      "workplace_type": "hybrid",
+      "location": "Charlotte, NC",
+      "posted_days_ago": 7,
+      "required_skills": [
+        "csharp",
+        "aspnet",
+        "sql_server"
+      ],
+      "preferred_skills": [
+        "azure"
+      ],
+      "description": "Requirements:\n- C#\n- ASP.NET\n- SQL Server\nNice to have:\n- Azure\nResponsibilities:\n- Build internal services in C# with ASP.NET.\n- Store data in SQL Server and deploy to Azure.\n"
+    },
+    {
+      "id": "p40",
+      "title": "Java Spring Engineer",
+      "company": "Ledger Works",
+      "family": "software",
+      "seniority": "mid",
+      "workplace_type": "hybrid",
+      "location": "Charlotte, NC",
+      "posted_days_ago": 3,
+      "required_skills": [
+        "java",
+        "spring",
+        "kafka",
+        "postgres"
+      ],
+      "preferred_skills": [
+        "kubernetes"
+      ],
+      "description": "Requirements:\n- Java\n- Spring\n- Apache Kafka\n- PostgreSQL\nNice to have:\n- Kubernetes\nResponsibilities:\n- Own payment services in Java and Spring Boot.\n- Stream events through Apache Kafka into PostgreSQL.\n"
+    },
+    {
+      "id": "p41",
+      "title": "PHP Laravel Developer",
+      "company": "Violet Commerce",
+      "family": "software",
+      "seniority": "mid",
+      "workplace_type": "onsite",
+      "location": "Miami, FL",
+      "posted_days_ago": 12,
+      "required_skills": [
+        "php",
+        "laravel",
+        "mysql"
+      ],
+      "preferred_skills": [
+        "redis"
+      ],
+      "description": "Requirements:\n- PHP\n- Laravel\n- MySQL\nNice to have:\n- Redis\nResponsibilities:\n- Maintain the Laravel storefront.\n- Keep MySQL healthy and cache in Redis.\n"
+    },
+    {
+      "id": "p42",
+      "title": "Ruby on Rails Engineer",
+      "company": "Cobalt Labs",
+      "family": "software",
+      "seniority": "mid",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 10,
+      "required_skills": [
+        "ruby",
+        "rails",
+        "postgres"
+      ],
+      "preferred_skills": [
+        "docker"
+      ],
+      "description": "Requirements:\n- Ruby\n- Ruby on Rails\n- PostgreSQL\nNice to have:\n- Docker\nResponsibilities:\n- Own the Rails monolith.\n- Containerise it with Docker on PostgreSQL.\n"
+    },
+    {
+      "id": "p43",
+      "title": "Perl Systems Developer",
+      "company": "Harbor Systems",
+      "family": "software",
+      "seniority": "senior",
+      "workplace_type": "onsite",
+      "location": "Austin, TX",
+      "posted_days_ago": 22,
+      "required_skills": [
+        "perl",
+        "linux",
+        "sql"
+      ],
+      "preferred_skills": [
+        "git"
+      ],
+      "description": "Requirements:\n- Perl\n- Linux\n- SQL\nNice to have:\n- Git\nResponsibilities:\n- Maintain legacy Perl tooling.\n- Write SQL against Linux hosts and commit in Git.\n"
+    },
+    {
+      "id": "p44",
+      "title": "Scala Data Services Engineer",
+      "company": "Cinder Analytics",
+      "family": "data",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - Canada",
+      "posted_days_ago": 6,
+      "required_skills": [
+        "scala",
+        "spark",
+        "kafka"
+      ],
+      "preferred_skills": [
+        "aws"
+      ],
+      "description": "Requirements:\n- Scala\n- Apache Spark\n- Apache Kafka\nNice to have:\n- AWS\nResponsibilities:\n- Build Scala batch jobs on Spark.\n- Stream through Kafka on AWS.\n"
+    },
+    {
+      "id": "p45",
+      "title": "Frontend Platform Engineer",
+      "company": "Skyline Consulting",
+      "family": "software",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 5,
+      "required_skills": [
+        "typescript",
+        "react",
+        "node",
+        "css"
+      ],
+      "preferred_skills": [
+        "playwright"
+      ],
+      "description": "Requirements:\n- TypeScript\n- React\n- Node.js\n- CSS\nNice to have:\n- Playwright\nResponsibilities:\n- Own the design system in TypeScript and React.\n- Serve it from Node and test it with Playwright.\n"
+    },
+    {
+      "id": "p46",
+      "title": "Data Platform Engineer",
+      "company": "Cinder Analytics",
+      "family": "data",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 2,
+      "required_skills": [
+        "python",
+        "sql",
+        "snowflake",
+        "dbt"
+      ],
+      "preferred_skills": [
+        "airflow"
+      ],
+      "description": "Requirements:\n- Python\n- SQL\n- Snowflake\n- dbt\nNice to have:\n- Apache Airflow\nResponsibilities:\n- Own the warehouse on Snowflake.\n- Model it with dbt in Python and SQL, orchestrated by Airflow.\n"
+    },
+    {
+      "id": "p47",
+      "title": "Analytics Engineer",
+      "company": "Cinder Analytics",
+      "family": "data",
+      "seniority": "mid",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 5,
+      "required_skills": [
+        "sql",
+        "dbt",
+        "bigquery"
+      ],
+      "preferred_skills": [],
+      "description": "Requirements:\n- SQL\n- dbt\n- BigQuery\nResponsibilities:\n- Model analytics in dbt on BigQuery.\n- Write SQL that analysts can trust.\n"
+    },
+    {
+      "id": "p48",
+      "title": "Airflow Pipeline Engineer",
+      "company": "Cinder Analytics",
+      "family": "data",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 8,
+      "required_skills": [
+        "python",
+        "airflow",
+        "spark",
+        "sql"
+      ],
+      "preferred_skills": [
+        "databricks"
+      ],
+      "description": "Requirements:\n- Python\n- Apache Airflow\n- Apache Spark\n- SQL\nNice to have:\n- Databricks\nResponsibilities:\n- Operate the Airflow scheduler.\n- Write Spark jobs in Python and SQL, with Databricks where needed.\n"
+    },
+    {
+      "id": "p49",
+      "title": "ML Platform Engineer",
+      "company": "Signal Forge",
+      "family": "data",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 3,
+      "required_skills": [
+        "python",
+        "pytorch",
+        "kubernetes",
+        "docker"
+      ],
+      "preferred_skills": [
+        "aws"
+      ],
+      "description": "Requirements:\n- Python\n- PyTorch\n- Kubernetes\n- Docker\nNice to have:\n- AWS\nResponsibilities:\n- Serve PyTorch models on Kubernetes.\n- Package training jobs in Docker on AWS.\n"
+    },
+    {
+      "id": "p50",
+      "title": "NLP Engineer",
+      "company": "Signal Forge",
+      "family": "data",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 1,
+      "required_skills": [
+        "python",
+        "nlp",
+        "pytorch",
+        "huggingface"
+      ],
+      "preferred_skills": [
+        "transformer_models"
+      ],
+      "description": "Requirements:\n- Python\n- Natural Language Processing\n- PyTorch\n- Hugging Face\nNice to have:\n- Transformer Models\nResponsibilities:\n- Fine-tune NLP models in PyTorch.\n- Use Hugging Face and transformer models in Python.\n"
+    },
+    {
+      "id": "p51",
+      "title": "Computer Vision Engineer",
+      "company": "Signal Forge",
+      "family": "data",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 9,
+      "required_skills": [
+        "python",
+        "computer_vision",
+        "tensorflow"
+      ],
+      "preferred_skills": [
+        "pytorch"
+      ],
+      "description": "Requirements:\n- Python\n- Computer Vision\n- TensorFlow\nNice to have:\n- PyTorch\nResponsibilities:\n- Train computer vision models.\n- Ship TensorFlow graphs and PyTorch prototypes in Python.\n"
+    },
+    {
+      "id": "p52",
+      "title": "LLM Application Engineer",
+      "company": "Signal Forge",
+      "family": "data",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 2,
+      "required_skills": [
+        "python",
+        "llm",
+        "rag",
+        "langchain"
+      ],
+      "preferred_skills": [
+        "fastapi"
+      ],
+      "description": "Requirements:\n- Python\n- Large Language Models\n- Retrieval-Augmented Generation\n- LangChain\nNice to have:\n- FastAPI\nResponsibilities:\n- Build retrieval-augmented features with LangChain.\n- Serve them from FastAPI in Python.\n"
+    },
+    {
+      "id": "p53",
+      "title": "Data Analyst",
+      "company": "Cinder Analytics",
+      "family": "data",
+      "seniority": "junior",
+      "workplace_type": "hybrid",
+      "location": "Toronto, Canada",
+      "posted_days_ago": 14,
+      "required_skills": [
+        "sql",
+        "ms_excel",
+        "tableau",
+        "statistics"
+      ],
+      "preferred_skills": [
+        "power_bi"
+      ],
+      "description": "Requirements:\n- SQL\n- Microsoft Excel\n- Tableau\n- Statistics\nNice to have:\n- Power BI\nResponsibilities:\n- Answer product questions in SQL and Excel.\n- Build Tableau dashboards and apply statistics.\n"
+    },
+    {
+      "id": "p54",
+      "title": "BI Developer",
+      "company": "Cinder Analytics",
+      "family": "data",
+      "seniority": "mid",
+      "workplace_type": "hybrid",
+      "location": "Toronto, Canada",
+      "posted_days_ago": 4,
+      "required_skills": [
+        "sql",
+        "power_bi",
+        "data_modeling"
+      ],
+      "preferred_skills": [
+        "bigquery"
+      ],
+      "description": "Requirements:\n- SQL\n- Power BI\n- Data Modeling\nNice to have:\n- BigQuery\nResponsibilities:\n- Model reporting tables with data modeling in SQL.\n- Publish Power BI reports on BigQuery.\n"
+    },
+    {
+      "id": "p55",
+      "title": "Streaming Data Engineer",
+      "company": "Ledger Works",
+      "family": "data",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 7,
+      "required_skills": [
+        "python",
+        "sql",
+        "kafka",
+        "etl"
+      ],
+      "preferred_skills": [
+        "snowflake"
+      ],
+      "description": "Requirements:\n- Python\n- SQL\n- Apache Kafka\n- ETL\nNice to have:\n- Snowflake\nResponsibilities:\n- Own Kafka ingestion and ETL in Python.\n- Land data in Snowflake with SQL.\n"
+    },
+    {
+      "id": "p56",
+      "title": "ML Infrastructure Engineer",
+      "company": "Signal Forge",
+      "family": "data",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 6,
+      "required_skills": [
+        "python",
+        "pytorch",
+        "kubernetes",
+        "terraform"
+      ],
+      "preferred_skills": [
+        "aws"
+      ],
+      "description": "Requirements:\n- Python\n- PyTorch\n- Kubernetes\n- Terraform\nNice to have:\n- AWS\nResponsibilities:\n- Run PyTorch training on Kubernetes.\n- Provision the cluster in Terraform on AWS with Python.\n"
+    },
+    {
+      "id": "p57",
+      "title": "Quantitative Analyst",
+      "company": "Ledger Works",
+      "family": "data",
+      "seniority": "senior",
+      "workplace_type": "hybrid",
+      "location": "Charlotte, NC",
+      "posted_days_ago": 12,
+      "required_skills": [
+        "python",
+        "statistics",
+        "r_language",
+        "sql"
+      ],
+      "preferred_skills": [
+        "machine_learning"
+      ],
+      "description": "Requirements:\n- Python\n- Statistics\n- R language\n- SQL\nNice to have:\n- Machine Learning\nResponsibilities:\n- Model risk in Python and R.\n- Own the statistics and SQL behind it, with machine learning.\n"
+    },
+    {
+      "id": "p58",
+      "title": "Data Science Lead",
+      "company": "Signal Forge",
+      "family": "data",
+      "seniority": "director",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 10,
+      "required_skills": [
+        "python",
+        "machine_learning",
+        "statistics",
+        "sql"
+      ],
+      "preferred_skills": [
+        "nlp"
+      ],
+      "description": "Requirements:\n- Python\n- Machine Learning\n- Statistics\n- SQL\nNice to have:\n- Natural Language Processing\nResponsibilities:\n- Lead the data science group.\n- Apply machine learning, statistics and NLP in Python and SQL.\n"
+    },
+    {
+      "id": "p59",
+      "title": "Search Relevance Engineer",
+      "company": "Signal Forge",
+      "family": "data",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 5,
+      "required_skills": [
+        "python",
+        "elasticsearch",
+        "nlp"
+      ],
+      "preferred_skills": [
+        "rag"
+      ],
+      "description": "Requirements:\n- Python\n- Elasticsearch\n- Natural Language Processing\nNice to have:\n- Retrieval-Augmented Generation\nResponsibilities:\n- Tune Elasticsearch relevance with NLP.\n- Evaluate retrieval, embeddings and RAG in Python.\n"
+    },
+    {
+      "id": "p60",
+      "title": "Data Engineer (Warehouse)",
+      "company": "Northwind Data",
+      "family": "data",
+      "seniority": "mid",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 3,
+      "required_skills": [
+        "python",
+        "sql",
+        "snowflake",
+        "etl"
+      ],
+      "preferred_skills": [
+        "dbt"
+      ],
+      "description": "Requirements:\n- Python\n- SQL\n- Snowflake\n- ETL\nNice to have:\n- dbt\nResponsibilities:\n- Build warehouse ETL in Python and SQL.\n- Land it in Snowflake and model with dbt.\n"
+    },
+    {
+      "id": "p61",
+      "title": "Site Reliability Engineer",
+      "company": "Harbor Systems",
+      "family": "infrastructure",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 2,
+      "required_skills": [
+        "linux",
+        "kubernetes",
+        "prometheus",
+        "go"
+      ],
+      "preferred_skills": [
+        "terraform"
+      ],
+      "description": "Requirements:\n- Linux\n- Kubernetes\n- Prometheus\n- Go\nNice to have:\n- Terraform\nResponsibilities:\n- Keep Kubernetes reliable on Linux.\n- Instrument Prometheus and write operators in Go and Terraform.\n"
+    },
+    {
+      "id": "p62",
+      "title": "Platform Engineer (GitOps)",
+      "company": "Harbor Systems",
+      "family": "infrastructure",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 4,
+      "required_skills": [
+        "kubernetes",
+        "terraform",
+        "helm",
+        "gitops"
+      ],
+      "preferred_skills": [
+        "aws"
+      ],
+      "description": "Requirements:\n- Kubernetes\n- Terraform\n- Helm\n- GitOps\nNice to have:\n- AWS\nResponsibilities:\n- Ship the platform with Helm and GitOps.\n- Provision it in Terraform on Kubernetes and AWS.\n"
+    },
+    {
+      "id": "p63",
+      "title": "Cloud Architect",
+      "company": "Skyline Consulting",
+      "family": "infrastructure",
+      "seniority": "director",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 5,
+      "required_skills": [
+        "aws",
+        "azure",
+        "gcp",
+        "kubernetes"
+      ],
+      "preferred_skills": [
+        "terraform"
+      ],
+      "description": "Requirements:\n- AWS\n- Azure\n- GCP\n- Kubernetes\nNice to have:\n- Terraform\nResponsibilities:\n- Design multi-cloud platforms.\n- Standardise AWS, Azure and GCP workloads on Kubernetes with Terraform.\n"
+    },
+    {
+      "id": "p64",
+      "title": "GCP Cloud Engineer",
+      "company": "Skyline Consulting",
+      "family": "infrastructure",
+      "seniority": "mid",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 9,
+      "required_skills": [
+        "gcp",
+        "kubernetes",
+        "terraform",
+        "python"
+      ],
+      "preferred_skills": [
+        "docker"
+      ],
+      "description": "Requirements:\n- GCP\n- Kubernetes\n- Terraform\n- Python\nNice to have:\n- Docker\nResponsibilities:\n- Run workloads on GCP and Kubernetes.\n- Automate them in Terraform and Python with Docker.\n"
+    },
+    {
+      "id": "p65",
+      "title": "DevOps Engineer (CI)",
+      "company": "Blue Gate",
+      "family": "infrastructure",
+      "seniority": "mid",
+      "workplace_type": "hybrid",
+      "location": "Denver, CO",
+      "posted_days_ago": 3,
+      "required_skills": [
+        "docker",
+        "jenkins",
+        "github_actions",
+        "linux"
+      ],
+      "preferred_skills": [
+        "terraform"
+      ],
+      "description": "Requirements:\n- Docker\n- Jenkins\n- GitHub Actions\n- Linux\nNice to have:\n- Terraform\nResponsibilities:\n- Own CI on Jenkins and GitHub Actions.\n- Build Docker images on Linux and extend with Terraform.\n"
+    },
+    {
+      "id": "p66",
+      "title": "Networking Engineer",
+      "company": "Harbor Systems",
+      "family": "networking",
+      "seniority": "senior",
+      "workplace_type": "onsite",
+      "location": "Austin, TX",
+      "posted_days_ago": 15,
+      "required_skills": [
+        "tcp_ip",
+        "dns",
+        "firewall",
+        "linux"
+      ],
+      "preferred_skills": [
+        "bgp"
+      ],
+      "description": "Requirements:\n- TCP/IP\n- DNS\n- Firewalls\n- Linux\nNice to have:\n- BGP\nResponsibilities:\n- Own TCP/IP, DNS and firewalls.\n- Peer BGP routes on Linux.\n"
+    },
+    {
+      "id": "p67",
+      "title": "Application Security Engineer",
+      "company": "Iron Vale",
+      "family": "security_engineering",
+      "seniority": "senior",
+      "workplace_type": "onsite",
+      "location": "New York, NY",
+      "posted_days_ago": 3,
+      "required_skills": [
+        "penetration_testing",
+        "owasp",
+        "linux",
+        "burp_suite"
+      ],
+      "preferred_skills": [
+        "siem"
+      ],
+      "description": "Requirements:\n- Penetration Testing\n- OWASP\n- Linux\n- Burp Suite\nNice to have:\n- SIEM\nResponsibilities:\n- Y\n- o\n- u\n-  \n- w\n- i\n- l\n- l\n-  \n- l\n- e\n- a\n- d\n-  \n- p\n- e\n- n\n- e\n- t\n- r\n- a\n- t\n- i\n- o\n- n\n-  \n- t\n- e\n- s\n- t\n- i\n- n\n- g\n-  \n- a\n- n\n- d\n-  \n- O\n- W\n- A\n- S\n- P\n-  \n- r\n- e\n- v\n- i\n- e\n- w\n- s\n-  \n- o\n- n\n-  \n- L\n- i\n- n\n- u\n- x\n- ,\n-  \n- d\n- r\n- i\n- v\n- e\n-  \n- f\n- i\n- x\n- e\n- s\n-  \n- f\n- r\n- o\n- m\n-  \n- B\n- u\n- r\n- p\n-  \n- S\n- u\n- i\n- t\n- e\n-  \n- f\n- i\n- n\n- d\n- i\n- n\n- g\n- s\n-  \n- a\n- n\n- d\n-  \n- f\n- o\n- r\n- w\n- a\n- r\n- d\n-  \n- e\n- v\n- e\n- n\n- t\n- s\n-  \n- t\n- o\n-  \n- t\n- h\n- e\n-  \n- S\n- I\n- E\n- M\n- .\n"
+    },
+    {
+      "id": "p68",
+      "title": "SOC Analyst",
+      "company": "Iron Vale",
+      "family": "security_engineering",
+      "seniority": "mid",
+      "workplace_type": "onsite",
+      "location": "New York, NY",
+      "posted_days_ago": 6,
+      "required_skills": [
+        "siem",
+        "splunk",
+        "cybersecurity",
+        "linux"
+      ],
+      "preferred_skills": [
+        "python"
+      ],
+      "description": "Requirements:\n- SIEM\n- Splunk\n- Cybersecurity\n- Linux\nNice to have:\n- Python\nResponsibilities:\n- Triage SIEM alerts in Splunk.\n- Hunt threats on Linux and script in Python.\n"
+    },
+    {
+      "id": "p69",
+      "title": "IAM Engineer",
+      "company": "Iron Vale",
+      "family": "security_engineering",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 4,
+      "required_skills": [
+        "iam",
+        "zero_trust",
+        "aws",
+        "python"
+      ],
+      "preferred_skills": [
+        "encryption"
+      ],
+      "description": "Requirements:\n- Identity and Access Management\n- Zero Trust\n- AWS\n- Python\nNice to have:\n- Encryption\nResponsibilities:\n- Own identity and access management.\n- Design zero trust on AWS with Encryption in Python.\n"
+    },
+    {
+      "id": "p70",
+      "title": "Cloud Security Engineer",
+      "company": "Skyline Consulting",
+      "family": "security_engineering",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 2,
+      "required_skills": [
+        "cybersecurity",
+        "aws",
+        "terraform",
+        "encryption"
+      ],
+      "preferred_skills": [
+        "soc2"
+      ],
+      "description": "Requirements:\n- Cybersecurity\n- AWS\n- Terraform\n- Encryption\nNice to have:\n- SOC 2\nResponsibilities:\n- Harden AWS with Terraform.\n- Own encryption and work toward SOC 2.\n"
+    },
+    {
+      "id": "p71",
+      "title": "Compliance Analyst",
+      "company": "Iron Vale",
+      "family": "security_engineering",
+      "seniority": "mid",
+      "workplace_type": "hybrid",
+      "location": "New York, NY",
+      "posted_days_ago": 11,
+      "required_skills": [
+        "soc2",
+        "iso27001",
+        "gdpr",
+        "audit"
+      ],
+      "preferred_skills": [
+        "regulatory_compliance"
+      ],
+      "description": "Requirements:\n- SOC 2\n- ISO 27001\n- GDPR\n- Audit\nNice to have:\n- Regulatory Compliance\nResponsibilities:\n- Run SOC 2 and ISO 27001 audits.\n- Own GDPR and regulatory compliance.\n"
+    },
+    {
+      "id": "p72",
+      "title": "Observability Engineer",
+      "company": "Harbor Systems",
+      "family": "infrastructure",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 7,
+      "required_skills": [
+        "prometheus",
+        "grafana",
+        "opentelemetry",
+        "kubernetes"
+      ],
+      "preferred_skills": [
+        "datadog"
+      ],
+      "description": "Requirements:\n- Prometheus\n- Grafana\n- OpenTelemetry\n- Kubernetes\nNice to have:\n- Datadog\nResponsibilities:\n- Instrument services with Prometheus and OpenTelemetry.\n- Build Grafana dashboards on Kubernetes and wire Datadog.\n"
+    },
+    {
+      "id": "p73",
+      "title": "Incident Response Engineer",
+      "company": "Iron Vale",
+      "family": "security_engineering",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 8,
+      "required_skills": [
+        "pagerduty",
+        "linux",
+        "kubernetes",
+        "python"
+      ],
+      "preferred_skills": [
+        "go"
+      ],
+      "description": "Requirements:\n- PagerDuty\n- Linux\n- Kubernetes\n- Python\nNice to have:\n- Go\nResponsibilities:\n- Own the incident rotation in PagerDuty.\n- Run response tooling on Linux and Kubernetes in Python and Go.\n"
+    },
+    {
+      "id": "p74",
+      "title": "Database Administrator",
+      "company": "Ledger Works",
+      "family": "infrastructure",
+      "seniority": "mid",
+      "workplace_type": "onsite",
+      "location": "Charlotte, NC",
+      "posted_days_ago": 13,
+      "required_skills": [
+        "postgres",
+        "mysql",
+        "linux",
+        "redis"
+      ],
+      "preferred_skills": [
+        "mongodb"
+      ],
+      "description": "Requirements:\n- PostgreSQL\n- MySQL\n- Linux\n- Redis\nNice to have:\n- MongoDB\nResponsibilities:\n- Keep PostgreSQL and MySQL healthy on Linux.\n- Speed reads with Redis and migrate MongoDB workloads.\n"
+    },
+    {
+      "id": "p75",
+      "title": "Cloud Engineer (AWS)",
+      "company": "Skyline Consulting",
+      "family": "infrastructure",
+      "seniority": "mid",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 6,
+      "required_skills": [
+        "aws",
+        "docker",
+        "terraform",
+        "linux"
+      ],
+      "preferred_skills": [
+        "python"
+      ],
+      "description": "Requirements:\n- AWS\n- Docker\n- Terraform\n- Linux\nNice to have:\n- Python\nResponsibilities:\n- Own AWS accounts and Docker hosts.\n- Provision with Terraform and automate in Python on Linux.\n"
+    },
+    {
+      "id": "p76",
+      "title": "QA Automation Engineer (Python)",
+      "company": "Blue Gate",
+      "family": "quality",
+      "seniority": "mid",
+      "workplace_type": "hybrid",
+      "location": "Denver, CO",
+      "posted_days_ago": 5,
+      "required_skills": [
+        "python",
+        "pytest",
+        "selenium",
+        "ci_cd"
+      ],
+      "preferred_skills": [
+        "playwright"
+      ],
+      "description": "Requirements:\n- Python\n- pytest\n- Selenium\n- CI/CD\nNice to have:\n- Playwright\nResponsibilities:\n- Own the Python regression suite in pytest.\n- Drive Selenium journeys in CI and add Playwright coverage.\n"
+    },
+    {
+      "id": "p77",
+      "title": "QA Automation Engineer (JS)",
+      "company": "Blue Gate",
+      "family": "quality",
+      "seniority": "mid",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 4,
+      "required_skills": [
+        "javascript",
+        "jest",
+        "cypress",
+        "typescript"
+      ],
+      "preferred_skills": [
+        "vitest"
+      ],
+      "description": "Requirements:\n- JavaScript\n- Jest\n- Cypress\n- TypeScript\nNice to have:\n- Vitest\nResponsibilities:\n- Write component tests in Jest and TypeScript.\n- Cover journeys in Cypress and Vitest in JavaScript.\n"
+    },
+    {
+      "id": "p78",
+      "title": "Mobile QA Engineer",
+      "company": "Pocket Orbit",
+      "family": "quality",
+      "seniority": "mid",
+      "workplace_type": "onsite",
+      "location": "Detroit, MI",
+      "posted_days_ago": 16,
+      "required_skills": [
+        "android",
+        "ios",
+        "selenium",
+        "javascript"
+      ],
+      "preferred_skills": [],
+      "description": "Requirements:\n- Android\n- iOS\n- Selenium\n- JavaScript\nResponsibilities:\n- Test the Android and iOS apps.\n- Run device journeys with Selenium in JavaScript.\n"
+    },
+    {
+      "id": "p79",
+      "title": "Performance Test Engineer",
+      "company": "Atlas Compute",
+      "family": "quality",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 6,
+      "required_skills": [
+        "python",
+        "pytest",
+        "docker",
+        "ci_cd"
+      ],
+      "preferred_skills": [
+        "playwright"
+      ],
+      "description": "Requirements:\n- Python\n- pytest\n- Docker\n- CI/CD\nNice to have:\n- Playwright\nResponsibilities:\n- Load-test services with Python and pytest.\n- Run them in Docker inside CI and cover UI paths in Playwright.\n"
+    },
+    {
+      "id": "p80",
+      "title": "Manual QA Analyst",
+      "company": "Blue Gate",
+      "family": "quality",
+      "seniority": "entry",
+      "workplace_type": "hybrid",
+      "location": "Denver, CO",
+      "posted_days_ago": 9,
+      "required_skills": [
+        "integration_testing",
+        "postman",
+        "sql",
+        "jira"
+      ],
+      "preferred_skills": [
+        "unit_testing"
+      ],
+      "description": "Requirements:\n- Integration Testing\n- Postman\n- SQL\n- Jira\nNice to have:\n- Unit Testing\nResponsibilities:\n- Run integration testing by hand.\n- Exercise APIs in Postman, verify SQL and file bugs in Jira.\n"
+    },
+    {
+      "id": "p81",
+      "title": "Software Developer in Test",
+      "company": "Atlas Compute",
+      "family": "quality",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 3,
+      "required_skills": [
+        "tdd",
+        "unit_testing",
+        "python",
+        "git"
+      ],
+      "preferred_skills": [
+        "pytest"
+      ],
+      "description": "Requirements:\n- Test-Driven Development\n- Unit Testing\n- Python\n- Git\nNice to have:\n- pytest\nResponsibilities:\n- Coach test-driven development.\n- Own unit testing in Python, commit in Git and grow the pytest suite.\n"
+    },
+    {
+      "id": "p82",
+      "title": "QA Lead",
+      "company": "Bright Lane",
+      "family": "quality",
+      "seniority": "senior",
+      "workplace_type": "hybrid",
+      "location": "Chicago, IL",
+      "posted_days_ago": 10,
+      "required_skills": [
+        "selenium",
+        "cypress",
+        "integration_testing",
+        "ci_cd"
+      ],
+      "preferred_skills": [
+        "playwright"
+      ],
+      "description": "Requirements:\n- Selenium\n- Cypress\n- Integration Testing\n- CI/CD\nNice to have:\n- Playwright\nResponsibilities:\n- Lead automation in Selenium and Cypress.\n- Own integration testing and the CI pipeline, plus Playwright.\n"
+    },
+    {
+      "id": "p83",
+      "title": "Security QA Engineer",
+      "company": "Iron Vale",
+      "family": "quality",
+      "seniority": "mid",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 7,
+      "required_skills": [
+        "owasp",
+        "penetration_testing",
+        "selenium",
+        "python"
+      ],
+      "preferred_skills": [
+        "burp_suite"
+      ],
+      "description": "Requirements:\n- OWASP\n- Penetration Testing\n- Selenium\n- Python\nNice to have:\n- Burp Suite\nResponsibilities:\n- Test for OWASP issues with penetration testing.\n- Automate probes in Python and Selenium, and triage Burp Suite output.\n"
+    },
+    {
+      "id": "p84",
+      "title": "Marketing Manager",
+      "company": "Lumen Media",
+      "family": "marketing",
+      "seniority": "senior",
+      "workplace_type": "hybrid",
+      "location": "Chicago, IL",
+      "posted_days_ago": 5,
+      "required_skills": [
+        "seo",
+        "sem",
+        "google_analytics",
+        "content_marketing"
+      ],
+      "preferred_skills": [
+        "email_marketing"
+      ],
+      "description": "Requirements:\n- SEO\n- SEM\n- Google Analytics\n- Content Marketing\nNice to have:\n- Email Marketing\nResponsibilities:\n- Y\n- o\n- u\n-  \n- w\n- i\n- l\n- l\n-  \n- o\n- w\n- n\n-  \n- S\n- E\n- O\n-  \n- a\n- n\n- d\n-  \n- S\n- E\n- M\n- ,\n-  \n- r\n- e\n- p\n- o\n- r\n- t\n-  \n- i\n- n\n-  \n- G\n- o\n- o\n- g\n- l\n- e\n-  \n- A\n- n\n- a\n- l\n- y\n- t\n- i\n- c\n- s\n-  \n- a\n- n\n- d\n-  \n- r\n- u\n- n\n-  \n- c\n- o\n- n\n- t\n- e\n- n\n- t\n-  \n- m\n- a\n- r\n- k\n- e\n- t\n- i\n- n\n- g\n-  \n- a\n- n\n- d\n-  \n- e\n- m\n- a\n- i\n- l\n-  \n- m\n- a\n- r\n- k\n- e\n- t\n- i\n- n\n- g\n-  \n- c\n- a\n- m\n- p\n- a\n- i\n- g\n- n\n- s\n- .\n"
+    },
+    {
+      "id": "p85",
+      "title": "Content Marketer",
+      "company": "Lumen Media",
+      "family": "marketing",
+      "seniority": "mid",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 3,
+      "required_skills": [
+        "copywriting",
+        "seo",
+        "content_marketing",
+        "social_media_marketing"
+      ],
+      "preferred_skills": [
+        "canva"
+      ],
+      "description": "Requirements:\n- Copywriting\n- SEO\n- Content Marketing\n- Social Media Marketing\nNice to have:\n- Canva\nResponsibilities:\n- Write copy for content marketing.\n- Improve organic SEO and social media marketing, with Canva.\n"
+    },
+    {
+      "id": "p86",
+      "title": "Graphic Designer",
+      "company": "Lumen Media",
+      "family": "creative",
+      "seniority": "mid",
+      "workplace_type": "onsite",
+      "location": "Chicago, IL",
+      "posted_days_ago": 8,
+      "required_skills": [
+        "photoshop",
+        "illustrator",
+        "indesign"
+      ],
+      "preferred_skills": [],
+      "description": "Requirements:\n- Photoshop\n- Adobe Illustrator\n- InDesign\nResponsibilities:\n- Design campaign artwork in Photoshop and Illustrator.\n- Lay out the print programme in InDesign.\n"
+    },
+    {
+      "id": "p87",
+      "title": "Video Editor",
+      "company": "Lumen Media",
+      "family": "creative",
+      "seniority": "mid",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 6,
+      "required_skills": [
+        "video_editing",
+        "premiere_pro",
+        "photoshop"
+      ],
+      "preferred_skills": [
+        "photography"
+      ],
+      "description": "Requirements:\n- Video Editing\n- Premiere Pro\n- Photoshop\nNice to have:\n- Photography\nResponsibilities:\n- Edit long-form video in Premiere Pro.\n- Do video editing and photography retouching in Photoshop.\n"
+    },
+    {
+      "id": "p88",
+      "title": "Enterprise Account Executive",
+      "company": "Cobalt Labs",
+      "family": "sales",
+      "seniority": "senior",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 2,
+      "required_skills": [
+        "b2b_sales",
+        "crm",
+        "lead_generation",
+        "sales_pipeline"
+      ],
+      "preferred_skills": [
+        "salesforce"
+      ],
+      "description": "Requirements:\n- B2B Sales\n- CRM\n- Lead Generation\n- Sales Pipeline\nNice to have:\n- Salesforce\nResponsibilities:\n- Own B2B sales and lead generation.\n- Manage the pipeline in our CRM on Salesforce.\n"
+    },
+    {
+      "id": "p89",
+      "title": "Account Manager",
+      "company": "Cobalt Labs",
+      "family": "sales",
+      "seniority": "mid",
+      "workplace_type": "hybrid",
+      "location": "Chicago, IL",
+      "posted_days_ago": 13,
+      "required_skills": [
+        "account_management",
+        "crm",
+        "customer_service",
+        "upselling"
+      ],
+      "preferred_skills": [
+        "hubspot"
+      ],
+      "description": "Requirements:\n- Account Management\n- CRM\n- Customer Service\n- Upselling\nNice to have:\n- HubSpot\nResponsibilities:\n- Y\n- o\n- u\n-  \n- w\n- i\n- l\n- l\n-  \n- o\n- w\n- n\n-  \n- a\n- c\n- c\n- o\n- u\n- n\n- t\n-  \n- m\n- a\n- n\n- a\n- g\n- e\n- m\n- e\n- n\n- t\n-  \n- a\n- n\n- d\n-  \n- u\n- p\n- s\n- e\n- l\n- l\n- i\n- n\n- g\n-  \n- i\n- n\n-  \n- o\n- u\n- r\n-  \n- C\n- R\n- M\n- ,\n-  \n- k\n- e\n- e\n- p\n- i\n- n\n- g\n-  \n- c\n- u\n- s\n- t\n- o\n- m\n- e\n- r\n-  \n- s\n- e\n- r\n- v\n- i\n- c\n- e\n-  \n- s\n- t\n- r\n- o\n- n\n- g\n-  \n- a\n- n\n- d\n-  \n- w\n- o\n- r\n- k\n- i\n- n\n- g\n-  \n- i\n- n\n-  \n- H\n- u\n- b\n- S\n- p\n- o\n- t\n- .\n"
+    },
+    {
+      "id": "p90",
+      "title": "Technical Recruiter",
+      "company": "Bright Lane",
+      "family": "hr",
+      "seniority": "mid",
+      "workplace_type": "remote",
+      "location": "Remote - United States",
+      "posted_days_ago": 4,
+      "required_skills": [
+        "recruiting",
+        "onboarding",
+        "hris",
+        "employee_relations"
+      ],
+      "preferred_skills": [
+        "workday"
+      ],
+      "description": "Requirements:\n- Recruiting\n- Onboarding\n- HRIS\n- Employee Relations\nNice to have:\n- Workday\nResponsibilities:\n- Run recruiting for engineering.\n- Own onboarding and employee relations data in the HRIS and Workday.\n"
+    },
+    {
+      "id": "p91",
+      "title": "HR Generalist",
+      "company": "Bright Lane",
+      "family": "hr",
+      "seniority": "mid",
+      "workplace_type": "onsite",
+      "location": "Chicago, IL",
+      "posted_days_ago": 9,
+      "required_skills": [
+        "benefits_administration",
+        "fmla",
+        "employee_relations",
+        "onboarding"
+      ],
+      "preferred_skills": [
+        "hris"
+      ],
+      "description": "Requirements:\n- Benefits Administration\n- FMLA\n- Employee Relations\n- Onboarding\nNice to have:\n- HRIS\nResponsibilities:\n- Y\n- o\n- u\n-  \n- w\n- i\n- l\n- l\n-  \n- m\n- a\n- n\n- a\n- g\n- e\n-  \n- o\n- n\n- b\n- o\n- a\n- r\n- d\n- i\n- n\n- g\n- ,\n-  \n- b\n- e\n- n\n- e\n- f\n- i\n- t\n- s\n-  \n- a\n- d\n- m\n- i\n- n\n- i\n- s\n- t\n- r\n- a\n- t\n- i\n- o\n- n\n-  \n- a\n- n\n- d\n-  \n- F\n- M\n- L\n- A\n-  \n- c\n- a\n- s\n- e\n- s\n-  \n- w\n- i\n- t\n- h\n-  \n- e\n- m\n- p\n- l\n- o\n- y\n- e\n- e\n- s\n- ,\n-  \n- a\n- n\n- d\n-  \n- k\n- e\n- e\n- p\n-  \n- t\n- h\n- e\n-  \n- H\n- R\n- I\n- S\n-  \n- c\n- u\n- r\n- r\n- e\n- n\n- t\n- .\n"
+    },
+    {
+      "id": "p92",
+      "title": "Bookkeeper",
+      "company": "Ledger Works",
+      "family": "finance",
+      "seniority": "mid",
+      "workplace_type": "onsite",
+      "location": "Charlotte, NC",
+      "posted_days_ago": 12,
+      "required_skills": [
+        "quickbooks",
+        "accounts_payable",
+        "accounts_receivable",
+        "bank_reconciliation"
+      ],
+      "preferred_skills": [
+        "month_end_close"
+      ],
+      "description": "Requirements:\n- QuickBooks\n- Accounts Payable\n- Accounts Receivable\n- Bank Reconciliation\nNice to have:\n- Month-End Close\nResponsibilities:\n- Own QuickBooks and accounts payable.\n- Clear accounts receivable, run bank reconciliation and support month-end close.\n"
+    },
+    {
+      "id": "p93",
+      "title": "Staff Accountant",
+      "company": "Ledger Works",
+      "family": "finance",
+      "seniority": "mid",
+      "workplace_type": "hybrid",
+      "location": "Charlotte, NC",
+      "posted_days_ago": 7,
+      "required_skills": [
+        "general_ledger",
+        "month_end_close",
+        "gaap",
+        "ms_excel"
+      ],
+      "preferred_skills": [
+        "journal_entries"
+      ],
+      "description": "Requirements:\n- General Ledger\n- Month-End Close\n- GAAP\n- Microsoft Excel\nNice to have:\n- Journal Entries\nResponsibilities:\n- Y\n- o\n- u\n-  \n- w\n- i\n- l\n- l\n-  \n- o\n- w\n- n\n-  \n- t\n- h\n- e\n-  \n- g\n- e\n- n\n- e\n- r\n- a\n- l\n-  \n- l\n- e\n- d\n- g\n- e\n- r\n-  \n- a\n- n\n- d\n-  \n- m\n- o\n- n\n- t\n- h\n- -\n- e\n- n\n- d\n-  \n- c\n- l\n- o\n- s\n- e\n-  \n- u\n- n\n- d\n- e\n- r\n-  \n- G\n- A\n- A\n- P\n- ,\n-  \n- w\n- o\n- r\n- k\n- i\n- n\n- g\n-  \n- i\n- n\n-  \n- E\n- x\n- c\n- e\n- l\n-  \n- a\n- n\n- d\n-  \n- p\n- o\n- s\n- t\n- i\n- n\n- g\n-  \n- j\n- o\n- u\n- r\n- n\n- a\n- l\n-  \n- e\n- n\n- t\n- r\n- i\n- e\n- s\n- .\n"
+    },
+    {
+      "id": "p94",
+      "title": "Internal Auditor",
+      "company": "Iron Vale",
+      "family": "finance",
+      "seniority": "senior",
+      "workplace_type": "hybrid",
+      "location": "New York, NY",
+      "posted_days_ago": 10,
+      "required_skills": [
+        "audit",
+        "internal_controls",
+        "gaap",
+        "financial_reporting"
+      ],
+      "preferred_skills": [
+        "ifrs"
+      ],
+      "description": "Requirements:\n- Audit\n- Internal Controls\n- GAAP\n- Financial Reporting\nNice to have:\n- IFRS\nResponsibilities:\n- Run internal audit fieldwork.\n- Test internal controls and GAAP financial reporting, plus IFRS.\n"
+    },
+    {
+      "id": "p95",
+      "title": "Payroll Specialist",
+      "company": "Ledger Works",
+      "family": "finance",
+      "seniority": "mid",
+      "workplace_type": "onsite",
+      "location": "Charlotte, NC",
+      "posted_days_ago": 18,
+      "required_skills": [
+        "payroll",
+        "tax_preparation",
+        "ms_excel",
+        "quickbooks"
+      ],
+      "preferred_skills": [
+        "corporate_tax"
+      ],
+      "description": "Requirements:\n- Payroll\n- Tax Preparation\n- Microsoft Excel\n- QuickBooks\nNice to have:\n- Corporate Tax\nResponsibilities:\n- R\n- u\n- n\n-  \n- p\n- a\n- y\n- r\n- o\n- l\n- l\n-  \n- a\n- n\n- d\n-  \n- p\n- r\n- e\n- p\n- a\n- r\n- e\n-  \n- t\n- a\n- x\n-  \n- r\n- e\n- p\n- o\n- r\n- t\n- i\n- n\n- g\n-  \n- i\n- n\n-  \n- E\n- x\n- c\n- e\n- l\n- ,\n-  \n- p\n- o\n- s\n- t\n-  \n- t\n- o\n-  \n- Q\n- u\n- i\n- c\n- k\n- B\n- o\n- o\n- k\n- s\n-  \n- a\n- n\n- d\n-  \n- s\n- u\n- p\n- p\n- o\n- r\n- t\n-  \n- c\n- o\n- r\n- p\n- o\n- r\n- a\n- t\n- e\n-  \n- t\n- a\n- x\n- .\n"
+    },
+    {
+      "id": "p96",
+      "title": "Registered Nurse (Med-Surg)",
+      "company": "Harbor Health",
+      "family": "healthcare",
+      "seniority": "mid",
+      "workplace_type": "onsite",
+      "location": "Austin, TX",
+      "posted_days_ago": 1,
+      "required_skills": [
+        "patient_care",
+        "bls",
+        "acls",
+        "vital_signs"
+      ],
+      "preferred_skills": [
+        "ehr"
+      ],
+      "description": "Requirements:\n- Patient Care\n- BLS\n- ACLS\n- Vital Signs\nNice to have:\n- EHR\nResponsibilities:\n- Y\n- o\n- u\n-  \n- w\n- i\n- l\n- l\n-  \n- d\n- e\n- l\n- i\n- v\n- e\n- r\n-  \n- p\n- a\n- t\n- i\n- e\n- n\n- t\n-  \n- c\n- a\n- r\n- e\n-  \n- w\n- i\n- t\n- h\n-  \n- a\n-  \n- c\n- u\n- r\n- r\n- e\n- n\n- t\n-  \n- B\n- L\n- S\n-  \n- a\n- n\n- d\n-  \n- A\n- C\n- L\n- S\n- ,\n-  \n- m\n- o\n- n\n- i\n- t\n- o\n- r\n-  \n- v\n- i\n- t\n- a\n- l\n-  \n- s\n- i\n- g\n- n\n- s\n-  \n- a\n- n\n- d\n-  \n- r\n- e\n- c\n- o\n- r\n- d\n-  \n- t\n- h\n- e\n- m\n-  \n- i\n- n\n-  \n- t\n- h\n- e\n-  \n- E\n- H\n- R\n- .\n"
+    },
+    {
+      "id": "p97",
+      "title": "Medical Assistant",
+      "company": "Harbor Health",
+      "family": "healthcare",
+      "seniority": "entry",
+      "workplace_type": "onsite",
+      "location": "Austin, TX",
+      "posted_days_ago": 6,
+      "required_skills": [
+        "cpr",
+        "first_aid",
+        "vital_signs",
+        "phlebotomy"
+      ],
+      "preferred_skills": [
+        "ehr"
+      ],
+      "description": "Requirements:\n- CPR\n- First Aid\n- Vital Signs\n- Phlebotomy\nNice to have:\n- EHR\nResponsibilities:\n- C\n- e\n- r\n- t\n- i\n- f\n- i\n- e\n- d\n-  \n- i\n- n\n-  \n- C\n- P\n- R\n-  \n- a\n- n\n- d\n-  \n- f\n- i\n- r\n- s\n- t\n-  \n- a\n- i\n- d\n- ,\n-  \n- y\n- o\n- u\n-  \n- w\n- i\n- l\n- l\n-  \n- t\n- a\n- k\n- e\n-  \n- v\n- i\n- t\n- a\n- l\n-  \n- s\n- i\n- g\n- n\n- s\n- ,\n-  \n- s\n- u\n- p\n- p\n- o\n- r\n- t\n-  \n- p\n- h\n- l\n- e\n- b\n- o\n- t\n- o\n- m\n- y\n-  \n- a\n- n\n- d\n-  \n- c\n- h\n- a\n- r\n- t\n-  \n- i\n- n\n-  \n- t\n- h\n- e\n-  \n- E\n- H\n- R\n- .\n"
+    },
+    {
+      "id": "p98",
+      "title": "Warehouse Team Lead",
+      "company": "Northwind Data",
+      "family": "logistics",
+      "seniority": "mid",
+      "workplace_type": "onsite",
+      "location": "Chicago, IL",
+      "posted_days_ago": 4,
+      "required_skills": [
+        "warehouse_operations",
+        "inventory_management",
+        "forklift",
+        "wms"
+      ],
+      "preferred_skills": [
+        "shipping_receiving"
+      ],
+      "description": "Requirements:\n- Warehouse Operations\n- Inventory Management\n- Forklift\n- WMS\nNice to have:\n- Shipping and Receiving\nResponsibilities:\n- Y\n- o\n- u\n-  \n- w\n- i\n- l\n- l\n-  \n- d\n- r\n- i\n- v\n- e\n-  \n- t\n- h\n- e\n-  \n- f\n- o\n- r\n- k\n- l\n- i\n- f\n- t\n- ,\n-  \n- r\n- u\n- n\n-  \n- t\n- h\n- e\n-  \n- W\n- M\n- S\n-  \n- a\n- n\n- d\n-  \n- o\n- w\n- n\n-  \n- i\n- n\n- v\n- e\n- n\n- t\n- o\n- r\n- y\n-  \n- m\n- a\n- n\n- a\n- g\n- e\n- m\n- e\n- n\n- t\n-  \n- o\n- n\n-  \n- t\n- h\n- e\n-  \n- w\n- a\n- r\n- e\n- h\n- o\n- u\n- s\n- e\n-  \n- f\n- l\n- o\n- o\n- r\n- ,\n-  \n- i\n- n\n- c\n- l\n- u\n- d\n- i\n- n\n- g\n-  \n- s\n- h\n- i\n- p\n- p\n- i\n- n\n- g\n-  \n- a\n- n\n- d\n-  \n- r\n- e\n- c\n- e\n- i\n- v\n- i\n- n\n- g\n- .\n"
+    },
+    {
+      "id": "p99",
+      "title": "CDL Class A Driver",
+      "company": "Northwind Data",
+      "family": "logistics",
+      "seniority": "mid",
+      "workplace_type": "onsite",
+      "location": "Chicago, IL",
+      "posted_days_ago": 2,
+      "required_skills": [
+        "cdl",
+        "dot_regulations",
+        "route_driving",
+        "hazmat"
+      ],
+      "preferred_skills": [
+        "load_securement"
+      ],
+      "description": "Requirements:\n- CDL\n- DOT Regulations\n- Route Driving\n- Hazmat\nNice to have:\n- Load Securement\nResponsibilities:\n- A\n-  \n- C\n- l\n- a\n- s\n- s\n-  \n- A\n-  \n- C\n- D\n- L\n-  \n- i\n- s\n-  \n- r\n- e\n- q\n- u\n- i\n- r\n- e\n- d\n- ;\n-  \n- y\n- o\n- u\n-  \n- k\n- n\n- o\n- w\n-  \n- D\n- O\n- T\n-  \n- r\n- e\n- g\n- u\n- l\n- a\n- t\n- i\n- o\n- n\n- s\n- ,\n-  \n- r\n- o\n- u\n- t\n- e\n-  \n- d\n- r\n- i\n- v\n- i\n- n\n- g\n-  \n- a\n- n\n- d\n-  \n- h\n- a\n- z\n- m\n- a\n- t\n-  \n- h\n- a\n- n\n- d\n- l\n- i\n- n\n- g\n- ,\n-  \n- a\n- n\n- d\n-  \n- y\n- o\n- u\n-  \n- o\n- w\n- n\n-  \n- l\n- o\n- a\n- d\n-  \n- s\n- e\n- c\n- u\n- r\n- e\n- m\n- e\n- n\n- t\n- .\n"
+    },
+    {
+      "id": "p100",
+      "title": "Office Coordinator",
+      "company": "Lumen Media",
+      "family": "admin",
+      "seniority": "entry",
+      "workplace_type": "onsite",
+      "location": "Chicago, IL",
+      "posted_days_ago": 7,
+      "required_skills": [],
+      "preferred_skills": [],
+      "description": "Requirements:\nResponsibilities:\n- S\n- c\n- h\n- e\n- d\n- u\n- l\n- e\n-  \n- m\n- e\n- e\n- t\n- i\n- n\n- g\n- s\n-  \n- a\n- n\n- d\n-  \n- m\n- a\n- n\n- a\n- g\n- e\n-  \n- t\n- h\n- e\n-  \n- f\n- r\n- o\n- n\n- t\n-  \n- d\n- e\n- s\n- k\n- .\n-  \n- K\n- e\n- e\n- p\n-  \n- r\n- e\n- c\n- o\n- r\n- d\n- s\n-  \n- a\n- n\n- d\n-  \n- o\n- r\n- d\n- e\n- r\n-  \n- s\n- u\n- p\n- p\n- l\n- i\n- e\n- s\n-  \n- f\n- o\n- r\n-  \n- t\n- h\n- e\n-  \n- o\n- f\n- f\n- i\n- c\n- e\n- .\n"
+    }
+  ]
+}

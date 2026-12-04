@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
 
 import aiosqlite
@@ -274,3 +275,36 @@ async def test_sqlite_merge_and_keyword_history_is_immutable(tmp_path) -> None:
             await conn.execute("UPDATE job_keyword_revisions SET revision_hash = 'x'")
         with pytest.raises(aiosqlite.Error):
             await conn.execute("DELETE FROM job_keyword_revisions")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["memory", "sqlite"])
+async def test_a_blank_version_column_does_not_mark_a_current_payload_stale(
+    kind, tmp_path
+) -> None:
+    """The stored payload is the source of truth for "current".
+
+    A posting written by an older path can carry the current requirements JSON
+    while the denormalized version column is blank.  Selection used to compare
+    the blank column, so the archive backfill re-selected those postings forever.
+    """
+    factory = await _factory(kind, tmp_path)
+    version = "requirements.v11"
+    if kind == "memory":
+        factory.jobs["job_1"]["requirements"] = {"version": version}
+    else:
+        async with aiosqlite.connect(tmp_path / "identity.sqlite") as conn:
+            await conn.execute(
+                "UPDATE jobs SET requirements_json = ?, "
+                "requirements_version = '' WHERE id = 'job_1'",
+                (json.dumps({"version": version}),),
+            )
+            await conn.commit()
+
+    async with factory() as uow:
+        missing = await uow.keywords.jobs_missing_revisions(
+            requirements_version=version
+        )
+
+    assert missing == ["job_2"], "the blank column must not outvote the payload"
+

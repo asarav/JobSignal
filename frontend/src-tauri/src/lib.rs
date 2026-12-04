@@ -32,7 +32,12 @@ pub use allowlist::{ALLOWED_METHODS, FORBIDDEN_PREFIXES, METHOD_TIMEOUTS, PROTOC
 /// Maximum NDJSON line accepted from the worker (8 MB, spec §15.1).
 pub const MAX_LINE_BYTES: usize = 8 * 1024 * 1024;
 /// How long a request waits for `worker.ready` / a worker restart.
-const READY_TIMEOUT: Duration = Duration::from_secs(15);
+///
+/// A cold start opens an archive of tens of thousands of postings: the schema
+/// migrations, the WAL replay and the plugin bootstrap routinely take longer
+/// than a quarter of a minute before `worker.ready` is printed. A shorter wait
+/// answered "worker is not available" for a worker that was still starting.
+const READY_TIMEOUT: Duration = Duration::from_secs(60);
 /// Fallback response timeout for a method without its own entry.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
 const MAX_RESTARTS: usize = 5;
@@ -145,16 +150,33 @@ fn startup_failure_from_line(line: &str) -> Option<Value> {
 }
 
 /// What a caller sees when the worker is not serving: the cause if it said
-/// one, the historical generic answer if not.
+/// one, the generic answer if not.
 fn unavailable_envelope_for(request_id: Option<&str>, failure: Option<&Value>) -> Value {
     match failure {
         Some(failure) => startup_failure_envelope(request_id, failure),
-        None => error_envelope(
-            request_id,
-            "internal.unexpected",
-            "worker is not available",
-        ),
+        None => not_ready_envelope(request_id),
     }
+}
+
+/// The answer a caller gets while the worker has not reported ready yet.
+///
+/// Nothing failed, the worker is still opening its database, so the answer is
+/// retryable: the same request succeeds once `worker.ready` arrives. A
+/// reported startup failure carries the worker's own, non-retryable, cause
+/// instead.
+fn not_ready_envelope(request_id: Option<&str>) -> Value {
+    json!({
+        "v": PROTOCOL_VERSION,
+        "type": "response",
+        "id": request_id,
+        "ok": false,
+        "error": {
+            "code": "internal.unexpected",
+            "message": "worker is not available",
+            "retryable": true,
+            "details": {}
+        }
+    })
 }
 
 /// An error envelope carrying the worker's own startup failure.
@@ -301,6 +323,20 @@ impl Supervisor {
                         MAX_RESTARTS,
                         RESTART_WINDOW
                     );
+                    // A caller waiting on a restart can no longer be served:
+                    // give it this cause instead of a retryable "not ready"
+                    // answer that would retry against a supervisor that has
+                    // already stopped.
+                    if let Ok(mut slot) = self.inner.startup_failure.lock() {
+                        *slot = Some(json!({
+                            "code": "internal.unexpected",
+                            "message": format!(
+                                "the worker stopped {MAX_RESTARTS} times within {:?}",
+                                RESTART_WINDOW
+                            ),
+                            "hint": "open Diagnostics for the worker log, then restart the app",
+                        }));
+                    }
                     break;
                 }
             }
@@ -468,7 +504,7 @@ impl Supervisor {
                     Some(&request_id),
                     "internal.unexpected",
                     &format!("failed to encode request: {error}"),
-                )
+                );
             }
         };
         line.push(b'\n');
@@ -937,11 +973,27 @@ mod tests {
     }
 
     #[test]
-    fn a_caller_without_a_reported_failure_gets_the_generic_answer() {
+    fn a_caller_without_a_reported_failure_gets_a_retryable_answer() {
         let envelope = unavailable_envelope_for(Some("req-2"), None);
         assert_eq!(envelope["ok"], false);
         assert_eq!(envelope["error"]["code"], "internal.unexpected");
         assert_eq!(envelope["error"]["message"], "worker is not available");
+        // The worker is still starting, so another attempt can succeed; the
+        // UI must not latch "Connection failed" on this answer.
+        assert_eq!(envelope["error"]["retryable"], true);
+    }
+
+    #[test]
+    fn a_reported_startup_failure_is_not_retryable() {
+        let failure = json!({
+            "code": "storage.migration_required",
+            "message": "migration checksum mismatch",
+            "hint": "run the repair script"
+        });
+        let envelope = unavailable_envelope_for(Some("req-3"), Some(&failure));
+        assert_eq!(envelope["error"]["code"], "storage.migration_required");
+        // Retrying cannot fix a start that already explained its cause.
+        assert_eq!(envelope["error"]["retryable"], false);
     }
 
     #[test]

@@ -295,7 +295,10 @@ class SqliteJobKeywordRepository:
             return [str(row["id"]) for row in await cur.fetchall()]
         cur = await self._conn.execute(
             "SELECT j.id FROM jobs AS j "
-            "WHERE (? != '' AND j.requirements_version != ?) "
+            "WHERE (? != '' AND COALESCE("
+            "  CASE WHEN json_valid(j.requirements_json) "
+            "       THEN json_extract(j.requirements_json, '$.version') END, "
+            "  j.requirements_version, '') != ?) "
             "   OR (? != '' AND NOT EXISTS ("
             "     SELECT 1 FROM job_keyword_revisions AS r "
             "     WHERE r.job_id = j.id AND r.taxonomy_version = ?"

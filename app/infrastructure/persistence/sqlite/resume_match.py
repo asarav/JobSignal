@@ -425,6 +425,22 @@ class SqliteMatchRepository:
         )
         return [dict(row) for row in await cur.fetchall()]
 
+    async def explanations_for_results(
+        self, result_ids: Sequence[str]
+    ) -> list[dict[str, Any]]:
+        """Explanations for a page of results in one read (no per-row query)."""
+        wanted = [str(value) for value in result_ids if value]
+        if not wanted:
+            return []
+        self._conn.row_factory = aiosqlite.Row
+        placeholders = ','.join('?' for _ in wanted)
+        cur = await self._conn.execute(
+            f"""SELECT * FROM matching_explanations
+               WHERE matching_result_id IN ({placeholders}) ORDER BY rowid""",
+            wanted,
+        )
+        return [dict(row) for row in await cur.fetchall()]
+
     async def list_explanations(self, result_id: str) -> list[dict[str, Any]]:
         self._conn.row_factory = aiosqlite.Row
         cur = await self._conn.execute(

@@ -831,9 +831,16 @@ async def main() -> int:
     # pointed at the same file turns every write into a race.
     instance_lock = InstanceLock(data_dir)
     if not instance_lock.acquire():
-        print(
-            f"worker: another instance already owns {data_dir}",
-            file=sys.stderr,
+        # Not a crash: another window owns this data directory. Report it in
+        # the structured startup line the shell reads, so the UI names the
+        # cause instead of the generic "worker is not available".
+        report_startup_failure(
+            PortError(
+                "storage.locked",
+                f"another Job Signal window is already using {data_dir}; "
+                "close it to use this one",
+            ),
+            data_dir,
         )
         return 3
     # The OS releases the lock on exit; the handler covers a clean shutdown.

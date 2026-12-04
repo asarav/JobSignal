@@ -121,6 +121,10 @@ class KeywordExtractor:
                 lowered, match.start(), match.end()
             ):
                 continue
+            if sid == "ms_excel" and _is_prose_excel(
+                lowered, match.start(), match.end()
+            ):
+                continue
             found.append((sid, match.start(), match.end()))
         found.sort(key=lambda item: (item[1], -(item[2] - item[1])))
         # One ref per span: the longest alias wins where aliases overlap.
@@ -163,6 +167,42 @@ _SWIFT_CONTEXT = re.compile(
     r"(?<![a-z0-9])(?:ios|ipados|macos|watchos|tvos|xcode|swiftui|uikit|"
     r"objective-c|app store)(?![a-z0-9])"
 )
+
+
+#: Contexts that make a bare "excel" the spreadsheet tool rather than the
+#: verb ("you will excel in a fast-paced environment") or a generic
+#: office-suite aside ("Word, Outlook, and Excel").
+_EXCEL_CONTEXT = re.compile(
+    r"(?<![a-z0-9])(?:spreadsheets?|pivot\s+tables?|pivot\s+charts?|"
+    r"vlookup|xlookup|formulas?|worksheets?|workbooks?|google\s+sheets|"
+    r"ms\s+office|microsoft\s+office|data\s+entry|macros?)(?![a-z0-9])"
+)
+
+
+def _is_prose_excel(text: str, start: int, end: int) -> bool:
+    """Whether a bare ``excel`` is ordinary prose, not the spreadsheet tool.
+
+    ``Excel`` is also a verb ("you will excel here") and a name in an
+    office-suite list ("Word, Outlook, and Excel") that names the product
+    without stating a spreadsheet capability.  Specificity gate: only the
+    bare word is guarded; qualified aliases such as ``ms excel`` and
+    ``excel spreadsheets`` bypass this guard.  Context gate: the bare word
+    counts only when its sentence carries an explicit spreadsheet cue.
+    """
+    if _match_key(text[start:end]) != "excel":
+        return False
+    sentence_start = max(
+        text.rfind(".", 0, start),
+        text.rfind("\n", 0, start),
+        text.rfind(";", 0, start),
+    ) + 1
+    tail = text[end:]
+    cuts = [
+        index for index in (tail.find("."), tail.find("\n"), tail.find(";"))
+        if index >= 0
+    ]
+    sentence_end = end + (min(cuts) if cuts else len(tail))
+    return _EXCEL_CONTEXT.search(text[sentence_start:sentence_end]) is None
 
 
 def _is_prose_swift(text: str, start: int, end: int) -> bool:

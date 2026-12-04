@@ -12,9 +12,15 @@ Usage::
     python scripts/eval_quality.py                # print the metrics
     python scripts/eval_quality.py --write-baseline
     python scripts/eval_quality.py --check        # regression gate
+    python scripts/eval_quality.py --archive --data-dir <dir>  # this install
 
 ``--check`` fails when a core metric falls more than ``TOLERANCE`` below the
 committed baseline.  It is a regression gate, not a quality floor.
+
+``--archive`` adds read-only diagnostics from a real data directory: the
+archive-wide share of postings with any requirement, the share with at least one
+required skill, the stored fit histogram, dimension availability and the stored
+reason-code counts.  It never writes to the archive.
 """
 
 from __future__ import annotations
@@ -27,6 +33,7 @@ import sqlite3
 import statistics
 import sys
 import tempfile
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -36,9 +43,13 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from app.application.config import AppConfig  # noqa: E402
 from app.domain.models.matching import ScoringConfig  # noqa: E402
 from app.domain.services.calibration import expected_calibration_error  # noqa: E402
-from app.domain.services.job_requirements import analyze_job  # noqa: E402
+from app.domain.services.job_requirements import (  # noqa: E402
+    _normalizer,
+    analyze_job,
+)
 from app.domain.services.matching import (  # noqa: E402
     CompensationStrategy,
     ExperienceSeniorityStrategy,
@@ -54,7 +65,16 @@ from app.infrastructure.persistence.sqlite.migrator import migrate  # noqa: E402
 from app.infrastructure.persistence.sqlite.uow import SqliteUnitOfWorkFactory  # noqa: E402
 
 QUALITY_DIR = ROOT / "benchmarks" / "quality"
-BASELINE_PATH = QUALITY_DIR / "baseline.json"
+#: ``archive`` is the committed gold taken from real archive records (the
+#: baseline and CI gate); ``fixture`` is the small authored corpus.
+GOLD_DIRS = {
+    "archive": QUALITY_DIR / "archive",
+    "fixture": QUALITY_DIR / "fixture",
+}
+BASELINES = {
+    "archive": QUALITY_DIR / "baseline.json",
+    "fixture": QUALITY_DIR / "fixture" / "baseline.json",
+}
 NOW = datetime(2026, 11, 20, 12, 0, tzinfo=UTC)
 TOLERANCE = 0.02
 
@@ -70,8 +90,8 @@ MODEL = WeightedScoringModel()
 CONFIG = ScoringConfig(model_id="fit.weighted_v1", model_version="eval", weights={})
 
 
-def load(name: str) -> dict[str, Any]:
-    return json.loads((QUALITY_DIR / name).read_text(encoding="utf-8"))
+def load(name: str, gold: str = "archive") -> dict[str, Any]:
+    return json.loads((GOLD_DIRS[gold] / name).read_text(encoding="utf-8"))
 
 
 def ndcg_at_k(labels: list[int], k: int = 10) -> float:
@@ -103,6 +123,32 @@ def mrr_at_k(relevance: list[int], k: int = 10) -> float:
         if value > 0:
             return 1.0 / (index + 1)
     return 0.0
+
+
+def recall_at_k(labels: list[int], k: int = 20) -> float:
+    """The share of relevant pairs that reach the top ``k``."""
+    relevant = sum(1 for label in labels if label > 0)
+    if relevant == 0:
+        return 0.0
+    return sum(1 for label in labels[:k] if label > 0) / relevant
+
+
+FIT_BUCKETS = ((0.0, 0.2), (0.2, 0.4), (0.4, 0.6), (0.6, 0.8), (0.8, 1.0001))
+
+
+def _bucket(low: float, high: float) -> str:
+    return f"{low:.1f}-{min(high, 1.0):.1f}"
+
+
+def fit_histogram(fits: list[float]) -> dict[str, int]:
+    """Count fits per 0.2 bucket, from 0.0-0.2 through 0.8-1.0."""
+    histogram = {_bucket(low, high): 0 for low, high in FIT_BUCKETS}
+    for fit in fits:
+        for low, high in FIT_BUCKETS:
+            if low <= fit < high:
+                histogram[_bucket(low, high)] += 1
+                break
+    return histogram
 
 
 def prf(predicted: set[str], truth: set[str]) -> tuple[int, int, int]:
@@ -161,6 +207,7 @@ def evaluate_matching(
 
     ndcgs: list[float] = []
     precisions: list[float] = []
+    recalls: list[float] = []
     fits: list[float] = []
     relevant_fits: list[float] = []
     outcomes: list[float] = []
@@ -170,6 +217,10 @@ def evaluate_matching(
         profile = _profile(resume, skill_idf, token_idf)
         scored = []
         for posting in postings:
+            # Unlabelled pairs are unjudged, not negative: scoring them as a
+            # zero label would punish every posting outside the labelled set.
+            if (resume["id"], posting["id"]) not in labels:
+                continue
             result = MODEL.evaluate(
                 profile,
                 _job_dict(posting),
@@ -193,9 +244,14 @@ def evaluate_matching(
         ordered = [label for _fit, label, _result in scored]
         ndcgs.append(ndcg_at_k(ordered))
         precisions.append(precision_at_k(ordered))
+        recalls.append(recall_at_k(ordered))
     return {
         "matching_ndcg10": round(statistics.fmean(ndcgs), 6),
         "matching_precision3": round(statistics.fmean(precisions), 6),
+        "matching_recall20": round(statistics.fmean(recalls), 6)
+        if recalls
+        else 0.0,
+        "fit_histogram": fit_histogram(fits),
         # The cap shares describe the postings the labels call relevant; a
         # cross-role pair is capped by the role gate on purpose.
         "relevant_fit_mean": round(statistics.fmean(relevant_fits), 6)
@@ -233,10 +289,15 @@ def evaluate_skills(postings: list[dict[str, Any]]) -> dict[str, Any]:
     precision = tp / predicted if predicted else 0.0
     recall = tp / actual if actual else 0.0
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    with_required = sum(1 for posting in postings if posting.get("required_skills"))
     return {
         "skill_precision": round(precision, 6),
         "skill_recall": round(recall, 6),
         "skill_f1": round(f1, 6),
+        "required_skill_coverage": round(with_required / max(1, len(postings)), 6),
+        "cap_reason_counts": {
+            "missing_job_skills_fit_cap": len(postings) - with_required
+        },
     }
 
 
@@ -328,12 +389,134 @@ def evaluate_search(
     return asyncio.run(_search_metrics(path, queries))
 
 
-def run() -> dict[str, Any]:
-    postings = load("postings.json")["postings"]
-    resumes = load("resumes.json")["resumes"]
-    pairs = load("pairs.json")["pairs"]
-    queries = load("queries.json")["queries"]
-    metrics: dict[str, Any] = {"version": "quality.v1"}
+def taxonomy_version() -> str:
+    """The taxonomy version the extractor currently resolves aliases with."""
+    return str(_normalizer().taxonomy_version())
+
+
+def evaluate_archive(
+    data_dir: Path, *, stored_only: bool = False
+) -> dict[str, Any]:
+    """Read-only diagnostics from a real install; it never writes there."""
+    path = data_dir / AppConfig().paths.db_name
+    if not path.exists():
+        raise FileNotFoundError(f"no archive database at {path}")
+    with closing(sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)) as conn:
+        total = int(conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0])
+        rows = conn.execute(
+            "SELECT requirements_json FROM jobs WHERE requirements_json IS NOT NULL"
+        ).fetchall()
+        required = 0
+        versions: dict[str, dict[str, int]] = {}
+        for raw in rows:
+            try:
+                parsed = json.loads(raw[0] or "{}")
+            except (TypeError, json.JSONDecodeError):
+                continue
+            version = str(parsed.get("version") or "unknown")
+            counts = versions.setdefault(version, {"rows": 0, "with_required": 0})
+            counts["rows"] += 1
+            if parsed.get("required_skills"):
+                counts["with_required"] += 1
+                required += 1
+        # Every stored posting goes through the current extractor: a mixed
+        # analysis version can make the stored figure understate the code.
+        # Bulk crawl sources repeat the same ad text, so the description text
+        # is extracted once and reused; progress goes to stderr.
+        current: int | None = None if stored_only else 0
+        seen: dict[str, bool] = {}
+        done = 0
+        live_rows: list[tuple[Any, Any]] = []
+        if not stored_only:
+            live_rows = list(
+                conn.execute("SELECT title, description_text FROM jobs")
+            )
+        for title, description in live_rows:
+            done += 1
+            text = description or ""
+            found = seen.get(text)
+            if found is None:
+                found = bool(analyze_job(title or "", text).required_skills)
+                seen[text] = found
+            if found:
+                current += 1
+            if done % 2000 == 0:
+                print(
+                    f"archive: {done} postings extracted",
+                    file=sys.stderr,
+                    flush=True,
+                )
+        keyword_rows = int(
+            conn.execute("SELECT COUNT(*) FROM job_keywords").fetchone()[0]
+        )
+        revisions = int(
+            conn.execute(
+                "SELECT COUNT(*) FROM job_keyword_revisions"
+            ).fetchone()[0]
+        )
+        current_revisions = int(
+            conn.execute(
+                "SELECT COUNT(*) FROM job_keyword_revisions "
+                "WHERE taxonomy_version = ?",
+                (taxonomy_version(),),
+            ).fetchone()[0]
+        )
+        fits = [
+            float(row[0])
+            for row in conn.execute(
+                "SELECT fit_score FROM matching_results WHERE fit_score IS NOT NULL"
+            )
+        ]
+        coverage = [
+            float(row[0])
+            for row in conn.execute(
+                "SELECT dimension_coverage FROM matching_results "
+                "WHERE dimension_coverage IS NOT NULL"
+            )
+        ]
+        available = conn.execute(
+            "SELECT SUM(available), COUNT(*) FROM matching_dimension_scores"
+        ).fetchone()
+        reasons = dict(
+            conn.execute(
+                "SELECT reason_code, COUNT(*) FROM matching_explanations "
+                "GROUP BY reason_code ORDER BY reason_code"
+            ).fetchall()
+        )
+    metrics: dict[str, Any] = {
+        "archive.postings": total,
+        "archive.requirements_share": round(len(rows) / total, 6) if total else 0.0,
+        "archive.stored_required_skill_coverage": round(required / total, 6)
+        if total
+        else 0.0,
+        "archive.keyword_revisions": revisions,
+        "archive.keyword_rows": keyword_rows,
+        "archive.current_keyword_revisions": current_revisions,
+        "archive.requirements_versions": versions,
+        "archive.matches": len(fits),
+        "archive.fit_mean": round(statistics.fmean(fits), 6) if fits else 0.0,
+        "archive.fit_histogram": fit_histogram(fits),
+        "archive.dimension_coverage": round(statistics.fmean(coverage), 6)
+        if coverage
+        else 0.0,
+        "archive.dimension_available": round((available[0] or 0) / available[1], 6)
+        if available[1]
+        else 0.0,
+        "archive.cap_reason_counts": reasons,
+    }
+    if current is not None:
+        metrics["archive.current_required_skill_coverage"] = (
+            round(current / total, 6) if total else 0.0
+        )
+    return metrics
+
+
+def run(gold: str = "archive") -> dict[str, Any]:
+    postings = load("postings.json", gold)["postings"]
+    resumes = load("resumes.json", gold)["resumes"]
+    pairs = load("pairs.json", gold)["pairs"]
+    queries = load("queries.json", gold)["queries"]
+    metrics: dict[str, Any] = {"version": "quality.v2", "gold": gold}
     metrics.update(evaluate_matching(postings, resumes, pairs))
     metrics.update(evaluate_skills(postings))
     metrics.update(evaluate_search(postings, queries))
@@ -343,6 +526,7 @@ def run() -> dict[str, Any]:
 CORE = (
     "matching_ndcg10",
     "matching_precision3",
+    "matching_recall20",
     "skill_f1",
     "search_mrr10",
     "search_ndcg10",
@@ -367,21 +551,50 @@ def check_metrics(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--gold",
+        choices=sorted(GOLD_DIRS),
+        default="archive",
+        help="which committed gold sets to score (default: archive)",
+    )
     parser.add_argument("--write-baseline", action="store_true")
     parser.add_argument("--check", action="store_true")
+    parser.add_argument(
+        "--stored-only",
+        action="store_true",
+        help="with --archive: read the stored picture, skip the costly live scan",
+    )
+    parser.add_argument(
+        "--archive",
+        action="store_true",
+        help="add read-only diagnostics from a real data directory",
+    )
+    parser.add_argument(
+        "--data-dir",
+        type=Path,
+        default=None,
+        help="the data directory for --archive (it is only ever opened read-only)",
+    )
     args = parser.parse_args()
-    metrics = run()
+    if args.archive and args.data_dir is None:
+        parser.error("--archive needs --data-dir")
+    metrics = run(args.gold)
+    if args.archive:
+        metrics.update(
+        evaluate_archive(args.data_dir, stored_only=args.stored_only)
+    )
+    baseline_path = BASELINES[args.gold]
     if args.write_baseline:
-        BASELINE_PATH.write_text(
+        baseline_path.write_text(
             json.dumps(metrics, indent=2, sort_keys=True) + "\n", encoding="utf-8"
         )
         print(json.dumps(metrics, indent=2, sort_keys=True))
         return 0
     if args.check:
-        if not BASELINE_PATH.exists():
-            print(f"missing baseline: {BASELINE_PATH}", file=sys.stderr)
+        if not baseline_path.exists():
+            print(f"missing baseline: {baseline_path}", file=sys.stderr)
             return 1
-        baseline = json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
+        baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
         failures = check_metrics(metrics, baseline)
         if failures:
             print("\n".join(failures), file=sys.stderr)

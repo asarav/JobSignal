@@ -1,0 +1,1007 @@
+{
+  "version": "quality.v2",
+  "source": "archive",
+  "label_rule": "2 when >=70% of required skills are present, 1 at >=30% or strong preferred overlap (>=50%), else 0",
+  "pairs": [
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_0004a0603f9a",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_03bc21890417",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_0863f18d1712",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_0c81dfa69293",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_1080e0c37086",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_145023424a35",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_1794d5aa0424",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_1b01d547af2f",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_1f727c654f5e",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_232a1aba12f5",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_26b367b8f40e",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_294b76c16799",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_2cd8c90ee43b",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_3013833296ce",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_345906bf1eb1",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_38637dc4fa4d",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_3b9177ac63df",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_3fa62ce9ff4b",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_42f48e9ae987",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_464bb8dba3fc",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_49fbd96e228e",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_4e20400c3d81",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_51f632466bed",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_559f831fab31",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_59d0e9cc70f6",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_5de0b6ead653",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_61430c6b7abb",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_64f37a5fbaf3",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_68b5e368a3c7",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_6ca23f826415",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_6ff7ec4acf4d",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_735fcad9e89e",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_772143d04c24",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_7aa9c6f9a3bd",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_7e532b445950",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_8193774d72e4",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_85671a6a8bbc",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_891632b9bd46",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_8d4c07359510",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_916dcb0985f0",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_9556dc6e86a1",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_98e786e5cff9",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_9c5992518550",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_a041cd359338",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_a48c74972c65",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_a8093fd00bd6",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_abf5cf89680f",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_aeefe584a5ab",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_b2bdfcb86570",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_b5a413076bc7",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_b8982319b58b",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_bc61884e06bc",
+      "label": 1
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_c059370511b0",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_c404ed7314f3",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_c7c18fcd97b9",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_cb240dd6860b",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_cf4fb90eb480",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_d209d802d1c1",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_d53ee4f515d0",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_d8942dccde16",
+      "label": 2
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_dc67e522e5d9",
+      "label": 1
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_dff20181d80a",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_e40c705e897d",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_e7e934904cb3",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_ebce3285ee15",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_ef9acacd4ffc",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_f3068011c179",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_f5f8c37bb5ce",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_f8f8159a2103",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_fc57f0e91da9",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_000949d88798",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_080f13317f98",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_0fb1226cc5d1",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_18206d93c3ae",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_1ffa1748df97",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_28207cc59e1f",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_3128032a4c09",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_397743333197",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_42b6be217b80",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_4ab96fddf820",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_52dd3aa8262e",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_5b1a905d064f",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_636e891a4b3b",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_6cdf3bbe8bb1",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_75b8a754efe0",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_7e625f8cb5b8",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_874353702e88",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_909651db5317",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_9810c843db94",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_a07a3de611f6",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_a8baeed23d54",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_b1b69173eaa7",
+      "label": 2
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_ba6debbd7074",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_c242568573b5",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_cc403755ceb4",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_d5ddf20ef31e",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_de8c542737a9",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_e6d84175aad2",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_ee8ec5dca59e",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_abcc280c6f28",
+      "job_id": "job_f61870c05d93",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_0004a0603f9a",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_03bc21890417",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_0863f18d1712",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_0c81dfa69293",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_1080e0c37086",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_145023424a35",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_1794d5aa0424",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_1b01d547af2f",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_1f727c654f5e",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_232a1aba12f5",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_26b367b8f40e",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_294b76c16799",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_2cd8c90ee43b",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_3013833296ce",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_345906bf1eb1",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_38637dc4fa4d",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_3b9177ac63df",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_3fa62ce9ff4b",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_42f48e9ae987",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_464bb8dba3fc",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_49fbd96e228e",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_4e20400c3d81",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_51f632466bed",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_559f831fab31",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_59d0e9cc70f6",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_5de0b6ead653",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_61430c6b7abb",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_64f37a5fbaf3",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_68b5e368a3c7",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_6ca23f826415",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_6ff7ec4acf4d",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_735fcad9e89e",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_772143d04c24",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_7aa9c6f9a3bd",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_7e532b445950",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_8193774d72e4",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_85671a6a8bbc",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_891632b9bd46",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_8d4c07359510",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_916dcb0985f0",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_9556dc6e86a1",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_98e786e5cff9",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_9c5992518550",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_a041cd359338",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_a48c74972c65",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_a8093fd00bd6",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_abf5cf89680f",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_aeefe584a5ab",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_b2bdfcb86570",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_b5a413076bc7",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_b8982319b58b",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_bc61884e06bc",
+      "label": 1
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_c059370511b0",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_c404ed7314f3",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_c7c18fcd97b9",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_cb240dd6860b",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_cf4fb90eb480",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_d209d802d1c1",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_d53ee4f515d0",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_d8942dccde16",
+      "label": 2
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_dc67e522e5d9",
+      "label": 1
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_dff20181d80a",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_e40c705e897d",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_e7e934904cb3",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_ebce3285ee15",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_ef9acacd4ffc",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_f3068011c179",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_f5f8c37bb5ce",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_f8f8159a2103",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_fc57f0e91da9",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_000949d88798",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_080f13317f98",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_0fb1226cc5d1",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_18206d93c3ae",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_1ffa1748df97",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_28207cc59e1f",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_3128032a4c09",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_397743333197",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_42b6be217b80",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_4ab96fddf820",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_52dd3aa8262e",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_5b1a905d064f",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_636e891a4b3b",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_6cdf3bbe8bb1",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_75b8a754efe0",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_7e625f8cb5b8",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_874353702e88",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_909651db5317",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_9810c843db94",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_a07a3de611f6",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_a8baeed23d54",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_b1b69173eaa7",
+      "label": 2
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_ba6debbd7074",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_c242568573b5",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_cc403755ceb4",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_d5ddf20ef31e",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_de8c542737a9",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_e6d84175aad2",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_ee8ec5dca59e",
+      "label": 0
+    },
+    {
+      "resume_id": "resume_e38937b93f35",
+      "job_id": "job_f61870c05d93",
+      "label": 0
+    }
+  ]
+}

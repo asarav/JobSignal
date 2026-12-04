@@ -1,5 +1,5 @@
 {
-  "version": "taxonomy.v2.5",
+  "version": "taxonomy.v2.7",
   "skills": [
     {
       "id": "python",
@@ -248,12 +248,12 @@
       "id": "swift",
       "canonical": "Swift",
       "category": "language",
-        "aliases": [
-   "swift language",
-   "swiftlang",
-   "ios swift"
-  ],
-  "match_canonical": true
+      "aliases": [
+        "swift language",
+        "swiftlang",
+        "ios swift"
+      ],
+      "match_canonical": true
     },
     {
       "id": "objective_c",
@@ -2420,7 +2420,8 @@
         "ms excel",
         "microsoft excel",
         "excel spreadsheets",
-        "advanced excel"
+        "advanced excel",
+        "excel"
       ]
     },
     {
@@ -4451,7 +4452,6 @@
       "canonical": "Office Administration",
       "category": "admin",
       "aliases": [
-        "administrative support",
         "administrative assistance"
       ]
     },

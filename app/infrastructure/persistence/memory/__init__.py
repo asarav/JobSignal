@@ -921,11 +921,17 @@ class InMemoryCrawlRunRepository:
         ordered = sorted(self._store.values(), key=stamp, reverse=True)
         latest = ordered[0] if ordered else None
         running = sum(1 for run in self._store.values() if run.get("status") == "running")
-        errors = [run for run in ordered if run.get("error")]
+        # The error of the latest run, not the latest error ever recorded: a
+        # failure from days ago must not outlive the pass that replaced it.
+        last_error = (
+            str(latest["error"])
+            if latest is not None and latest.get("error")
+            else None
+        )
         return (
             {"started_at": latest.get("started_at")} if latest else None,
             running,
-            str(errors[0]["error"]) if errors else None,
+            last_error,
         )
 
     async def count_running(self) -> int:
@@ -1384,6 +1390,14 @@ class InMemoryMatchRepository:
         for result_id in wanted:
             for dimension in self._dimensions.get(result_id, []):
                 rows.append({"matching_result_id": result_id, **dict(dimension)})
+        return rows
+
+    async def explanations_for_results(self, result_ids):
+        wanted = [str(value) for value in result_ids if value]
+        rows = []
+        for result_id in wanted:
+            for explanation in self._explanations.get(result_id, []):
+                rows.append({"matching_result_id": result_id, **dict(explanation)})
         return rows
 
     async def get_weights(self, profile_id):

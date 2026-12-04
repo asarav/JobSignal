@@ -92,8 +92,15 @@ input hash, so recomputing over unchanged inputs is cheap.
 - `tests/unit/test_ranking.py` — the policy matrix, factor maths and explanations.
 - `tests/integration/test_ranked_jobs.py` — ordering, hiding, `include_hidden`
   and the reported window over a real in-memory unit of work.
-- `scripts/eval_quality.py` — the committed gold corpus: matching NDCG@10,
-  precision@3, skill extraction F1, search MRR/NDCG and calibration error.
+- `scripts/eval_quality.py` — the archive-grounded gold corpus (100 real
+  postings, 2 real resume versions, 200 pairs, 40 queries, each with its source
+  row id and redaction note): matching NDCG@10, precision@3, recall@20, skill
+  extraction precision/recall/F1, search MRR/NDCG, the fit histogram,
+  required-skill coverage, cap counts and calibration error. `--check` is the CI
+  regression gate; `--gold fixture` scores the fast authored fixture instead;
+  `--archive --data-dir <dir>` adds read-only archive-wide diagnostics.
+  `benchmarks/quality/README.md` records the rubric, provenance, row ids and
+  redaction policy.
 - `frontend/src/components/RiskBadge.test.tsx` — the badge names the class and
   the confidence, renders nothing without evidence, and never shows a bare
   percentage.

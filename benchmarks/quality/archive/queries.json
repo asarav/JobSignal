@@ -1,0 +1,262 @@
+{
+  "version": "quality.v2",
+  "source": "archive",
+  "queries": [
+    {
+      "query": "Patient Care",
+      "expected": [
+        "job_2cd8c90ee43b",
+        "job_dff20181d80a"
+      ]
+    },
+    {
+      "query": "Merchandising",
+      "expected": [
+        "job_0c81dfa69293",
+        "job_1b01d547af2f",
+        "job_38637dc4fa4d",
+        "job_b5a413076bc7"
+      ]
+    },
+    {
+      "query": "Assembly",
+      "expected": [
+        "job_a8093fd00bd6",
+        "job_abf5cf89680f",
+        "job_e6d84175aad2"
+      ]
+    },
+    {
+      "query": "CDL",
+      "expected": [
+        "job_294b76c16799",
+        "job_a48c74972c65",
+        "job_e7e934904cb3"
+      ]
+    },
+    {
+      "query": "Retail Sales",
+      "expected": [
+        "job_38637dc4fa4d"
+      ]
+    },
+    {
+      "query": "Classroom Management",
+      "expected": [
+        "job_735fcad9e89e",
+        "job_aeefe584a5ab"
+      ]
+    },
+    {
+      "query": "CPR",
+      "expected": [
+        "job_03bc21890417",
+        "job_51f632466bed"
+      ]
+    },
+    {
+      "query": "Customer Service",
+      "expected": [
+        "job_64f37a5fbaf3",
+        "job_f5f8c37bb5ce"
+      ]
+    },
+    {
+      "query": "Epic",
+      "expected": [
+        "job_0863f18d1712",
+        "job_98e786e5cff9"
+      ]
+    },
+    {
+      "query": "Food Safety",
+      "expected": [
+        "job_1080e0c37086"
+      ]
+    },
+    {
+      "query": "Freight",
+      "expected": [
+        "job_294b76c16799",
+        "job_7e532b445950"
+      ]
+    },
+    {
+      "query": "Linux",
+      "expected": [
+        "job_bc61884e06bc",
+        "job_d8942dccde16"
+      ]
+    },
+    {
+      "query": "Microsoft Excel",
+      "expected": [
+        "job_cb240dd6860b"
+      ]
+    },
+    {
+      "query": "Microsoft Office",
+      "expected": [
+        "job_c404ed7314f3",
+        "job_18206d93c3ae"
+      ]
+    },
+    {
+      "query": "Python",
+      "expected": [
+        "job_bc61884e06bc",
+        "job_d8942dccde16"
+      ]
+    },
+    {
+      "query": "Sanitation",
+      "expected": [
+        "job_1b01d547af2f"
+      ]
+    },
+    {
+      "query": "ACLS",
+      "expected": [
+        "job_03bc21890417"
+      ]
+    },
+    {
+      "query": "Agile",
+      "expected": [
+        "job_b1b69173eaa7"
+      ]
+    },
+    {
+      "query": "Android",
+      "expected": [
+        "job_891632b9bd46"
+      ]
+    },
+    {
+      "query": "Audit",
+      "expected": [
+        "job_772143d04c24"
+      ]
+    },
+    {
+      "query": "Bilingual",
+      "expected": [
+        "job_c059370511b0"
+      ]
+    },
+    {
+      "query": "Civil Engineering",
+      "expected": [
+        "job_6ca23f826415"
+      ]
+    },
+    {
+      "query": "Data Entry",
+      "expected": [
+        "job_cb240dd6860b"
+      ]
+    },
+    {
+      "query": "Data Modeling",
+      "expected": [
+        "job_dc67e522e5d9"
+      ]
+    },
+    {
+      "query": "Docker",
+      "expected": [
+        "job_bc61884e06bc"
+      ]
+    },
+    {
+      "query": "DOT Regulations",
+      "expected": [
+        "job_7e532b445950"
+      ]
+    },
+    {
+      "query": "Elasticsearch",
+      "expected": [
+        "job_dc67e522e5d9"
+      ]
+    },
+    {
+      "query": "First Aid",
+      "expected": [
+        "job_51f632466bed"
+      ]
+    },
+    {
+      "query": "Flutter",
+      "expected": [
+        "job_891632b9bd46"
+      ]
+    },
+    {
+      "query": "Forklift",
+      "expected": [
+        "job_a48c74972c65"
+      ]
+    },
+    {
+      "query": "FPGA",
+      "expected": [
+        "job_f8f8159a2103"
+      ]
+    },
+    {
+      "query": "GCP",
+      "expected": [
+        "job_b8982319b58b"
+      ]
+    },
+    {
+      "query": "Git",
+      "expected": [
+        "job_d8942dccde16"
+      ]
+    },
+    {
+      "query": "Inventory Management",
+      "expected": [
+        "job_559f831fab31"
+      ]
+    },
+    {
+      "query": "Field Roof Inspector  - (Finger Lakes, NY)",
+      "expected": [
+        "job_0004a0603f9a"
+      ]
+    },
+    {
+      "query": "Inpatient RN Progressive Care Unit",
+      "expected": [
+        "job_03bc21890417"
+      ]
+    },
+    {
+      "query": "Staff Scheduler - Internal Medicine",
+      "expected": [
+        "job_0863f18d1712"
+      ]
+    },
+    {
+      "query": "Wellness Consultant - Commercial",
+      "expected": [
+        "job_0c81dfa69293"
+      ]
+    },
+    {
+      "query": "Loblaws Food Sampling Brand Ambassador -Longueuil",
+      "expected": [
+        "job_1080e0c37086"
+      ]
+    },
+    {
+      "query": "2nd & 3rd Shift Production Painter",
+      "expected": [
+        "job_145023424a35"
+      ]
+    }
+  ]
+}

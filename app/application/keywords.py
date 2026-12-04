@@ -167,7 +167,11 @@ class KeywordPersistenceService:
                 job = await ensure_requirements(uow, job)
                 await self.persist_for_job(uow, job, now)
                 processed += 1
-            remaining = len(await uow.keywords.jobs_missing_revisions(**options))
+            count_options = dict(options)
+            count_options["limit"] = 1_000_000
+            remaining = len(
+                await uow.keywords.jobs_missing_revisions(**count_options)
+            )
             await uow.commit()
         return {
             "processed": processed,

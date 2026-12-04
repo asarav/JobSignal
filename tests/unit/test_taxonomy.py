@@ -75,6 +75,35 @@ def test_bare_swift_needs_apple_context() -> None:
     assert "swift" in analysis.required_skills
 
 
+def test_bare_excel_needs_spreadsheet_context() -> None:
+    """A bare "Excel" counts only when its sentence states a capability.
+
+    The word is also a verb and a name in a generic office-suite list, so it is
+    a context-guarded alias: qualified forms still match on their own.
+    """
+    extractor = KeywordExtractor()
+    assert "ms_excel" not in extractor.mentions(
+        "You will excel in a fast-paced environment; we help you excel here."
+    )
+    assert "ms_excel" not in extractor.mentions(
+        "Strong working knowledge of Word, Outlook, and Excel."
+    )
+    assert "ms_excel" in extractor.mentions(
+        "Proficiency with Excel, including pivot tables and VLOOKUP."
+    )
+    assert "ms_excel" in extractor.mentions("Build Excel spreadsheets for the team.")
+    assert "ms_excel" in extractor.mentions("Advanced Excel required.")
+    assert "ms_excel" in extractor.mentions("Proficiency in Microsoft Excel.")
+    # "excel formulas" is a qualified alias of VLOOKUP, so only a bare
+    # mention with a spreadsheet cue reaches Microsoft Excel here.
+    analysis = analyze_job(
+        "Data Analyst",
+        "Qualifications:\n- Excel pivot tables and charts\n"
+        "Responsibilities:\n- Report weekly numbers.",
+    )
+    assert "ms_excel" in analysis.required_skills
+
+
 def test_non_technical_requirements_are_extracted() -> None:
     analysis = analyze_job(
         "Caregiver",

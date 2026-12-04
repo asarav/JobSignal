@@ -1,0 +1,128 @@
+{
+  "version": "quality.v2",
+  "source": "archive",
+  "resumes": [
+    {
+      "id": "resume_abcc280c6f28",
+      "source": {
+        "table": "resume_versions",
+        "row_id": "rv_abcc280c6f28",
+        "label": "Imported",
+        "candidate_profile": "default"
+      },
+      "redactions": [
+        "email:3",
+        "name:3",
+        "home_location:1"
+      ],
+      "text": "[redacted-name] \nExperienced Full-Stack Engineer and Team Lead | 8+ years | Published Scientist\nLocation: [redacted-home-location] \nPhone: (+1)248.252.8492 \nCitizenship: United States\nGithub: github.com/asarav\n \nTECHNICAL SKILLS: \n• \nAreas of Expertise: Software Management and Leadership, AI Automation and Workflows, \nOptimization/Performance, Full Stack Development, System Design, Conversational AI, NLP, Responsive \nFrontends, Human-Robot Interaction, Localization, Scientific Research and Publication, Microservices \n• \nProgramming Languages and Frameworks: Django, Python, DRF, SQL, Flask, ReactJs, Javascript/Typescript, \nHTML/JSX, SASS/CSS, Angular, MaterialUI, Bootstrap, i18n, l10n, Sklearn, Webpack/Vite, C# \n• \nOther Technologies and Processes: Docker, Git (version control), Jenkins, AWS Console and Services (S3, \nLambda, CloudWatch, EC2, ECS, SQS, SNS, CloudFront), OpenSearch, MCP, Apache Airflow, Furhat Social \nRobot, Jira (Atlassian), Agile, Scrum, NPM, GitHub Copilot, Cursor, Claude Code, OpenCode, Snyk, Postman, \nRAG, Redis, Rest API, Slack, State Management, Prototyping, SDLC, ADLC \nRESEARCH AND PUBLICATIONS: \n• \nA. Saravanan et al. Giving Social Robots a Conversational Memory for Motivational Experience Sharing. In 31st \nIEEE International Conference on Robot and Human Interactive Communication (RO-MAN). 2022. \n• \nM. Tsfasman, A. Saravanan, et al. Towards a Real-time Measure of the Perception of Anthropomorphism in \nHuman-robot Interaction. In Proceedings of the ACM 2nd Workshop on Multimodal Conversational AI. 2021. \nWORK EXPERIENCE: \n• \nCoupa Senior Software Engineer (Remote) – 2025 to present \no \nOwn frontend delivery for supply chain design and planning applications (React, TypeScript, Redux, SCSS, \nGoJS, SignalR, Nginx, Webpack/Vite), partnering with QE and backend engineers to ship features within \nthe dataflows, modeler, and Navi AI agent projects for the Coupa Supply Chain Optimization Platform. \no \nDrove AI-assisted development: authored LLM rules and skills that automate coding tasks, validate AI-\ngenerated code, and minimize token usage, enabling refactors of tens of thousands of lines across \nmultiple repositories with Cursor, Claude Code, and Opencode (AWS Bedrock). \no \nConfigured MCPs so LLM coding agents can retrieve internal and external data and complete Jira sprint \nitems, regardless of the agent or provider used. \no \nMigrated all frontend repositories from npm to pnpm to improve build times, and delivered a full rebrand \nof SCDP-owned frontend applications using the in-house ClarityUI library along with MUI. \no \nCut React Testing Library setup time by over 30% across thousands of unit tests by trimming and \nswapping mocks and providers; added Playwright end to end (E2E) tests to improve coverage beyond unit \ntests. Remediated critical CVEs with Snyk. \no \nConduct code reviews and facilitate cross-team frontend meetings in a rotational manner. \no \nMaintain CI/CD with GitHub Actions and Jenkins on AWS Kubernetes cloud infrastructure.  \n• \nRepairify Lead Software Engineer (Remote) – 2024 to 2025 \no \nLed the software engineering team of 5+ engineers through daily standups, sprint planning, and delegated \nand assigned tasks to ensure timely and efficient delivery for each sprint. \no \nMentored senior and junior developers through code reviews and individual career guidance. \no \nLeveraged AWS services like ECS, Lambda, MWAA, RDS, SQS, SNS, API Gateway, and CloudFront to \nimprove cloud infrastructure design, logging, and architecture, strengthening reliability, cost, and long-\nterm viability.\nPage 1 of 2 \n \n \n \n \n \n \n \n[redacted-name]\nE-mail: [redacted-email] \nLinkedIn: linkedin.com/in/avinash-saravanan-profile/\n[redacted-email]\n• \nRepairify Senior Software Engineer (Remote) – 2022 to 2024 \no \nContinued greenfield development of asTech connect web application with ReactJS frontend, Django \n(DRF) backend, Flask, and PostgreSQL database hosted on AWS. Celery was used for asynchronous logic. \no Architected and delivered third-party integrations with corporate partner systems, directly increasing\ncompany revenue by tens of millions of US dollars. \no \nCreated Django application from scratch for periodic ETL of customer data sent from Apache Airflow DAGs \nhosted in MWAA for integrations. \no \nProposed and presented organization-wide frontend development and unit test standards to promote \nconsistency, scalability, and best practices across teams. \no \nEnhanced container and task autoscaling and performance by configuring AWS CloudWatch alarms based \non connection and network metrics, and optimized traffic distribution by implementing an additional AWS \nEC2 load balancer with input from DevOps team. \no \nRefined and conducted technical interviews for senior software engineer candidates to grow team size. \no \nDeveloped a cross-platform desktop application using ElectronJS, React, and Flask to enable remote \ncontrol of automotive diagnostic tools, enhancing usability and remote technician efficiency. \no \nIntegrated Datadog and Sentry across applications and microservices, improving observability, logging \naccuracy, and incident troubleshooting efficiency. \n• \nBe There Technology/HelioTech.io Chief Technology Officer (Remote)— October 2021 to December 2021: \no Served as the Dutch startup's entire engineering function (architecture, frontend, backend, ML,\ninfrastructure) as sole engineer and CTO: chose the tech stack and architecture, managed licensing and \ncost analysis, and led research and prototyping, planning for rapid development and pivots directly with \nthe CEO and Research Advisor. \no \nSingle-handedly designed, built, and delivered the MVP in three months: a multilingual React/TypeScript \nfrontend streaming cloud-meeting video over WebSockets to a Django backend that analyzed it in real \ntime (OpenCV, Mediapipe, Pyannote, PyTorch) and updated the UI and the PostgreSQL database, \ndeployed with Docker, Nginx, and Heroku and automated with GitHub Actions CI/CD. \n• \nThomson Reuters Tax & Accounting Senior Software Engineer (Ann Arbor, MI) — 2019:  \no \nDesigned technical interview process for senior frontend engineers. \no Led hybridization initiative for frontend from AngularJS to Angular 8. \n• \nThomson Reuters Tax & Accounting Software Engineer (Ann Arbor, MI) — 2016 to 2019:  \no \nBuilt and maintained a frontend using AngularJS and a backend powered by C# with .NET Core and AWS \ninfrastructure utilizing Jenkins and Gitlab Runners for CI/CD. \no \nEstablished CSS standards to streamline development and unify UI across the frontend. \no \nDelivered full automation of manual i18n translation request process using Node.js. \no \nArchitected significant frontend performance optimizations with HTTP cancellation and data caching. \no \nRapidly delivered new products with global, cross-functional external teams (McKinsey, Bottle Rocket) \n• \nSony Global (ソニー) Software Engineering Intern (Kanagawa, Japan) — Summer 2015: \no \nBuilt Sony's cloud 4K/8K video editing platform (Java, FFMPEG, REST, SOAP); Communicated in Japanese. \n• \nNippon Software Knowledge Corp. (日本ソフト開発株式会社 ) Intern (Shiga, Japan) — Summer 2014:  \no \nBuilt Japanese web applications for analysis of building energy consumption (ASP.NET, VB.NET). \nEDUCATION:    \n• \nM.S. Computer Science: Data Science & Technology, Delft University of Technology. Master’s thesis in \nConversational AI. 2019-2021. \n• \nB.S. Computer Science: University of Michigan Ann Arbor; Minored in Japanese Language. 2012-2016 \nLANGUAGES: English (Native), Japanese (Full Professional Fluency- JLPT N2), Spanish (B1), Dutch (A1-A2).\nPage 2 of 2 \n \n \n \n \n \n \n \n[redacted-name]\n[redacted-email]",
+      "skills": [
+        "python",
+        "django",
+        "flask",
+        "sql",
+        "react",
+        "javascript",
+        "typescript",
+        "css",
+        "html",
+        "docker",
+        "git",
+        "jenkins",
+        "aws",
+        "airflow",
+        "playwright",
+        "csharp",
+        "angular",
+        "bootstrap",
+        "redis",
+        "postman",
+        "rag",
+        "nlp",
+        "scikit_learn",
+        "graphql",
+        "kubernetes",
+        "github_actions",
+        "sentry",
+        "datadog",
+        "agile",
+        "scrum",
+        "microservices",
+        "elasticsearch",
+        "opensearch"
+      ],
+      "titles": [
+        "Senior Software Engineer",
+        "Lead Software Engineer"
+      ],
+      "years": 8,
+      "preferences": {
+        "locations": [
+          "[redacted-home-location]"
+        ],
+        "remote_ok": true
+      }
+    },
+    {
+      "id": "resume_e38937b93f35",
+      "source": {
+        "table": "resume_versions",
+        "row_id": "rv_e38937b93f35",
+        "label": "Imported",
+        "candidate_profile": "default"
+      },
+      "redactions": [
+        "email:3",
+        "name:3",
+        "home_location:1"
+      ],
+      "text": "[redacted-name] \nExperienced Full-Stack Engineer and Team Lead | 8+ years | Published Scientist\nLocation: [redacted-home-location] \nPhone: (+1)248.252.8492 \nCitizenship: United States\nGithub: github.com/asarav\n \nTECHNICAL SKILLS: \n• \nAreas of Expertise: Software Management and Leadership, AI Automation and Workflows, \nOptimization/Performance, Full Stack Development, System Design, Conversational AI, NLP, Responsive \nFrontends, Human-Robot Interaction, Localization, Scientific Research and Publication, Microservices \n• \nProgramming Languages and Frameworks: Django, Python, DRF, SQL, Flask, ReactJs, Javascript/Typescript, \nHTML/JSX, SASS/CSS, Angular, MaterialUI, Bootstrap, i18n, l10n, Sklearn, Webpack/Vite, C# \n• \nOther Technologies and Processes: Docker, Git (version control), Jenkins, AWS Console and Services (S3, \nLambda, CloudWatch, EC2, ECS, SQS, SNS, CloudFront), OpenSearch, MCP, Apache Airflow, Furhat Social \nRobot, Jira (Atlassian), Agile, Scrum, NPM, GitHub Copilot, Cursor, Claude Code, OpenCode, Snyk, Postman, \nRAG, Redis, Rest API, Slack, State Management, Prototyping, SDLC, ADLC \nRESEARCH AND PUBLICATIONS: \n• \nA. Saravanan et al. Giving Social Robots a Conversational Memory for Motivational Experience Sharing. In 31st \nIEEE International Conference on Robot and Human Interactive Communication (RO-MAN). 2022. \n• \nM. Tsfasman, A. Saravanan, et al. Towards a Real-time Measure of the Perception of Anthropomorphism in \nHuman-robot Interaction. In Proceedings of the ACM 2nd Workshop on Multimodal Conversational AI. 2021. \nWORK EXPERIENCE: \n• \nCoupa Senior Software Engineer (Remote) – 2025 to present \no \nOwn frontend delivery for supply chain design and planning applications (React, TypeScript, Redux, SCSS, \nGoJS, SignalR, Nginx, Webpack/Vite), partnering with QE and backend engineers to ship features within \nthe dataflows, modeler, and Navi AI agent projects for the Coupa Supply Chain Optimization Platform. \no \nDrove AI-assisted development: authored LLM rules and skills that automate coding tasks, validate AI-\ngenerated code, and minimize token usage, enabling refactors of tens of thousands of lines across \nmultiple repositories with Cursor, Claude Code, and Opencode (AWS Bedrock). \no \nConfigured MCPs so LLM coding agents can retrieve internal and external data and complete Jira sprint \nitems, regardless of the agent or provider used. \no \nMigrated all frontend repositories from npm to pnpm to improve build times, and delivered a full rebrand \nof SCDP-owned frontend applications using the in-house ClarityUI library along with MUI. \no \nCut React Testing Library setup time by over 30% across thousands of unit tests by trimming and \nswapping mocks and providers; added Playwright end to end (E2E) tests to improve coverage beyond unit \ntests. Remediated critical CVEs with Snyk. \no \nConduct code reviews and facilitate cross-team frontend meetings in a rotational manner. \no \nMaintain CI/CD with GitHub Actions and Jenkins on AWS Kubernetes cloud infrastructure.  \n• \nRepairify Lead Software Engineer (Remote) – 2024 to 2025 \no \nLed the software engineering team of 5+ engineers through daily standups, sprint planning, and delegated \nand assigned tasks to ensure timely and efficient delivery for each sprint. \no \nMentored senior and junior developers through code reviews and individual career guidance. \no \nLeveraged AWS services like ECS, Lambda, MWAA, RDS, SQS, SNS, API Gateway, and CloudFront to \nimprove cloud infrastructure design, logging, and architecture, strengthening reliability, cost, and long-\nterm viability.\nPage 1 of 2 \n \n \n \n \n \n \n \n[redacted-name]\nE-mail: [redacted-email] \nLinkedIn: linkedin.com/in/avinash-saravanan-profile/\n[redacted-email]\n• \nRepairify Senior Software Engineer (Remote) – 2022 to 2024 \no \nContinued greenfield development of asTech connect web application with ReactJS frontend, Django \n(DRF) backend, Flask, and PostgreSQL database hosted on AWS. Celery was used for asynchronous logic. \no Architected and delivered third-party integrations with corporate partner systems, directly increasing\ncompany revenue by tens of millions of US dollars. \no \nCreated Django application from scratch for periodic ETL of customer data sent from Apache Airflow DAGs \nhosted in MWAA for integrations. \no \nProposed and presented organization-wide frontend development and unit test standards to promote \nconsistency, scalability, and best practices across teams. \no \nEnhanced container and task autoscaling and performance by configuring AWS CloudWatch alarms based \non connection and network metrics, and optimized traffic distribution by implementing an additional AWS \nEC2 load balancer with input from DevOps team. \no \nRefined and conducted technical interviews for senior software engineer candidates to grow team size. \no \nDeveloped a cross-platform desktop application using ElectronJS, React, and Flask to enable remote \ncontrol of automotive diagnostic tools, enhancing usability and remote technician efficiency. \no \nIntegrated Datadog and Sentry across applications and microservices, improving observability, logging \naccuracy, and incident troubleshooting efficiency. \n• \nBe There Technology/HelioTech.io Chief Technology Officer (Remote)— October 2021 to December 2021: \no Served as the Dutch startup's entire engineering function (architecture, frontend, backend, ML,\ninfrastructure) as sole engineer and CTO: chose the tech stack and architecture, managed licensing and \ncost analysis, and led research and prototyping, planning for rapid development and pivots directly with \nthe CEO and Research Advisor. \no \nSingle-handedly designed, built, and delivered the MVP in three months: a multilingual React/TypeScript \nfrontend streaming cloud-meeting video over WebSockets to a Django backend that analyzed it in real \ntime (OpenCV, Mediapipe, Pyannote, PyTorch) and updated the UI and the PostgreSQL database, \ndeployed with Docker, Nginx, and Heroku and automated with GitHub Actions CI/CD. \n• \nThomson Reuters Tax & Accounting Senior Software Engineer (Ann Arbor, MI) — 2019:  \no \nDesigned technical interview process for senior frontend engineers. \no Led hybridization initiative for frontend from AngularJS to Angular 8. \n• \nThomson Reuters Tax & Accounting Software Engineer (Ann Arbor, MI) — 2016 to 2019:  \no \nBuilt and maintained a frontend using AngularJS and a backend powered by C# with .NET Core and AWS \ninfrastructure utilizing Jenkins and Gitlab Runners for CI/CD. \no \nEstablished CSS standards to streamline development and unify UI across the frontend. \no \nDelivered full automation of manual i18n translation request process using Node.js. \no \nArchitected significant frontend performance optimizations with HTTP cancellation and data caching. \no \nRapidly delivered new products with global, cross-functional external teams (McKinsey, Bottle Rocket) \n• \nSony Global (ソニー) Software Engineering Intern (Kanagawa, Japan) — Summer 2015: \no \nBuilt Sony's cloud 4K/8K video editing platform (Java, FFMPEG, REST, SOAP); Communicated in Japanese. \n• \nNippon Software Knowledge Corp. (日本ソフト開発株式会社 ) Intern (Shiga, Japan) — Summer 2014:  \no \nBuilt Japanese web applications for analysis of building energy consumption (ASP.NET, VB.NET). \nEDUCATION:    \n• \nM.S. Computer Science: Data Science & Technology, Delft University of Technology. Master’s thesis in \nConversational AI. 2019-2021. \n• \nB.S. Computer Science: University of Michigan Ann Arbor; Minored in Japanese Language. 2012-2016 \nLANGUAGES: English (Native), Japanese (Full Professional Fluency- JLPT N2), Spanish (B1), Dutch (A1-A2).\nPage 2 of 2 \n \n \n \n \n \n \n \n[redacted-name]\n[redacted-email]",
+      "skills": [
+        "python",
+        "django",
+        "flask",
+        "sql",
+        "react",
+        "javascript",
+        "typescript",
+        "css",
+        "html",
+        "docker",
+        "git",
+        "jenkins",
+        "aws",
+        "airflow",
+        "playwright",
+        "csharp",
+        "angular",
+        "bootstrap",
+        "redis",
+        "postman",
+        "rag",
+        "nlp",
+        "scikit_learn",
+        "graphql",
+        "kubernetes",
+        "github_actions",
+        "sentry",
+        "datadog",
+        "agile",
+        "scrum",
+        "microservices",
+        "elasticsearch",
+        "opensearch"
+      ],
+      "titles": [
+        "Senior Software Engineer",
+        "Lead Software Engineer"
+      ],
+      "years": 8,
+      "preferences": {
+        "locations": [
+          "[redacted-home-location]"
+        ],
+        "remote_ok": true
+      }
+    }
+  ]
+}

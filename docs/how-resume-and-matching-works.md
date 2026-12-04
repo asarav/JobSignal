@@ -133,9 +133,18 @@ term overlap contributes at most 10% when requirements exist.
 
 A matching run scores the newest 2,000 postings by default (the same window the
 Discover feed ranks), and the summary reports when the corpus is larger. The
-committed `benchmarks/quality` gold set measures ordering (NDCG@10, precision@3),
-skill extraction (precision/recall/F1) and calibration error; `scripts/eval_quality.py
---check` fails CI when any of them regresses.
+committed `benchmarks/quality` gold set is taken from real archive records
+(postings and the candidate's resume versions, each carrying its source row id
+and redaction note) and measures ordering (NDCG@10, precision@3, recall@20),
+skill extraction (precision/recall/F1, required-skill coverage), the fit
+histogram, cap counts and calibration error; `scripts/eval_quality.py --check`
+fails CI when any of them regresses, and `--gold fixture` scores the fast
+authored fixture instead. The unlabelled pairs are unjudged rather than
+negative, so the metrics score only the labelled pairs. `--archive --data-dir
+<dir>` reads a real install read-only and reports the stored required-skill
+coverage, the current extractor's coverage over every stored posting, the
+requirements-version breakdown, the fit histogram, dimension availability and
+stored reason-code counts.
 
 ## Requirements and ATS keywords
 

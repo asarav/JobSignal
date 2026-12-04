@@ -262,6 +262,43 @@ export type WorkerMethod =
   | "matching.get_results"
   | "matching.update_weights";
 
+/**
+ * How long a request keeps retrying while the worker is still starting.
+ *
+ * The shell answers "worker is not available" (retryable) until the worker
+ * prints `worker.ready`, and a cold start on a large archive takes a minute.
+ * No screen should turn that answer into an error.
+ */
+const STARTING_RETRY_BUDGET_MS = 180_000;
+const STARTING_RETRY_DELAYS_MS = [500, 1000, 2000, 3000, 5000];
+
+/** Whether the shell answered "the worker is still starting". */
+function isStillStarting(envelope: Envelope): boolean {
+  const error = (envelope.error ?? {}) as { code?: string; retryable?: boolean };
+  return error.retryable === true && error.code === "internal.unexpected";
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** One bridge round trip, mapped to a `WorkerError` when it cannot be made. */
+async function bridgeRequest(
+  bridge: WorkerBridge,
+  method: WorkerMethod,
+  params: Record<string, unknown>,
+): Promise<Envelope> {
+  try {
+    return await bridge.request(method, params);
+  } catch (error) {
+    throw new WorkerError(
+      "transport.unavailable",
+      error instanceof Error ? error.message : String(error),
+      true,
+    );
+  }
+}
+
 export class WorkerError extends Error {
   readonly code: string;
   readonly retryable: boolean;
@@ -284,20 +321,24 @@ export class WorkerClient {
   }
 
   async request<T>(method: WorkerMethod, params: Record<string, unknown> = {}): Promise<T> {
-    let envelope: Envelope;
-    try {
-      envelope = await this.bridge.request(method, params);
-    } catch (error) {
-      throw new WorkerError(
-        "transport.unavailable",
-        error instanceof Error ? error.message : String(error),
-        true,
-      );
-    }
-    if (envelope.type !== "response") {
-      throw new WorkerError("internal.unexpected", "worker returned a non-response envelope");
-    }
-    if (!envelope.ok) {
+    const startedAt = Date.now();
+    let attempt = 0;
+    for (;;) {
+      const envelope = await bridgeRequest(this.bridge, method, params);
+      if (envelope.type !== "response") {
+        throw new WorkerError("internal.unexpected", "worker returned a non-response envelope");
+      }
+      if (envelope.ok) {
+        return envelope.result as T;
+      }
+      // A worker that is still starting has not failed: wait for it instead
+      // of surfacing "worker is not available" on every screen.
+      if (isStillStarting(envelope) && Date.now() - startedAt < STARTING_RETRY_BUDGET_MS) {
+        const index = Math.min(attempt, STARTING_RETRY_DELAYS_MS.length - 1);
+        attempt += 1;
+        await sleep(STARTING_RETRY_DELAYS_MS[index]);
+        continue;
+      }
       const details = (envelope.error ?? {}) as {
         code?: string;
         message?: string;
@@ -311,7 +352,6 @@ export class WorkerClient {
         details.details ?? {},
       );
     }
-    return envelope.result as T;
   }
 
   hello(request: SystemHelloRequest): Promise<SystemHelloResponse> {

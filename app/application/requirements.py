@@ -52,6 +52,26 @@ async def ensure_requirements(
         and str(job.get("features_version") or "") == FEATURES_VERSION
     ):
         job["requirements"] = requirements
+        if str(job.get("requirements_version") or "") != REQUIREMENTS_VERSION:
+            # The payload is current but the denormalized version column is
+            # blank (written by an older path).  Repair it through the same
+            # write the analyzer uses so selection and analysis agree.
+            await uow.jobs.update_requirements(
+                str(job.get("id")),
+                requirements,
+                str(requirements.get("analysis_hash") or ""),
+                required_skills=[
+                    str(value)
+                    for value in (requirements.get("required_skills") or [])
+                ],
+                preferred_skills=[
+                    str(value)
+                    for value in (requirements.get("preferred_skills") or [])
+                ],
+                version=REQUIREMENTS_VERSION,
+                features=job.get("features"),
+            )
+            job["requirements_version"] = REQUIREMENTS_VERSION
         return job
 
     # ``analyze_job`` is a CPU/regex pass.  Ranking touches a bounded window

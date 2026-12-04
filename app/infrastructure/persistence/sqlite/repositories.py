@@ -1196,7 +1196,7 @@ class SqliteCrawlRunRepository:
         return str(row[0]) if row and row[0] is not None else None
 
     async def status_snapshot(self):
-        """Latest run, running count and latest error in one read."""
+        """Latest run, running count and that run's error in one read."""
         cur = await self._conn.execute(
             """
             SELECT
@@ -1205,7 +1205,11 @@ class SqliteCrawlRunRepository:
               (SELECT finished_at FROM crawl_runs
                 ORDER BY started_at DESC LIMIT 1) AS finished_at,
               (SELECT COUNT(*) FROM crawl_runs WHERE status = 'running') AS running,
-              (SELECT error FROM crawl_runs WHERE error IS NOT NULL
+              -- The latest run's own error, not the latest error ever
+              -- recorded: a failure from days ago must not outlive the pass
+              -- that replaced it (the status line showed a stale
+              -- plugin.circuit_open error long after the crawls recovered).
+              (SELECT error FROM crawl_runs
                 ORDER BY started_at DESC LIMIT 1) AS last_error
             """
         )

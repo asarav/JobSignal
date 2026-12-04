@@ -22,7 +22,7 @@ from app.domain.services.keywords import KeywordExtractor, KeywordNormalizer
 from app.domain.services.location_scope import parse_location_scope
 from app.domain.services.text import STOPWORDS, is_negated
 
-REQUIREMENTS_VERSION = "requirements.v11"
+REQUIREMENTS_VERSION = "requirements.v12"
 
 _REQUIRED_HEADINGS = (
     "requirements",

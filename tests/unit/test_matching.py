@@ -302,3 +302,39 @@ def test_posting_without_extracted_skills_cannot_lead_on_text_overlap():
     result = WeightedScoringModel().evaluate(profile, job, None, strategies, cfg)
     assert result.dimension_coverage > 0.2
     assert result.fit_score == MISSING_JOB_SKILLS_FIT_CAP
+
+
+def test_stored_match_is_reused_only_for_the_same_requirement_analysis():
+    """A taxonomy or analyzer upgrade must invalidate the stored match.
+
+    The reuse key covered only the raw content hash, so after an extraction
+    change every old row still looked current and a recompute scored nothing.
+    """
+    from app.application.commands.matching import _input_hash
+
+    job = {
+        "id": "job_1",
+        "title": "Data Analyst",
+        "description_text": "Excel and SQL.",
+        "content_hash": "content_abc",
+    }
+    older = dict(
+        job,
+        requirements={
+            "version": "requirements.v11",
+            "analysis_hash": "analysis_old",
+            "required_skills": ["sql"],
+        },
+    )
+    newer = dict(
+        job,
+        requirements={
+            "version": "requirements.v12",
+            "analysis_hash": "analysis_new",
+            "required_skills": ["sql", "ms_excel"],
+        },
+    )
+    assert _input_hash(older, "profile", {}) != _input_hash(newer, "profile", {})
+    assert _input_hash(older, "profile", {}) == _input_hash(
+        dict(older), "profile", {}
+    ), "an unchanged analysis must still reuse the stored row"

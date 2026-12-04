@@ -1,0 +1,29 @@
+{
+  "cap_reason_counts": {
+    "missing_job_skills_fit_cap": 4
+  },
+  "fit_ece": 0.174708,
+  "fit_histogram": {
+    "0.0-0.2": 127,
+    "0.2-0.4": 53,
+    "0.4-0.6": 8,
+    "0.6-0.8": 6,
+    "0.8-1.0": 6
+  },
+  "matching_ndcg10": 0.861058,
+  "matching_precision3": 0.833333,
+  "matching_recall20": 0.875,
+  "pairs": 200,
+  "relevant_at_or_below_035": 0.0,
+  "relevant_at_or_below_040": 0.0,
+  "relevant_fit_mean": 0.755928,
+  "relevant_fit_median": 0.792214,
+  "required_skill_coverage": 0.96,
+  "search_mrr10": 0.9875,
+  "search_ndcg10": 0.991426,
+  "skill_f1": 0.988532,
+  "skill_precision": 1.0,
+  "skill_recall": 0.977324,
+  "skills_dimension_available": 0.92,
+  "version": "quality.v1"
+}

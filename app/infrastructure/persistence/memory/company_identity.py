@@ -211,10 +211,8 @@ class InMemoryJobKeywordRepository:
         out = [
             str(job_id)
             for job_id, job in self._jobs.items()
-            if (
+            if requirements_version and _analysis_version(job) != (
                 requirements_version
-                and str(job.get("requirements_version") or "")
-                != requirements_version
             )
             or (taxonomy_version and str(job_id) not in current)
         ]
@@ -225,3 +223,13 @@ __all__ = [
     "InMemoryCompanyMergeRepository",
     "InMemoryJobKeywordRepository",
 ]
+
+
+def _analysis_version(job: Mapping[str, Any]) -> str:
+    """The analyzer version the stored payload was produced by."""
+    requirements = job.get("requirements")
+    if isinstance(requirements, Mapping):
+        version = requirements.get("version")
+        if version:
+            return str(version)
+    return str(job.get("requirements_version") or "")

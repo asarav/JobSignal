@@ -103,6 +103,37 @@ async def test_empty_job_ids_scores_the_whole_corpus_and_reports_counts(
     assert summary["reused"] == 3
 
 
+async def test_a_full_recompute_pages_past_the_window(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """``full_corpus`` pages the remainder instead of reporting truncation.
+
+    The window bounds one page; a full recompute must handle every eligible
+    posting, which is what makes a before/after comparison whole-corpus.
+    """
+    from app.application.commands import matching as matching_module
+
+    monkeypatch.setattr(matching_module, "MATCHING_JOB_WINDOW", 2)
+    container = await _seed(tmp_path, count=5)
+    matching = MatchingUseCase(container)  # type: ignore[arg-type]
+
+    windowed, summary = await matching.run_with_summary("default")
+    assert len(windowed) == 2
+    assert summary["considered"] == 2
+    assert summary["available_jobs"] == 5
+    assert summary["truncated"] is True
+
+    full, summary = await matching.run_with_summary("default", full_corpus=True)
+    assert len(full) == 5
+    assert summary == {
+        "available_jobs": 5,
+        "considered": 5,
+        "scored": 5,
+        "reused": 0,
+        "truncated": False,
+    }
+
+
 async def test_explicit_job_ids_still_target_only_those_jobs(tmp_path: Path) -> None:
     container = await _seed(tmp_path)
     matching = MatchingUseCase(container)  # type: ignore[arg-type]
