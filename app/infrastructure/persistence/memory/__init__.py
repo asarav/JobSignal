@@ -13,6 +13,10 @@ from app.domain.models.tasks import BackgroundTask
 from app.infrastructure.persistence.memory.backups import (
     InMemoryBackupRunRepository,
 )
+from app.infrastructure.persistence.memory.calibration import (
+    InMemoryFitCalibrationRepository,
+    InMemoryJobPhraseRepository,
+)
 from app.infrastructure.persistence.memory.company_identity import (
     InMemoryCompanyMergeRepository,
     InMemoryJobKeywordRepository,
@@ -1041,6 +1045,8 @@ class InMemoryUnitOfWork:
         keywords=None,
         weight_versions=None,
         backups=None,
+        fit_calibrations=None,
+        job_phrases=None,
     ):
         self._settings_store = settings if settings is not None else {}
         self._tasks_store = tasks if tasks is not None else {}
@@ -1101,6 +1107,10 @@ class InMemoryUnitOfWork:
             weight_versions or InMemoryFitWeightRepository()
         )
         self.backups = backups or InMemoryBackupRunRepository()
+        self.fit_calibrations = (
+            fit_calibrations or InMemoryFitCalibrationRepository()
+        )
+        self.job_phrases = job_phrases or InMemoryJobPhraseRepository()
         self.settings = InMemorySettingsRepository(self._settings_store)
         self.tasks = InMemoryTaskRepository(self._tasks_store)
         self.plugins = InMemoryPluginStateRepository(self._plugins_store, self._configs_store)
@@ -1159,6 +1169,8 @@ class InMemoryUnitOfWorkFactory:
         self.keywords = InMemoryJobKeywordRepository(self.jobs)
         self.weight_versions = InMemoryFitWeightRepository()
         self.backups = InMemoryBackupRunRepository()
+        self.fit_calibrations = InMemoryFitCalibrationRepository()
+        self.job_phrases = InMemoryJobPhraseRepository()
 
     def __call__(self) -> InMemoryUnitOfWork:
         return InMemoryUnitOfWork(
@@ -1191,6 +1203,8 @@ class InMemoryUnitOfWorkFactory:
             keywords=self.keywords,
             weight_versions=self.weight_versions,
             backups=self.backups,
+            fit_calibrations=self.fit_calibrations,
+            job_phrases=self.job_phrases,
         )
 
 

@@ -100,4 +100,46 @@ def expected_calibration_error(
     return round(error, 6)
 
 
-__all__ = ["apply_curve", "expected_calibration_error", "fit_isotonic"]
+__all__ = [
+    "apply_curve",
+    "expected_calibration_error",
+    "fit_isotonic",
+    "holdout_curve",
+]
+
+
+def holdout_curve(
+    points: Sequence[tuple[float, float]],
+    *,
+    holdout_every: int = 5,
+) -> tuple[tuple[Point, ...], float | None, float | None, int]:
+    """Learn a curve on the sample and score it on held-out feedback.
+
+    Every ``holdout_every``-th observation (by score order) is held out, so the
+    calibration error and the save-rate proxy below are measured on feedback the
+    curve did not see.  Returns ``(curve, holdout_ece, save_rate_proxy, n)``;
+    the last two are ``None`` when the holdout has no positive outcome.
+    """
+    ordered = sorted(
+        ((float(score), float(outcome)) for score, outcome in points),
+        key=lambda item: (item[0], item[1]),
+    )
+    if not ordered:
+        return (), None, None, 0
+    step = max(2, int(holdout_every))
+    train = [item for index, item in enumerate(ordered) if index % step != 0]
+    holdout = [item for index, item in enumerate(ordered) if index % step == 0]
+    curve = fit_isotonic(train or ordered)
+    if not holdout:
+        return curve, None, None, 0
+    calibrated = [apply_curve(score, curve) or 0.0 for score, _outcome in holdout]
+    ece = expected_calibration_error(
+        calibrated, [outcome for _score, outcome in holdout]
+    )
+    positives = [
+        value
+        for value, (_score, outcome) in zip(calibrated, holdout, strict=False)
+        if outcome >= 0.5
+    ]
+    save_rate = round(sum(positives) / len(positives), 6) if positives else None
+    return curve, ece, save_rate, len(holdout)

@@ -45,7 +45,11 @@ if str(ROOT) not in sys.path:
 
 from app.application.config import AppConfig  # noqa: E402
 from app.domain.models.matching import ScoringConfig  # noqa: E402
-from app.domain.services.calibration import expected_calibration_error  # noqa: E402
+from app.domain.services.calibration import (  # noqa: E402
+    apply_curve,
+    expected_calibration_error,
+    holdout_curve,
+)
 from app.domain.services.job_requirements import (  # noqa: E402
     _normalizer,
     analyze_job,
@@ -209,6 +213,7 @@ def evaluate_matching(
     precisions: list[float] = []
     recalls: list[float] = []
     fits: list[float] = []
+    calibration_points: list[tuple[float, float]] = []
     relevant_fits: list[float] = []
     outcomes: list[float] = []
     skills_available = 0
@@ -231,6 +236,9 @@ def evaluate_matching(
             label = labels.get((resume["id"], posting["id"]), 0)
             scored.append((float(result.fit_score), label, result))
             fits.append(float(result.fit_score))
+            calibration_points.append(
+                (float(result.fit_score), 1.0 if label == 2 else 0.0)
+            )
             if label == 2:
                 relevant_fits.append(float(result.fit_score))
             outcomes.append(1.0 if label == 2 else 0.0)
@@ -245,6 +253,11 @@ def evaluate_matching(
         ndcgs.append(ndcg_at_k(ordered))
         precisions.append(precision_at_k(ordered))
         recalls.append(recall_at_k(ordered))
+    # Phase 5 gate: learn the fit curve on the sample and score it on the
+    # held-out fifth.  A calibrated fit is an observed rate, not a ranking: the
+    # order of the pairs is unchanged, so the NDCG above is the heuristic's.
+    curve, holdout_ece, save_rate, holdout_n = holdout_curve(calibration_points)
+    calibrated = [apply_curve(fit, curve) or 0.0 for fit in fits]
     return {
         "matching_ndcg10": round(statistics.fmean(ndcgs), 6),
         "matching_precision3": round(statistics.fmean(precisions), 6),
@@ -270,6 +283,11 @@ def evaluate_matching(
         ),
         "skills_dimension_available": round(skills_available / total, 6),
         "fit_ece": expected_calibration_error(fits, outcomes) or 0.0,
+        "fit_ece_calibrated": holdout_ece if holdout_ece is not None else 0.0,
+        "matching_save_rate_proxy": save_rate if save_rate is not None else 0.0,
+        "fit_calibration_points": len(curve),
+        "fit_calibration_holdout": holdout_n,
+        "fit_histogram_calibrated": fit_histogram(calibrated),
         "pairs": total,
     }
 
@@ -527,10 +545,17 @@ CORE = (
     "matching_ndcg10",
     "matching_precision3",
     "matching_recall20",
+    "fit_ece_calibrated",
+    "matching_save_rate_proxy",
+    "skill_precision",
+    "skill_recall",
     "skill_f1",
     "search_mrr10",
     "search_ndcg10",
 )
+
+#: Metrics where a lower value is better, so a regression is an increase.
+LOWER_IS_BETTER = frozenset({"fit_ece", "fit_ece_calibrated"})
 
 
 def check_metrics(
@@ -539,14 +564,27 @@ def check_metrics(
     *,
     tolerance: float = TOLERANCE,
 ) -> list[str]:
-    """A regression list: missing metrics and drops beyond ``tolerance``."""
-    return [
-        f"{key}: {current.get(key)} < baseline {baseline[key]} - {tolerance}"
-        for key in CORE
-        if key not in current
-        or key not in baseline
-        or float(current[key]) < float(baseline[key]) - tolerance
-    ]
+    """A regression list: missing metrics and drops beyond ``tolerance``.
+
+    A metric in ``LOWER_IS_BETTER`` regresses when it rises, not when it falls.
+    """
+    failures: list[str] = []
+    for key in CORE:
+        if key not in current or key not in baseline:
+            failures.append(f"{key}: missing")
+            continue
+        value = float(current[key])
+        base = float(baseline[key])
+        if key in LOWER_IS_BETTER:
+            if value > base + tolerance:
+                failures.append(
+                    f"{key}: {value} > baseline {base} + {tolerance}"
+                )
+        elif value < base - tolerance:
+            failures.append(
+                f"{key}: {value} < baseline {base} - {tolerance}"
+            )
+    return failures
 
 
 def main() -> int:

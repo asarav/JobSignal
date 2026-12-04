@@ -3,6 +3,7 @@
     "missing_job_skills_fit_cap": 4
   },
   "fit_ece": 0.174708,
+  "fit_ece_calibrated": 0.0125,
   "fit_histogram": {
     "0.0-0.2": 127,
     "0.2-0.4": 53,
@@ -13,6 +14,7 @@
   "matching_ndcg10": 0.861058,
   "matching_precision3": 0.833333,
   "matching_recall20": 0.875,
+  "matching_save_rate_proxy": 1.0,
   "pairs": 200,
   "relevant_at_or_below_035": 0.0,
   "relevant_at_or_below_040": 0.0,

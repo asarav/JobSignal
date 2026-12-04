@@ -22,6 +22,11 @@ from app.domain.models.job_keyword import (
 )
 from app.domain.services.company_resolution import canonical_map
 from app.domain.services.job_requirements import REQUIREMENTS_VERSION, analyze_job
+from app.domain.services.keyword_phrases import (
+    idf_weights,
+    noun_phrases,
+    phrase_id,
+)
 from app.domain.services.keywords import KeywordExtractor, normalize_skill_ids
 
 #: Below this many postings a prevalence or coverage row shows its count but no
@@ -60,7 +65,12 @@ class KeywordPersistenceService:
         self._extractor = KeywordExtractor()
 
     async def persist_for_job(
-        self, uow: Any, job: Mapping[str, Any], now: datetime
+        self,
+        uow: Any,
+        job: Mapping[str, Any],
+        now: datetime,
+        *,
+        phrase_weights: Mapping[str, float] | None = None,
     ) -> bool:
         """Append a revision when the posting content changed. Idempotent."""
         job_id = str(job.get("id") or "")
@@ -139,6 +149,27 @@ class KeywordPersistenceService:
             for keyword_id in found
         ]
         await uow.keywords.add_revision(revision, records)
+        # The phrases the taxonomy does not name, weighted by the corpus
+        # frequency the batch supplies: Keyword Insights then covers the work a
+        # posting itself repeats, not only the skills the taxonomy knows.
+        stamped = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+        await uow.job_phrases.replace_revision(
+            job_id,
+            revision_hash,
+            [
+                {
+                    "id": phrase_id(phrase),
+                    "phrase": phrase,
+                    "mentions": mentions,
+                    "score": score,
+                    "taxonomy_version": taxonomy_version,
+                    "extracted_at": stamped,
+                }
+                for phrase, mentions, score in noun_phrases(
+                    extraction_text(job), weights=phrase_weights, limit=8
+                )
+            ],
+        )
         return True
 
     async def backfill(self, *, limit: int = 100) -> dict[str, Any]:
@@ -159,13 +190,22 @@ class KeywordPersistenceService:
         }
         async with self._container.uow_factory() as uow:
             job_ids = list(await uow.keywords.jobs_missing_revisions(**options))
-            processed = 0
+            # The batch is the corpus for the phrases' inverse document
+            # frequency: one pass over it replaces an unknown global count.
+            batch: list[Mapping[str, Any]] = []
             for job_id in job_ids:
                 job = await uow.jobs.get(job_id)
-                if job is None:
-                    continue
+                if job is not None:
+                    batch.append(job)
+            phrase_weights = idf_weights(
+                [extraction_text(job) for job in batch]
+            )
+            processed = 0
+            for job in batch:
                 job = await ensure_requirements(uow, job)
-                await self.persist_for_job(uow, job, now)
+                await self.persist_for_job(
+                    uow, job, now, phrase_weights=phrase_weights
+                )
                 processed += 1
             count_options = dict(options)
             count_options["limit"] = 1_000_000

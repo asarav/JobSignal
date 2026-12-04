@@ -70,6 +70,10 @@ ALLOWED_TABLES = {
     "company_merges",
     "job_keyword_revisions",
     "job_keywords",
+    # Phase 3: the TF-IDF noun phrases the taxonomy does not name.
+    "job_phrases",
+    # Phase 5: the fit→relevance curve learned from saved/dismissed feedback.
+    "fit_calibrations",
     "fit_weight_versions",
     "backup_runs",
     "sqlite_sequence",

@@ -18,10 +18,12 @@ from app.application.dto import (
     RankedJobListResult,
     RankedJobParams,
 )
+from app.application.fit_calibration import curve_for
 from app.application.requirements import ensure_requirements
 from app.application.role_gate import gated_fit, load_role_families, role_tier
 from app.domain.models.common import PortError
 from app.domain.models.enums import RiskClass
+from app.domain.services.calibration import apply_curve
 from app.domain.services.company_resolution import canonical_map
 from app.domain.services.job_requirements import plain_description
 from app.domain.services.keywords import normalize_skill_ids
@@ -664,6 +666,10 @@ async def _attach_fit(
         [item.job_id for item in summaries], profile_id
     )
     families = await load_role_families(uow, profile_id)
+    # A confirmed calibration curve maps the heuristic fit to an observed
+    # relevance rate; it is monotone, so the order of the list is unchanged.
+    stored = await uow.fit_calibrations.get(profile_id)
+    curve = curve_for(stored)
     for item in summaries:
         row = rows.get(item.job_id)
         if row is None:
@@ -673,7 +679,8 @@ async def _attach_fit(
             item.dimension_coverage = round(float(coverage), 4)
         if row.get("fit_score") is not None:
             fit = round(float(row["fit_score"]), 4)
-            item.fit_score = gated_fit(fit, item.title, families)
+            gated = gated_fit(fit, item.title, families)
+            item.fit_score = apply_curve(gated, curve) if curve else gated
 
 
 async def _enrich(uow: Any, summaries: Sequence[JobSummary]) -> None:

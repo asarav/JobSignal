@@ -711,3 +711,40 @@ class UnitOfWork(Protocol):
 
 class UnitOfWorkFactory(Protocol):
     def __call__(self) -> UnitOfWork: ...
+
+
+class FitCalibrationRepository(Protocol):
+    """The learned fit->relevance curve for one candidate profile."""
+
+    async def get(self, profile_id: str) -> Mapping[str, object] | None:
+        """The accepted curve, or ``None`` before any proposal was confirmed."""
+        ...
+
+    async def set(
+        self,
+        profile_id: str,
+        curve: Sequence[Sequence[float]],
+        *,
+        sample_size: int,
+    ) -> None:
+        """Replace the accepted curve (only after explicit confirmation)."""
+        ...
+
+
+class JobPhraseRepository(Protocol):
+    """The TF-IDF noun phrases stored per posting revision."""
+
+    async def replace_revision(
+        self,
+        job_id: str,
+        revision_hash: str,
+        rows: Sequence[Mapping[str, object]],
+    ) -> None:
+        """Store this revision's phrases, replacing an earlier extraction."""
+        ...
+
+    async def phrases_for_jobs(
+        self, job_ids: Sequence[str]
+    ) -> Sequence[Mapping[str, object]]:
+        """The strongest phrases for a page of postings, in one read."""
+        ...

@@ -14,6 +14,8 @@ from app.domain.ports.repositories import (
     CompanyRepository,
     CrawlEventRepository,
     CrawlRunRepository,
+    FitCalibrationRepository,
+    JobPhraseRepository,
     JobRepository,
     JobUserStateRepository,
     KeywordRepository,
@@ -30,6 +32,10 @@ from app.infrastructure.persistence.sqlite.applications import (
 )
 from app.infrastructure.persistence.sqlite.backups import (
     SqliteBackupRunRepository,
+)
+from app.infrastructure.persistence.sqlite.calibration import (
+    SqliteFitCalibrationRepository,
+    SqliteJobPhraseRepository,
 )
 from app.infrastructure.persistence.sqlite.company_identity import (
     SqliteCompanyMergeRepository,
@@ -106,6 +112,8 @@ class SqliteUnitOfWork:
         self.company_merges: Any = _Unimplemented()
         self.weight_versions: Any = _Unimplemented()
         self.backups: Any = _Unimplemented()
+        self.fit_calibrations: FitCalibrationRepository = _Unimplemented()  # type: ignore[assignment]
+        self.job_phrases: JobPhraseRepository = _Unimplemented()  # type: ignore[assignment]
         self.keywords: KeywordRepository = _Unimplemented()  # type: ignore[assignment]
         self.settings = None  # type: ignore[assignment]
         self.tasks = None  # type: ignore[assignment]
@@ -151,6 +159,10 @@ class SqliteUnitOfWork:
         self.keywords = SqliteJobKeywordRepository(self._conn)
         self.weight_versions = SqliteFitWeightRepository(self._conn)
         self.backups = SqliteBackupRunRepository(self._conn)
+        self.fit_calibrations = SqliteFitCalibrationRepository(
+            self._conn, self._clock_now
+        )
+        self.job_phrases = SqliteJobPhraseRepository(self._conn, self._clock_now)
         return self
 
     async def __aexit__(self, *exc: object) -> None:
