@@ -380,6 +380,8 @@ async def _search_metrics(path: Path, queries: list[dict[str, Any]]) -> dict[str
     factory = SqliteUnitOfWorkFactory(db_path=path, clock_now=lambda: NOW)
     reciprocal: list[float] = []
     ndcgs: list[float] = []
+    precisions: list[float] = []
+    recalls: list[float] = []
     try:
         for item in queries:
             expected = set(item.get("expected") or [])
@@ -390,11 +392,15 @@ async def _search_metrics(path: Path, queries: list[dict[str, Any]]) -> dict[str
             relevance = [1 if job_id in expected else 0 for job_id in ordered]
             reciprocal.append(mrr_at_k(relevance))
             ndcgs.append(ndcg_at_k(relevance))
+            precisions.append(precision_at_k(relevance))
+            recalls.append(recall_at_k(relevance))
     finally:
         await factory.aclose()
     return {
         "search_mrr10": round(statistics.fmean(reciprocal), 6),
         "search_ndcg10": round(statistics.fmean(ndcgs), 6),
+        "search_precision3": round(statistics.fmean(precisions), 6),
+        "search_recall20": round(statistics.fmean(recalls), 6),
     }
 
 
@@ -552,6 +558,8 @@ CORE = (
     "skill_f1",
     "search_mrr10",
     "search_ndcg10",
+    "search_precision3",
+    "search_recall20",
 )
 
 #: Metrics where a lower value is better, so a regression is an increase.

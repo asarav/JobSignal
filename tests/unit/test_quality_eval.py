@@ -108,6 +108,8 @@ def test_check_metrics_reports_regressions_and_missing_keys() -> None:
         "skill_f1": 0.9,
         "search_mrr10": 0.9,
         "search_ndcg10": 0.9,
+        "search_precision3": 0.9,
+        "search_recall20": 0.9,
     }
     current = dict(baseline)
     current["matching_ndcg10"] = 0.5

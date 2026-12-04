@@ -24,6 +24,8 @@
   "required_skill_coverage": 0.57,
   "search_mrr10": 0.897321,
   "search_ndcg10": 0.925226,
+  "search_precision3": 0.679167,
+  "search_recall20": 1.0,
   "skill_f1": 0.365482,
   "skill_precision": 0.371134,
   "skill_recall": 0.36,

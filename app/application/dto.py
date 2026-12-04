@@ -459,6 +459,9 @@ class JobSummary(DTO):
     related_job_ids: list[str] = Field(default_factory=list)
     company_name: str = ""
     location_text: str = ""
+    #: A search result's matched-text window with the matched words in
+    #: brackets; ``None`` in every other list.
+    snippet: str | None = None
     workplace_type: str = "unknown"
     employment_type: str = "unknown"
     seniority: str = "unknown"

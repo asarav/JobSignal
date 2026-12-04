@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import sqlite3
 import uuid
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
@@ -17,9 +18,37 @@ from app.domain.models.tasks import BackgroundTask
 from app.domain.services.fingerprints import to_signed64
 from app.domain.services.hard_filters import apply_hard_filters
 from app.domain.services.normalizer import normalize_title
-from app.domain.services.search_query import match_expressions
+from app.domain.services.search_query import fallback_expression, match_expressions
 from app.infrastructure.persistence.sqlite.job_filters import compile_hard_filters
 from app.shared.cpu import ESSENTIAL_EXECUTOR, UI_EXECUTOR, run_cpu
+
+#: A search result's matched-text window.  ``snippet`` emphasises the
+#: matched words and returns the head of the column when no window exists;
+#: an empty body falls back to the start of the description.
+_SNIPPET_SQL = (
+    "COALESCE(NULLIF(trim(COALESCE("
+    "snippet(jobs_fts, -1, '[', ']', ' … ', 12), '')), ''), "
+    "substr(jobs.description_text, 1, 160)) AS snippet"
+)
+
+
+def _snippet_value(row: Any) -> str | None:
+    """The snippet column of a search row, or ``None`` for other lists."""
+    try:
+        value = row["snippet"]
+    except (IndexError, KeyError):
+        return None
+    return str(value) if value else None
+
+
+def _is_fts_syntax_error(error: sqlite3.OperationalError) -> bool:
+    """Whether FTS5 rejected one expression, rather than the database locking.
+
+    Only a rejected expression may be retried with the plain-AND shape; a
+    ``database is locked`` is a real failure and must surface.
+    """
+    message = str(error).lower()
+    return "fts5:" in message or "syntax error" in message
 
 
 def _parse_dt(value: str | None) -> datetime | None:
@@ -680,7 +709,9 @@ class SqliteJobRepository:
         exclusion, excluded = _exclusion("jobs.id", exclude_job_ids)
         where = "jobs_fts MATCH ?" + (f" AND {exclusion}" if exclusion else "")
         cur = await self._conn.execute(
-            "SELECT jobs.* FROM jobs_fts JOIN jobs ON jobs.rowid = jobs_fts.rowid "
+            "SELECT jobs.*, "
+            + _SNIPPET_SQL
+            + " FROM jobs_fts JOIN jobs ON jobs.rowid = jobs_fts.rowid "
             f"WHERE {where} "
             # Title and company decide relevance more than body prose; the
             # fourth weight covers extracted requirements (FTS5 column order).
@@ -695,15 +726,38 @@ class SqliteJobRepository:
         strict, relaxed = match_expressions(query)
         if not strict:
             return []
-        rows = await self._search_with(
-            strict, limit=limit, offset=offset, exclude_job_ids=exclude_job_ids
-        )
+
+        async def run(fts_query: str):
+            """Run one expression, retrying once with the plain-AND shape."""
+            try:
+                return await self._search_with(
+                    fts_query, limit=limit, offset=offset, exclude_job_ids=exclude_job_ids
+                )
+            except sqlite3.OperationalError as error:
+                # A NEAR() or other syntax the installed SQLite rejects must
+                # degrade to a search that still returns rows.
+                if not _is_fts_syntax_error(error):
+                    raise
+                fallback = fallback_expression(query)
+                if not fallback or fallback == fts_query:
+                    return []
+                try:
+                    return await self._search_with(
+                        fallback,
+                        limit=limit,
+                        offset=offset,
+                        exclude_job_ids=exclude_job_ids,
+                    )
+                except sqlite3.OperationalError as retry_error:
+                    if not _is_fts_syntax_error(retry_error):
+                        raise
+                    return []
+
+        rows = await run(strict)
         # "python kafka" should still show python roles when no posting names
         # both.  The fallback only runs when the strict query returned nothing.
         if not rows and relaxed:
-            rows = await self._search_with(
-                relaxed, limit=limit, offset=offset, exclude_job_ids=exclude_job_ids
-            )
+            rows = await run(relaxed)
         return rows
 
     async def filtered_page(
@@ -780,8 +834,13 @@ class SqliteJobRepository:
             )
             count_row = await count_cur.fetchone()
             total = int(count_row[0]) if count_row else 0
+            select_sql = (
+                f"SELECT jobs.*, {_SNIPPET_SQL} "
+                if fts_query is not None
+                else "SELECT jobs.* "
+            )
             page_cur = await self._conn.execute(
-                f"SELECT jobs.* {from_sql}{where} {order} LIMIT ? OFFSET ?",
+                f"{select_sql}{from_sql}{where} {order} LIMIT ? OFFSET ?",
                 (*page_params, limit, offset),
             )
             # Decoding 2,000 job rows (each with several JSON columns) is CPU
@@ -796,9 +855,27 @@ class SqliteJobRepository:
             strict, relaxed = match_expressions(query)
             if not strict:
                 return [], 0
-            rows, total = await page_with(strict)
+
+            async def page_search(fts_query: str):
+                """Page one expression, retrying once with the plain-AND shape."""
+                try:
+                    return await page_with(fts_query)
+                except sqlite3.OperationalError as error:
+                    if not _is_fts_syntax_error(error):
+                        raise
+                    fallback = fallback_expression(query)
+                    if not fallback or fallback == fts_query:
+                        return [], 0
+                    try:
+                        return await page_with(fallback)
+                    except sqlite3.OperationalError as retry_error:
+                        if not _is_fts_syntax_error(retry_error):
+                            raise
+                        return [], 0
+
+            rows, total = await page_search(strict)
             if total == 0 and relaxed:
-                rows, total = await page_with(relaxed)
+                rows, total = await page_search(relaxed)
             return rows, total
         return await page_with(None)
 
@@ -876,6 +953,7 @@ class SqliteJobRepository:
             "source_posting_id": row["source_posting_id"],
             "canonical_url": row["canonical_url"],
             "original_urls": json.loads(row["original_urls_json"] or "[]"),
+            "snippet": _snippet_value(row),
             "department": row["department"],
             "job_category": row["job_category"],
             "job_subcategory": row["job_subcategory"],

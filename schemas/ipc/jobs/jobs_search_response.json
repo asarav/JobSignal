@@ -99,6 +99,17 @@
           "default": "",
           "type": "string"
         },
+        "snippet": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "workplace_type": {
           "default": "unknown",
           "type": "string"

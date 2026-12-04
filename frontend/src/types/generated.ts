@@ -404,6 +404,7 @@ export interface CompaniesGetDetailResponseJobSummary {
   related_job_ids?: string[];
   company_name?: string;
   location_text?: string;
+  snippet?: string | null;
   workplace_type?: string;
   employment_type?: string;
   seniority?: string;
@@ -750,6 +751,7 @@ export interface JobsListDuplicatesResponseJobSummary {
   related_job_ids?: string[];
   company_name?: string;
   location_text?: string;
+  snippet?: string | null;
   workplace_type?: string;
   employment_type?: string;
   seniority?: string;
@@ -815,6 +817,7 @@ export interface JobsListResponseJobSummary {
   related_job_ids?: string[];
   company_name?: string;
   location_text?: string;
+  snippet?: string | null;
   workplace_type?: string;
   employment_type?: string;
   seniority?: string;
@@ -877,6 +880,7 @@ export interface JobsListSavedResponseJobSummary {
   related_job_ids?: string[];
   company_name?: string;
   location_text?: string;
+  snippet?: string | null;
   workplace_type?: string;
   employment_type?: string;
   seniority?: string;
@@ -933,6 +937,7 @@ export interface JobsListSeenResponseJobSummary {
   related_job_ids?: string[];
   company_name?: string;
   location_text?: string;
+  snippet?: string | null;
   workplace_type?: string;
   employment_type?: string;
   seniority?: string;
@@ -1030,6 +1035,7 @@ export interface JobsRankedResponseJobSummary {
   related_job_ids?: string[];
   company_name?: string;
   location_text?: string;
+  snippet?: string | null;
   workplace_type?: string;
   employment_type?: string;
   seniority?: string;
@@ -1089,6 +1095,7 @@ export interface JobsSearchResponseJobSummary {
   related_job_ids?: string[];
   company_name?: string;
   location_text?: string;
+  snippet?: string | null;
   workplace_type?: string;
   employment_type?: string;
   seniority?: string;

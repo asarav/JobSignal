@@ -745,6 +745,7 @@ def _summary(
         reason=reason,
         related_job_ids=list(related_job_ids),
         location_text=_location_text(row),
+        snippet=cast(str | None, row.get("snippet")),
         required_skills=[str(value) for value in row.get("required_skills") or []],
         preferred_skills=[str(value) for value in row.get("preferred_skills") or []],
         location_scope=_location_scope(row),
