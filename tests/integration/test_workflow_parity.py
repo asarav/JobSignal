@@ -29,7 +29,7 @@ from app.infrastructure.persistence.sqlite.uow import SqliteUnitOfWorkFactory
 from app.worker.ipc.method_catalog import MILESTONE_METHODS
 from tests.integration.test_worker_process import spawn_worker
 
-NOW = datetime(2026, 11, 20, 12, 0, tzinfo=UTC)
+NOW = datetime.now(UTC).replace(microsecond=0)
 RESULT_MODELS = {spec.method: spec.result for spec in MILESTONE_METHODS}
 
 
