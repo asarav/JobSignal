@@ -8,6 +8,19 @@ dependency, and no telemetry.
 The repository is named `JobSignal` for historical reasons; the product is named
 **Job Signal** and the Python package is **lodestar**.
 
+## Screenshots
+
+| Today | Profile and scoring weights |
+|---|---|
+| ![Today dashboard in the desktop app](docs/screenshot-today.png) | ![Profile preferences and scoring weights in the desktop app](docs/screenshot-profile-weights.png) |
+
+| Resume versions and version diff | Resume import |
+|---|---|
+| ![Resume Manager with versions and a version diff](docs/resume-version-diff.png) | ![Resume import in the Resume Manager](docs/resume-import-picker.png) |
+
+The Today and Profile screenshots are from the desktop app. The Resume
+Manager screenshots are from the browser preview mode with sample data.
+
 > **Current milestone: 11 — Security, reliability and privacy (complete).**
 > Milestones 0–7 ship the shell, IPC contract, connectors, extraction, search
 > and dedup, automatic discovery, resume matching, application tracking and
